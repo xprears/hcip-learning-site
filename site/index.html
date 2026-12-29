@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>数通小白成长营 · HCIA → HCIP 互动学习站</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 左侧导航栏 -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-box" id="nav-home" role="button" tabindex="0">
+        <div class="brand-logo">网</div>
+        <div class="brand-text">
+          <div class="brand-title">数通小白成长营</div>
+          <div class="brand-sub">HCIA → HCIP 零基础互动学</div>
+        </div>
+      </div>
+
+      <div class="progress-card">
+        <div class="progress-header">
+          <span>学习进度</span>
+          <strong id="global-progress-text">0 / 3 课已完成</strong>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="global-progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="progress-tip">学习记录自动保存在本地浏览器</div>
+      </div>
+
+      <div class="sidebar-actions">
+        <button type="button" class="nav-pill active" data-route="roadmap" id="btn-roadmap">
+          <span class="nav-icon">🗺️</span>
+          <span>全景学习路线图</span>
+        </button>
+        <button type="button" class="nav-pill" id="btn-open-glossary">
+          <span class="nav-icon">📖</span>
+          <span>黑话翻译小辞典</span>
+          <span class="pill-count" id="glossary-count">0</span>
+        </button>
+      </div>
+
+      <div class="sidebar-section-label">推荐起步 · 互动样板课</div>
+      <nav class="lesson-nav" id="sidebar-lessons"></nav>
+
+      <div class="sidebar-section-label">官方三阶段大纲</div>
+      <nav class="stage-nav" id="sidebar-stages"></nav>
+    </aside>
+
+    <!-- 主内容区 -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <button type="button" class="mobile-menu-btn" id="btn-mobile-menu" aria-label="展开菜单">☰ 课程目录</button>
+        <div class="breadcrumb" id="breadcrumb">首页 / 全景学习路线图</div>
+        <div class="topbar-right">
+          <span class="glossary-hint">💡 页面中带<span class="demo-term">虚线下划线</span>的词点击即可看人话解释</span>
+          <button type="button" class="btn-ghost" id="btn-top-glossary">📖 查术语</button>
+        </div>
+      </header>
+
+      <main class="content-area" id="app-main"></main>
+    </div>
+  </div>
+
+  <!-- 术语悬浮气泡（点击任意带下划线术语弹出） -->
+  <div class="term-popover" id="term-popover" hidden>
+    <div class="term-popover-head">
+      <div>
+        <strong id="pop-term-title">术语</strong>
+        <span class="term-stage-tag" id="pop-term-stage">HCIA</span>
+      </div>
+      <button type="button" class="pop-close" id="pop-close" aria-label="关闭">✕</button>
+    </div>
+    <div class="term-full" id="pop-term-full"></div>
+    <p class="term-oneliner" id="pop-term-oneliner"></p>
+    <div class="term-analogy" id="pop-term-analogy"></div>
+  </div>
+
+  <!-- 术语全量抽屉 -->
+  <div class="drawer-backdrop" id="glossary-drawer" hidden>
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <h2>📖 网络黑话翻译小辞典</h2>
+          <p>把教材里的缩写词翻译成大白话 + 生活类比，随时搜索</p>
+        </div>
+        <button type="button" class="btn-close-drawer" id="btn-close-glossary">关闭 ✕</button>
+      </div>
+      <div class="drawer-toolbar">
+        <input type="search" id="glossary-search" placeholder="搜缩写或中文，比如：OSPF、LSA、VLAN、网关、Stub..." />
+        <div class="stage-filters" id="glossary-filters">
+          <button type="button" class="filter-chip active" data-filter="all">全部</button>
+          <button type="button" class="filter-chip" data-filter="HCIA">HCIA 入门</button>
+          <button type="button" class="filter-chip" data-filter="HCIP-Core">HCIP 核心</button>
+          <button type="button" class="filter-chip" data-filter="HCIP-Adv">HCIP 高阶</button>
+        </div>
+      </div>
+      <div class="glossary-list" id="glossary-list"></div>
+    </div>
+  </div>
+
+  <script src="data/glossary.js"></script>
+  <script src="data/curriculum.js"></script>
+  <script src="data/lessons.js"></script>
+  <script src="interactive.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

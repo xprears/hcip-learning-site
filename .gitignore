@@ -1,0 +1,24 @@
+# 教材与大体积资料（不上传到公开仓库）
+doc/
+
+# 游戏引擎/工具目录与小游戏（暂不入库）
+game-anything/
+games/
+node_modules/
+.ga-tmp/
+package.json
+package-lock.json
+
+# AI 助手与编辑器本地配置
+.agents/
+.claude/
+.codebuddy/
+.codex/
+.mcp.json
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+
+# 系统文件
+.DS_Store
+Thumbs.db
