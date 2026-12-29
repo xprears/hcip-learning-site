@@ -1,0 +1,9 @@
+services:
+  hcip-learning-site:
+    image: nginx:alpine
+    container_name: hcip-learning-site
+    restart: unless-stopped
+    ports:
+      - "8088:80"
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
