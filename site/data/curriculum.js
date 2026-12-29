@@ -507,7 +507,7 @@ window.DATACOM_CURRICULUM = {
           weight: "17%",
           summary: "把 OSPF 和 IS-IS 调校到金融级毫秒响应：不用全网推倒重算地图（PRC），平时提前备好无环逃生辅路（Auto FRR），主路一断 50ms 瞬切。",
           tags: ["PRC部分重算", "智能定时器", "IP FRR毫秒自愈", "IS-IS路由渗透"],
-          lessonId: null,
+          lessonId: "hcip-igp-adv",
           points: [
             {
               title: "OSPF / IS-IS 亚秒级快速收敛组合拳",
@@ -533,7 +533,7 @@ window.DATACOM_CURRICULUM = {
           weight: "10%",
           summary: "驾驭几十万条路由的省心利器：用正则表达式精准筛选途经某运营商的路由，用 Peer Group 和 ORF 省配置省带宽，搭高可靠双路由反射器集群。",
           tags: ["AS_Path正则过滤", "Community团体属性", "ORF按需收路由", "双RR防环组网"],
-          lessonId: null,
+          lessonId: "hcip-bgp-adv",
           points: [
             {
               title: "AS_Path Filter 正则表达式与 Community 团体属性标签",
@@ -555,7 +555,7 @@ window.DATACOM_CURRICULUM = {
           weight: "20%",
           summary: "高阶考试占比并列最高（20%）的现代必修课！全面打通 IPv4 + IPv6 双栈企业网与骨干网的三大动态路由协议。",
           tags: ["高分重点20%", "OSPFv3重构", "IS-IS IPv6双栈", "BGP4+跨网", "双栈综合实验"],
-          lessonId: null,
+          lessonId: "hcip-ipv6-routing",
           points: [
             {
               title: "OSPFv3 核心重构：拓扑与地址彻底解耦",
@@ -577,7 +577,7 @@ window.DATACOM_CURRICULUM = {
           weight: "10%",
           summary: "把接入层交换机武装到牙齿：用 Super-VLAN 省 IP、MUX VLAN 管访客权限、QinQ 双层标签跨城透传，再用 DHCP Snooping + IPSG 彻底封杀私接小路由与仿冒攻击。",
           tags: ["Super-VLAN省IP", "MUX VLAN精细隔离", "QinQ双层标签", "DHCP Snooping", "IPSG防仿冒"],
-          lessonId: null,
+          lessonId: "hcip-eth-adv",
           points: [
             {
               title: "VLAN 聚合（Super-VLAN）与 MUX VLAN 精细隔离",
@@ -603,7 +603,7 @@ window.DATACOM_CURRICULUM = {
           weight: "19%",
           summary: "揭秘电信/联通怎么给银行、政企客户开通全国分支互联专线：看懂 MPLS 标签转发、LDP 自动发标签，以及用 VRF + RD/RT + 双层标签实现多客户共享公网却绝对隔离。",
           tags: ["核心大题19%", "MPLS标签交换", "LDP建隧道", "VRF+RD+RT", "双层标签转发"],
-          lessonId: null,
+          lessonId: "hcip-mpls-vpn",
           points: [
             {
               title: "MPLS 标签结构与 LDP 自动建立标签通道（LSP）",
@@ -629,7 +629,7 @@ window.DATACOM_CURRICULUM = {
           weight: "24%",
           summary: "高阶考试占比第一（合计 24%）的真功夫！从考证做题跨越到真实生产一线：学会日常健康巡检、像老中医一样分层结构化排障，以及零事故完成深夜生产网络割接。",
           tags: ["最高占比24%", "日常巡检与抓包", "结构化排障思维", "生产网深夜割接", "回退预案"],
-          lessonId: null,
+          lessonId: "hcip-ops-cutover",
           points: [
             {
               title: "日常例行维护、日志告警与镜像抓包工具",
