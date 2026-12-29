@@ -41,7 +41,7 @@ window.DATACOM_CURRICULUM = {
           weight: "10%",
           summary: "学会给公司规划门牌号（IP 与子网掩码），打通不同部门 VLAN 之间的跨网通信，并用 DHCP 自动发地址、初识下一代 IPv6。",
           tags: ["IP与子网划分", "VLAN间路由", "DHCP自动发IP", "IPv6入门"],
-          lessonId: null,
+          lessonId: "hcia-ip-interconnect",
           points: [
             {
               title: "IPv4 地址规划与子网掩码计算",
@@ -93,7 +93,7 @@ window.DATACOM_CURRICULUM = {
           weight: "22%",
           summary: "HCIA 占比最高的重头戏！彻底吃透局域网内部交换机怎么认 MAC 转帧、怎么用 VLAN 隔开部门、用 STP 消除死循环环路。",
           tags: ["MAC地址表", "VLAN与Trunk", "STP防环路", "Eth-Trunk聚合"],
-          lessonId: null,
+          lessonId: "hcia-switching",
           points: [
             {
               title: "以太网帧与交换机自学习 MAC 表",
@@ -119,7 +119,7 @@ window.DATACOM_CURRICULUM = {
           weight: "12%",
           summary: "给园区网装上大门保安与总机号码：用 ACL 黑白名单拦截违规访问，用 NAT 让全公司私网电脑共享公网 IP 安全上网，并用 AAA 管好账号权限。",
           tags: ["ACL过滤", "NAT地址转换", "AAA认证授权"],
-          lessonId: null,
+          lessonId: "hcia-security",
           points: [
             {
               title: "ACL 访问控制列表（门卫黑白名单）",
@@ -141,7 +141,7 @@ window.DATACOM_CURRICULUM = {
           weight: "3%",
           summary: "告别明文裸奔的危险远程连接！学会管理网络设备的配置文件与系统固件，并用加密的 SSH / STelnet 安全远程运维机房。",
           tags: ["SSH安全登录", "STelnet", "设备文件管理"],
-          lessonId: null,
+          lessonId: "hcia-services",
           points: [
             {
               title: "设备文件系统与配置备份恢复",
@@ -163,7 +163,7 @@ window.DATACOM_CURRICULUM = {
           weight: "14%",
           summary: "公司几百个 Wi-Fi 吸顶盒子为什么走一圈不掉线？从家用单个无线路由，跨越到企业级「AC 控制器 + 瘦 AP」统一管控架构。",
           tags: ["Wi-Fi射频基础", "AC+瘦AP架构", "CAPWAP隧道", "无线配置上线"],
-          lessonId: null,
+          lessonId: "hcia-wlan",
           points: [
             {
               title: "Wi-Fi 频段、信道与 802.11 演进",
@@ -189,7 +189,7 @@ window.DATACOM_CURRICULUM = {
           weight: "10%",
           summary: "紧跟现代数通自动化趋势：不仅会用 SNMP 和新一代 NETCONF/RESTCONF 监控全网，还能写 Python Paramiko 脚本批量下发配置并系统排障。",
           tags: ["SNMP与NETCONF", "Python Paramiko", "网络自动化", "基础排障"],
-          lessonId: null,
+          lessonId: "hcia-ops",
           points: [
             {
               title: "从传统 SNMP 到新一代 NETCONF / RESTCONF",
@@ -211,7 +211,7 @@ window.DATACOM_CURRICULUM = {
           weight: "8%",
           summary: "把前面学的零散积木拼成真实工程蓝图：看懂经典企业园区的「接入-汇聚-核心」三层大楼组网，以及 V2.0 全新加入的云数据中心脊叶（Spine-Leaf）架构。",
           tags: ["V2.0新增数据中心", "Spine-Leaf脊叶", "园区三层架构", "综合实战"],
-          lessonId: null,
+          lessonId: "hcia-campus-dc",
           points: [
             {
               title: "中大型园区网三层经典架构",

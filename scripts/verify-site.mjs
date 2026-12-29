@@ -172,7 +172,53 @@ function createMockElement(tagName = "div") {
     dispatchEvent() {
       return true;
     },
-    querySelector() {
+    querySelector(selector) {
+      if (!selector || typeof selector !== "string") return null;
+      const html = String(el.innerHTML || "");
+      if (!html) return null;
+      // Split comma-separated selectors; match if any branch appears in rendered HTML
+      const parts = selector.split(",").map((s) => s.trim()).filter(Boolean);
+      const escapeRe = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      for (const part of parts) {
+        // Check last simple selector chunk (e.g., ".box [data-ctrl=\"mask\"]" -> "[data-ctrl=\"mask\"]")
+        const tokens = part.split(/\s+/).filter(Boolean);
+        const leaf = tokens[tokens.length - 1] || part;
+        let matched = true;
+        // #id
+        const idMatches = [...leaf.matchAll(/#([a-zA-Z0-9_-]+)/g)];
+        for (const m of idMatches) {
+          const re = new RegExp(`\\bid\\s*=\\s*(?:"${escapeRe(m[1])}"|'${escapeRe(m[1])}'|${escapeRe(m[1])}(?=[\\s>]))`, "i");
+          if (!re.test(html)) matched = false;
+        }
+        // [attr="val"] or [attr='val'] or [attr]
+        const attrMatches = [...leaf.matchAll(/\[\s*([a-zA-Z0-9_-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\]]*)))?\s*\]/g)];
+        for (const m of attrMatches) {
+          const attr = escapeRe(m[1]);
+          const val = m[2] ?? m[3] ?? m[4];
+          const re =
+            val !== undefined
+              ? new RegExp(`\\b${attr}\\s*=\\s*(?:"${escapeRe(val.trim())}"|'${escapeRe(val.trim())}'|${escapeRe(val.trim())}(?=[\\s>]))`, "i")
+              : new RegExp(`\\b${attr}\\b`, "i");
+          if (!re.test(html)) matched = false;
+        }
+        // .class
+        const clsMatches = [...leaf.matchAll(/\.([a-zA-Z0-9_-]+)/g)];
+        for (const m of clsMatches) {
+          const re = new RegExp(`\\bclass\\s*=\\s*(?:"[^"]*\\b${escapeRe(m[1])}\\b[^"]*"|'[^']*\\b${escapeRe(m[1])}\\b[^']*')`, "i");
+          if (!re.test(html)) matched = false;
+        }
+        // Tag only fallback
+        if (idMatches.length === 0 && attrMatches.length === 0 && clsMatches.length === 0) {
+          const tagMatch = leaf.match(/^([a-zA-Z][a-zA-Z0-9-]*)/);
+          if (tagMatch) {
+            const re = new RegExp(`<${escapeRe(tagMatch[1])}\\b`, "i");
+            if (!re.test(html)) matched = false;
+          } else {
+            matched = false;
+          }
+        }
+        if (matched) return createMockElement("matched");
+      }
       return null;
     },
     querySelectorAll() {

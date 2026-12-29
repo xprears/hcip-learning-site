@@ -32,6 +32,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -1214,8 +1218,12 @@ button, input {
 .glossary-item-head {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: flex-start;
   gap: 8px;
+}
+.glossary-item-head .badge {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .glossary-item-head strong {
   font-size: 15px;
@@ -1596,6 +1604,30 @@ button, input {
   }
   .glossary-hint {
     display: none;
+  }
+  .topbar {
+    padding: 10px 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .mobile-menu-btn,
+  .topbar-right .btn-ghost {
+    white-space: nowrap;
+    padding: 6px 9px;
+    font-size: 12.5px;
+    flex-shrink: 0;
+  }
+  .topbar-right {
+    gap: 6px;
+    margin-left: auto;
+  }
+  .breadcrumb {
+    order: 3;
+    width: 100%;
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .method-strip, .starter-grid, .step-tabs {
     grid-template-columns: 1fr;
