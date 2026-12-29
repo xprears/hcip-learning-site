@@ -387,7 +387,7 @@ window.DATACOM_CURRICULUM = {
           weight: "9%",
           summary: "企业开全员高清视频大会时，服务器要是给 1000 个人单发 1000 份视频流早就瘫痪了！组播只发 1 份数据流，沿途路由器在分叉路口按需复制派送。",
           tags: ["组播省带宽", "IGMP加群点播", "PIM分发树", "RPF逆向防环"],
-          lessonId: null,
+          lessonId: "hcip-multicast",
           points: [
             {
               title: "单播、广播与组播的带宽账本",
@@ -409,7 +409,7 @@ window.DATACOM_CURRICULUM = {
           weight: "3%",
           summary: "深入 IPv6 的内脏机制：为什么 IPv6 彻底取消了广播和 ARP？看懂全能管家 NDP 邻居发现协议，以及插网线秒获全球地址的 SLAAC 无状态自动配置。",
           tags: ["IPv6地址分类", "ICMPv6与NDP", "替代ARP", "SLAAC与DHCPv6"],
-          lessonId: null,
+          lessonId: "hcip-ipv6",
           points: [
             {
               title: "IPv6 单播、组播与任播地址精细拆解",
@@ -431,7 +431,7 @@ window.DATACOM_CURRICULUM = {
           weight: "9%",
           summary: "把企业边界防守升级到专业级：掌握华为防火墙安全区域（Zone）与状态检测、设备防攻击加固、跨公网加密 VPN 隧道，以及一台路由器切多张表的 VRF。",
           tags: ["防火墙安全域Zone", "状态检测", "设备安全加固", "GRE/IPsec VPN", "VRF虚拟路由表"],
-          lessonId: null,
+          lessonId: "hcip-security-vpn",
           points: [
             {
               title: "华为防火墙安全区域（Trust / Untrust / DMZ）与状态检测",
@@ -453,7 +453,7 @@ window.DATACOM_CURRICULUM = {
           weight: "8%",
           summary: "企业核心网绝不允许“一台网关坏了全公司断网半天”！学会用 VRRP 搭双机热备虚拟网关，再配上 BFD 心电监护仪把故障切换压缩到几十毫秒。",
           tags: ["VRRP虚拟网关", "主备自动顶班", "BFD毫秒检测", "BFD联动切换"],
-          lessonId: null,
+          lessonId: "hcip-reliability",
           points: [
             {
               title: "VRRP 虚拟网关：两台路由器共用一个替身 IP",
@@ -475,7 +475,7 @@ window.DATACOM_CURRICULUM = {
           weight: "10%",
           summary: "站在架构师视角俯瞰万人园区网：搞定跨网段 DHCP 中继、边走边打视频不掉线的大型无线漫游架构，以及园区、数据中心与 SD-WAN 全景方案。",
           tags: ["DHCP Relay中继", "大型WLAN漫游", "VLAN Pool", "园区/DC/SD-WAN方案"],
-          lessonId: null,
+          lessonId: "hcip-wlan-solutions",
           points: [
             {
               title: "DHCP Relay 跨网段中继与安全网管演进",
