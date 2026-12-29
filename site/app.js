@@ -2,6 +2,7 @@
   "use strict";
 
   var STORAGE_KEY = "datacom_camp_progress_v1";
+  var SIDEBAR_COLLAPSED_KEY = "datacom_camp_sidebar_collapsed_v1";
 
   var state = loadProgressState();
   var currentRoute = { type: "roadmap" };
@@ -29,6 +30,7 @@
 
   // Cached static DOM references (matched 1:1 against site/index.html)
   var dom = {
+    appShell: document.querySelector(".app-shell"),
     sidebar: document.getElementById("sidebar"),
     navHome: document.getElementById("nav-home"),
     globalProgressText: document.getElementById("global-progress-text"),
@@ -43,6 +45,7 @@
     sidebarLessonCount: document.getElementById("sidebar-lesson-count"),
     sidebarLessons: document.getElementById("sidebar-lessons"),
     sidebarStages: document.getElementById("sidebar-stages"),
+    btnSidebarToggle: document.getElementById("btn-sidebar-toggle"),
     btnMobileMenu: document.getElementById("btn-mobile-menu"),
     breadcrumb: document.getElementById("breadcrumb"),
     btnTopCheatsheet: document.getElementById("btn-top-cheatsheet"),
@@ -430,7 +433,9 @@
           '<span class="nav-icon">' +
           stageIcon(stage.id) +
           "</span>" +
-          "<span>" +
+          '<span class="nav-label" title="' +
+          escapeAttr(stage.shortName || stage.title) +
+          '">' +
           escapeHtml(stage.shortName || stage.title) +
           "</span>" +
           '<span class="pill-count">' +
@@ -2341,6 +2346,35 @@
       dom.btnExam.addEventListener("click", function () {
         activeStageNavId = null;
         navigateTo("#exam");
+      });
+    }
+
+    // Desktop sidebar collapse toggle
+    function applySidebarCollapsed(collapsed) {
+      if (!dom.appShell) return;
+      dom.appShell.classList.toggle("sidebar-collapsed", collapsed);
+      if (dom.btnSidebarToggle) {
+        dom.btnSidebarToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        dom.btnSidebarToggle.textContent = collapsed ? "⟩ 展开目录" : "⟨ 收起目录";
+        dom.btnSidebarToggle.title = collapsed ? "展开左侧目录" : "收起左侧目录";
+      }
+    }
+
+    try {
+      applySidebarCollapsed(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1");
+    } catch (_err) {
+      // Ignore storage errors
+    }
+
+    if (dom.btnSidebarToggle && dom.appShell) {
+      dom.btnSidebarToggle.addEventListener("click", function () {
+        var next = !dom.appShell.classList.contains("sidebar-collapsed");
+        applySidebarCollapsed(next);
+        try {
+          window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? "1" : "0");
+        } catch (_err) {
+          // Ignore storage errors
+        }
       });
     }
 

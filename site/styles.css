@@ -53,8 +53,23 @@ button, input {
 /* 整体双栏布局 */
 .app-shell {
   display: grid;
-  grid-template-columns: 288px 1fr;
+  grid-template-columns: 296px 1fr;
   min-height: 100vh;
+  transition: grid-template-columns 0.2s ease;
+}
+.app-shell.sidebar-collapsed {
+  grid-template-columns: 0 1fr;
+}
+.app-shell.sidebar-collapsed .sidebar {
+  padding-left: 0;
+  padding-right: 0;
+  border-right: none;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.app-shell.sidebar-collapsed .content-area {
+  max-width: 1200px;
 }
 
 /* 侧边栏 */
@@ -176,8 +191,25 @@ button, input {
   background: #e2e8f0;
   color: var(--text-secondary);
   font-size: 11px;
-  padding: 1px 7px;
+  padding: 2px 7px;
   border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.nav-pill .nav-icon {
+  flex-shrink: 0;
+}
+.nav-pill .nav-label {
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stage-nav .nav-pill {
+  gap: 7px;
+  padding: 8px 9px;
+  font-size: 12.5px;
 }
 
 .sidebar-section-label {
@@ -267,6 +299,27 @@ button, input {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.sidebar-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.sidebar-toggle-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .mobile-menu-btn {
@@ -1603,6 +1656,9 @@ button, input {
   }
   .sidebar.open {
     transform: translateX(0);
+  }
+  .sidebar-toggle-btn {
+    display: none;
   }
   .mobile-menu-btn {
     display: inline-block;
