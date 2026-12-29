@@ -1945,6 +1945,10 @@
    * ======================================================================== */
   function mountVisualizer(vizId, containerEl) {
     if (!containerEl) return;
+    if (window._DATACOM_VIZ_MAP && typeof window._DATACOM_VIZ_MAP[vizId] === "function") {
+      window._DATACOM_VIZ_MAP[vizId](containerEl);
+      return;
+    }
     if (vizId === "viz-packet-journey") {
       mountVizPacketJourney(containerEl);
     } else if (vizId === "viz-ospf-handshake") {
@@ -1961,6 +1965,10 @@
 
   function mountLab(labId, containerEl, onAllMissionsDone) {
     if (!containerEl) return;
+    if (window._DATACOM_LAB_MAP && typeof window._DATACOM_LAB_MAP[labId] === "function") {
+      window._DATACOM_LAB_MAP[labId](containerEl, onAllMissionsDone);
+      return;
+    }
     if (labId === "lab-ip-gateway") {
       mountLabIpGateway(containerEl, onAllMissionsDone);
     } else if (labId === "lab-dr-silent") {
@@ -1977,6 +1985,8 @@
 
   window.DATACOM_INTERACTIVE = {
     mountVisualizer: mountVisualizer,
-    mountLab: mountLab
+    mountLab: mountLab,
+    registerVisualizer: window.DATACOM_REGISTER_VIZ,
+    registerLab: window.DATACOM_REGISTER_LAB
   };
 })();

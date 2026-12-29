@@ -9,6 +9,23 @@
   var activeStageNavId = null;
   var glossaryFilterStage = "all";
   var glossarySearchQuery = "";
+  var cheatsheetFilterCat = "all";
+  var cheatsheetSearchQuery = "";
+  var roadmapFilterStage = "all";
+  var roadmapSearchQuery = "";
+  var sidebarStageOpen = {
+    HCIA: true,
+    "HCIP-Core": false,
+    "HCIP-Adv": false
+  };
+  var examState = {
+    stage: "all",
+    count: 10,
+    questions: [],
+    answers: {},
+    submitted: false,
+    reviewWrongOnly: false
+  };
 
   // Cached static DOM references (matched 1:1 against site/index.html)
   var dom = {
@@ -17,12 +34,18 @@
     globalProgressText: document.getElementById("global-progress-text"),
     globalProgressFill: document.getElementById("global-progress-fill"),
     btnRoadmap: document.getElementById("btn-roadmap"),
+    btnExam: document.getElementById("btn-exam"),
+    examQCount: document.getElementById("exam-q-count"),
     btnOpenGlossary: document.getElementById("btn-open-glossary"),
     glossaryCount: document.getElementById("glossary-count"),
+    btnOpenCheatsheet: document.getElementById("btn-open-cheatsheet"),
+    cheatsheetCount: document.getElementById("cheatsheet-count"),
+    sidebarLessonCount: document.getElementById("sidebar-lesson-count"),
     sidebarLessons: document.getElementById("sidebar-lessons"),
     sidebarStages: document.getElementById("sidebar-stages"),
     btnMobileMenu: document.getElementById("btn-mobile-menu"),
     breadcrumb: document.getElementById("breadcrumb"),
+    btnTopCheatsheet: document.getElementById("btn-top-cheatsheet"),
     btnTopGlossary: document.getElementById("btn-top-glossary"),
     appMain: document.getElementById("app-main"),
     termPopover: document.getElementById("term-popover"),
@@ -36,7 +59,12 @@
     btnCloseGlossary: document.getElementById("btn-close-glossary"),
     glossarySearch: document.getElementById("glossary-search"),
     glossaryFilters: document.getElementById("glossary-filters"),
-    glossaryList: document.getElementById("glossary-list")
+    glossaryList: document.getElementById("glossary-list"),
+    cheatsheetDrawer: document.getElementById("cheatsheet-drawer"),
+    btnCloseCheatsheet: document.getElementById("btn-close-cheatsheet"),
+    cheatsheetSearch: document.getElementById("cheatsheet-search"),
+    cheatsheetFilters: document.getElementById("cheatsheet-filters"),
+    cheatsheetList: document.getElementById("cheatsheet-list")
   };
 
   function getGlossary() {
@@ -49,7 +77,49 @@
   }
 
   function getLessons() {
-    return Array.isArray(window.DATACOM_LESSONS) ? window.DATACOM_LESSONS : [];
+    var raw = Array.isArray(window.DATACOM_LESSONS) ? window.DATACOM_LESSONS.slice() : [];
+    raw.sort(function (a, b) {
+      var oa = a && typeof a.order === "number" ? a.order : 9999;
+      var ob = b && typeof b.order === "number" ? b.order : 9999;
+      if (oa !== ob) return oa - ob;
+      return String((a && a.id) || "").localeCompare(String((b && b.id) || ""));
+    });
+    return raw;
+  }
+
+  function getCheatsheet() {
+    return Array.isArray(window.DATACOM_CHEATSHEET) ? window.DATACOM_CHEATSHEET : [];
+  }
+
+  function countCheatsheetCommands() {
+    var groups = getCheatsheet();
+    var total = 0;
+    for (var i = 0; i < groups.length; i++) {
+      if (Array.isArray(groups[i].commands)) {
+        total += groups[i].commands.length;
+      }
+    }
+    return total;
+  }
+
+  function countTotalQuizzes() {
+    var lessons = getLessons();
+    var total = 0;
+    for (var i = 0; i < lessons.length; i++) {
+      if (Array.isArray(lessons[i].quizzes)) {
+        total += lessons[i].quizzes.length;
+      }
+    }
+    return total;
+  }
+
+  function getTotalCurriculumModules() {
+    var stages = getCurriculumStages();
+    var total = 0;
+    for (var i = 0; i < stages.length; i++) {
+      total += Array.isArray(stages[i].modules) ? stages[i].modules.length : 0;
+    }
+    return total;
   }
 
   // ============================================================================
@@ -149,6 +219,18 @@
       var pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
       dom.globalProgressFill.style.width = pct + "%";
     }
+    if (dom.sidebarLessonCount) {
+      dom.sidebarLessonCount.textContent = total + " 课";
+    }
+    if (dom.glossaryCount) {
+      dom.glossaryCount.textContent = String(getGlossary().length);
+    }
+    if (dom.examQCount) {
+      dom.examQCount.textContent = String(countTotalQuizzes());
+    }
+    if (dom.cheatsheetCount) {
+      dom.cheatsheetCount.textContent = String(countCheatsheetCommands());
+    }
 
     renderSidebarLessons();
     syncSidebarActivePills();
@@ -210,42 +292,124 @@
   // 3. Sidebar & Navigation
   // ============================================================================
 
+  function stageShortLabel(stageId) {
+    if (stageId === "HCIA") return "HCIA 入门";
+    if (stageId === "HCIP-Core") return "HCIP-Core 核心";
+    if (stageId === "HCIP-Adv") return "HCIP-Adv 高阶";
+    return stageId || "课程";
+  }
+
   function renderSidebarLessons() {
     if (!dom.sidebarLessons) return;
     var lessons = getLessons();
-    var html = lessons
-      .map(function (lesson, idx) {
-        var isDone = Boolean(state.completedLessons[lesson.id]);
-        var isActive =
-          currentRoute.type === "lesson" && currentRoute.lessonId === lesson.id;
-        var orderLabel = isDone ? "✓" : String(lesson.order || idx + 1);
-        var cls =
-          "lesson-link" +
-          (isDone ? " done" : "") +
-          (isActive ? " active" : "");
+    var stages = getCurriculumStages();
+    var knownStageOrder = [];
+    var grouped = {};
+
+    for (var s = 0; s < stages.length; s++) {
+      var stId = stages[s].id;
+      if (!grouped[stId]) {
+        grouped[stId] = [];
+        knownStageOrder.push(stId);
+      }
+    }
+
+    for (var i = 0; i < lessons.length; i++) {
+      var l = lessons[i];
+      var sid = l.stage || "HCIA";
+      if (!grouped[sid]) {
+        grouped[sid] = [];
+        knownStageOrder.push(sid);
+      }
+      grouped[sid].push(l);
+    }
+
+    var html = knownStageOrder
+      .map(function (stId) {
+        var list = grouped[stId] || [];
+        var doneCount = 0;
+        for (var k = 0; k < list.length; k++) {
+          if (state.completedLessons[list[k].id]) doneCount++;
+        }
+        var total = list.length;
+        var pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+        var isOpen = Boolean(sidebarStageOpen[stId]);
+
+        var listHtml = "";
+        if (isOpen) {
+          if (list.length === 0) {
+            listHtml =
+              '<div class="sidebar-stage-empty">本阶段互动课整理中，可先浏览大纲</div>';
+          } else {
+            listHtml = list
+              .map(function (lesson, idx) {
+                var isDone = Boolean(state.completedLessons[lesson.id]);
+                var isActive =
+                  currentRoute.type === "lesson" &&
+                  currentRoute.lessonId === lesson.id;
+                var orderLabel = isDone ? "✓" : String(lesson.order || idx + 1);
+                var cls =
+                  "lesson-link" +
+                  (isDone ? " done" : "") +
+                  (isActive ? " active" : "");
+                return (
+                  '<button type="button" class="' +
+                  cls +
+                  '" data-lesson-id="' +
+                  escapeAttr(lesson.id) +
+                  '">' +
+                  '<span class="lesson-status-dot">' +
+                  escapeHtml(orderLabel) +
+                  "</span>" +
+                  '<span class="lesson-link-body">' +
+                  '<span class="lesson-link-title">' +
+                  escapeHtml(lesson.title) +
+                  "</span>" +
+                  '<span class="lesson-link-meta">' +
+                  escapeHtml(lesson.duration || "") +
+                  "</span>" +
+                  "</span>" +
+                  "</button>"
+                );
+              })
+              .join("");
+          }
+        }
+
         return (
-          '<button type="button" class="' +
-          cls +
-          '" data-lesson-id="' +
-          escapeAttr(lesson.id) +
+          '<div class="sidebar-stage-group' +
+          (isOpen ? " open" : "") +
           '">' +
-          '<span class="lesson-status-dot">' +
-          escapeHtml(orderLabel) +
+          '<button type="button" class="sidebar-stage-toggle" data-toggle-stage="' +
+          escapeAttr(stId) +
+          '" aria-expanded="' +
+          (isOpen ? "true" : "false") +
+          '">' +
+          '<span class="stage-toggle-left">' +
+          '<span class="stage-chevron">' +
+          (isOpen ? "▾" : "▸") +
           "</span>" +
-          '<span class="lesson-link-body">' +
-          '<span class="lesson-link-title">' +
-          escapeHtml(lesson.title) +
-          "</span>" +
-          '<span class="lesson-link-meta">' +
-          escapeHtml(lesson.stage) +
-          " · " +
-          escapeHtml(lesson.duration) +
+          "<span>" +
+          stageIcon(stId) +
+          " " +
+          escapeHtml(stageShortLabel(stId)) +
           "</span>" +
           "</span>" +
-          "</button>"
+          '<span class="stage-toggle-count">' +
+          doneCount +
+          "/" +
+          total +
+          "</span>" +
+          "</button>" +
+          '<div class="sidebar-stage-bar"><div class="sidebar-stage-bar-fill" style="width: ' +
+          pct +
+          '%"></div></div>' +
+          (isOpen ? '<div class="sidebar-stage-list">' + listHtml + "</div>" : "") +
+          "</div>"
         );
       })
       .join("");
+
     dom.sidebarLessons.innerHTML = html;
   }
 
@@ -283,11 +447,12 @@
     if (dom.btnRoadmap) {
       if (currentRoute.type === "roadmap" && !activeStageNavId) {
         dom.btnRoadmap.classList.add("active");
-      } else if (currentRoute.type === "roadmap" && activeStageNavId) {
-        dom.btnRoadmap.classList.remove("active");
       } else {
         dom.btnRoadmap.classList.remove("active");
       }
+    }
+    if (dom.btnExam) {
+      dom.btnExam.classList.toggle("active", currentRoute.type === "exam");
     }
     if (dom.sidebarStages) {
       var pills = dom.sidebarStages.querySelectorAll(".nav-pill[data-stage-id]");
@@ -338,6 +503,10 @@
       return { type: "roadmap" };
     }
 
+    if (clean === "exam") {
+      return { type: "exam" };
+    }
+
     if (clean.indexOf("stage-") === 0) {
       return { type: "roadmap", stageDomId: clean };
     }
@@ -378,12 +547,22 @@
       pendingStageScrollId = route.stageDomId;
     }
 
+    // Auto-expand active lesson's stage accordion in sidebar
+    if (route.type === "lesson") {
+      var activeFound = findLessonById(route.lessonId);
+      if (activeFound && activeFound.lesson && activeFound.lesson.stage) {
+        sidebarStageOpen[activeFound.lesson.stage] = true;
+      }
+    }
+
     updateProgressAndSidebarUI();
 
     if (route.type === "lesson") {
       renderLessonView(route.lessonId, route.step);
     } else if (route.type === "module") {
       renderModuleView(route.moduleId);
+    } else if (route.type === "exam") {
+      renderExamView();
     } else {
       renderRoadmapView();
     }
@@ -393,6 +572,206 @@
   // 5. View Renderers
   // ============================================================================
 
+  function getFeaturedStarterLessons(allLessons) {
+    var preferredIds = ["hcia-net-basics", "hcia-ospf-intro", "hcip-ospf-areas"];
+    var byId = {};
+    for (var i = 0; i < allLessons.length; i++) {
+      byId[allLessons[i].id] = allLessons[i];
+    }
+    var picked = [];
+    for (var p = 0; p < preferredIds.length; p++) {
+      if (byId[preferredIds[p]]) {
+        picked.push(byId[preferredIds[p]]);
+      }
+    }
+    if (picked.length > 0) return picked;
+    return allLessons.slice(0, 3);
+  }
+
+  function computeStageLessonProgress(stage) {
+    var lessons = getLessons();
+    var stageLessons = [];
+    for (var i = 0; i < lessons.length; i++) {
+      if (lessons[i].stage === stage.id) {
+        stageLessons.push(lessons[i]);
+      }
+    }
+    var done = 0;
+    for (var j = 0; j < stageLessons.length; j++) {
+      if (state.completedLessons[stageLessons[j].id]) done++;
+    }
+    var total = stageLessons.length;
+    var pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    return { done: done, total: total, pct: pct };
+  }
+
+  function renderRoadmapStagesMarkup() {
+    var stages = getCurriculumStages();
+    var q = roadmapSearchQuery.trim().toLowerCase();
+    var matchCount = 0;
+    var blocksHtml = "";
+
+    for (var s = 0; s < stages.length; s++) {
+      var stage = stages[s];
+      if (
+        roadmapFilterStage !== "all" &&
+        roadmapFilterStage !== "todo" &&
+        stage.id !== roadmapFilterStage
+      ) {
+        continue;
+      }
+
+      var mods = stage.modules || [];
+      var filteredMods = mods.filter(function (mod) {
+        if (roadmapFilterStage === "todo") {
+          if (mod.lessonId && state.completedLessons[mod.lessonId]) {
+            return false;
+          }
+        }
+        if (!q) return true;
+        var pointText = Array.isArray(mod.points)
+          ? mod.points
+              .map(function (pt) {
+                return (pt.title || "") + " " + (pt.desc || "");
+              })
+              .join(" ")
+          : "";
+        var haystack = [
+          stage.id,
+          stage.shortName,
+          stage.title,
+          mod.title,
+          mod.summary,
+          Array.isArray(mod.tags) ? mod.tags.join(" ") : "",
+          pointText
+        ]
+          .join(" ")
+          .toLowerCase();
+        return haystack.indexOf(q) !== -1;
+      });
+
+      if (filteredMods.length === 0) continue;
+      matchCount += filteredMods.length;
+
+      var badgeCls = stage.badgeClass || stageBadgeClass(stage.id);
+      var stageProg = computeStageLessonProgress(stage);
+      var modulesHtml = filteredMods
+        .map(function (mod) {
+          var hasLesson = Boolean(mod.lessonId);
+          var isLessonDone =
+            hasLesson && Boolean(state.completedLessons[mod.lessonId]);
+          var targetHash = hasLesson
+            ? "#lesson/" + mod.lessonId + "/1"
+            : "#module/" + mod.id;
+          var tagsHtml = (mod.tags || [])
+            .map(function (t) {
+              return '<span class="mini-tag">' + escapeHtml(t) + "</span>";
+            })
+            .join("");
+          if (isLessonDone) {
+            tagsHtml +=
+              '<span class="mini-tag" style="background: var(--emerald-soft); color: var(--emerald); font-weight: 700;">✓ 已完成</span>';
+          }
+
+          return (
+            '<div class="module-card' +
+            (hasLesson ? " has-lesson" : "") +
+            '" role="button" tabindex="0" data-nav="' +
+            escapeAttr(targetHash) +
+            '">' +
+            "<div>" +
+            '<div class="module-meta">' +
+            '<span class="badge ' +
+            (hasLesson ? "badge-ready" : "badge-plan") +
+            '">' +
+            (hasLesson ? "✨ 已有互动课" : "📋 官方大纲解读") +
+            "</span>" +
+            "<span>考点占比 " +
+            escapeHtml(mod.weight) +
+            "</span>" +
+            "</div>" +
+            "<h4>" +
+            escapeHtml(mod.title) +
+            "</h4>" +
+            "<p>" +
+            escapeHtml(mod.summary) +
+            "</p>" +
+            "</div>" +
+            '<div class="module-tags">' +
+            tagsHtml +
+            "</div>" +
+            "</div>"
+          );
+        })
+        .join("");
+
+      blocksHtml +=
+        '<section class="stage-block" id="stage-' +
+        escapeAttr(stage.id) +
+        '">' +
+        '<div class="stage-block-header">' +
+        '<div class="stage-header-main">' +
+        '<span class="badge ' +
+        escapeAttr(badgeCls) +
+        '">' +
+        escapeHtml(stage.shortName || stage.id) +
+        "</span>" +
+        "<h3>" +
+        escapeHtml(stage.title) +
+        "</h3>" +
+        "<p>" +
+        escapeHtml(stage.subtitle) +
+        "</p>" +
+        "</div>" +
+        '<div class="stage-header-side">' +
+        '<div class="doc-source-pill">📄 ' +
+        escapeHtml(stage.sourceDoc) +
+        "</div>" +
+        '<div class="stage-progress-box">' +
+        '<div class="stage-progress-label">' +
+        "<span>本阶段互动课进度</span>" +
+        "<strong>" +
+        stageProg.done +
+        " / " +
+        stageProg.total +
+        " 已完成</strong>" +
+        "</div>" +
+        '<div class="progress-bar-bg">' +
+        '<div class="progress-bar-fill" style="width: ' +
+        stageProg.pct +
+        '%"></div>' +
+        "</div>" +
+        "</div>" +
+        "</div>" +
+        "</div>" +
+        '<div class="module-grid">' +
+        modulesHtml +
+        "</div>" +
+        "</section>";
+    }
+
+    if (!blocksHtml) {
+      blocksHtml =
+        '<div class="lesson-pane" style="text-align: center; padding: 36px 24px;">' +
+        "<h3>没有找到匹配的章节</h3>" +
+        "<p style=\"color: var(--text-muted);\">试试换个关键词（如 OSPF、VLAN、BGP、IPv6），或切回「全部」查看完整大纲。</p>" +
+        "</div>";
+    }
+
+    return { html: blocksHtml, count: matchCount };
+  }
+
+  function refreshRoadmapStagesDOM() {
+    var container = document.getElementById("roadmap-stages-container");
+    var countEl = document.getElementById("roadmap-match-count");
+    if (!container) return;
+    var result = renderRoadmapStagesMarkup();
+    container.innerHTML = result.html;
+    if (countEl) {
+      countEl.textContent = "匹配 " + result.count + " 个章节";
+    }
+  }
+
   function renderRoadmapView() {
     if (!dom.appMain) return;
     if (dom.breadcrumb) {
@@ -400,19 +779,27 @@
     }
 
     var lessons = getLessons();
-    var stages = getCurriculumStages();
+    var starterLessons = getFeaturedStarterLessons(lessons);
+    var totalModules = getTotalCurriculumModules();
+    var totalQuizzes = countTotalQuizzes();
     var firstLessonId = lessons.length > 0 ? lessons[0].id : "hcia-net-basics";
 
     var heroHtml =
       '<section class="hero-banner">' +
-      '<div class="hero-eyebrow">🌱 零基础专享 · 对齐华为 HCIA-Datacom V2.0 → HCIP V1.0 官方大纲</div>' +
+      '<div class="hero-eyebrow">🌱 零基础专享 · 对齐华为 HCIA-Datacom V2.0 → HCIP V1.0 官方大纲 · 已上线 ' +
+      lessons.length +
+      " 节互动课</div>" +
       "<h1>把天书般的网络协议，翻译成看得见的人话与实验</h1>" +
       "<p>不用怕满屏英文缩写！在这里，交换机是「办公室分拣员」、路由器是「跨城转运站」、OSPF 是「路由器建群共享活地图」。跟着「学 → 看 → 练 → 测」四步走，从零读懂大公司网络排障。</p>" +
       '<div class="hero-actions">' +
       '<button type="button" class="btn-primary" data-nav="#lesson/' +
       escapeAttr(firstLessonId) +
       '/1">🚀 从零开始第 1 课</button>' +
-      '<button type="button" class="btn-secondary-hero" data-action="open-glossary">📖 打开黑话小辞典</button>' +
+      '<button type="button" class="btn-secondary-hero" data-nav="#exam">🎯 综合模拟自测（' +
+      totalQuizzes +
+      " 题）</button>" +
+      '<button type="button" class="btn-secondary-hero" data-action="open-cheatsheet">⌨️ 华为命令速查</button>' +
+      '<button type="button" class="btn-secondary-hero" data-action="open-glossary">📖 黑话小辞典</button>' +
       "</div>" +
       "</section>";
 
@@ -436,11 +823,11 @@
       '<div class="method-card">' +
       '<div class="method-step">STEP 04</div>' +
       "<h3>④ 测 · 随堂闯关</h3>" +
-      "<p>用贴近真机排障的情景小测检验理解，第 3 课毕业后直通 5 关「OSPF 外科医生」实战沙盘。</p>" +
+      "<p>用贴近真机排障的情景小测检验理解，还可通过「综合模拟自测」随机抽题巩固复习。</p>" +
       "</div>" +
       "</section>";
 
-    var starterCardsHtml = lessons
+    var starterCardsHtml = starterLessons
       .map(function (lesson, idx) {
         var isDone = Boolean(state.completedLessons[lesson.id]);
         var badgeCls = lesson.badgeClass || stageBadgeClass(lesson.stage);
@@ -484,8 +871,12 @@
 
     var startersSectionHtml =
       '<div class="section-head">' +
-      "<h2>🔥 推荐起步 · 零基础互动样板课</h2>" +
-      "<span>按 1 → 2 → 3 循序渐进，从第一根网线一路打通到 HCIP 多区域排障</span>" +
+      "<h2>🔥 推荐起步 · 核心互动样板课</h2>" +
+      "<span>精选起步路线 · 当前共上线 " +
+      lessons.length +
+      " 节互动课（覆盖 " +
+      totalModules +
+      " 个官方大纲章节）</span>" +
       "</div>" +
       '<section class="starter-grid">' +
       starterCardsHtml +
@@ -494,98 +885,96 @@
     var stagesSectionHead =
       '<div class="section-head">' +
       "<h2>🗺️ 华为数通官方三阶段全景大纲</h2>" +
-      "<span>蓝色高亮章节已配全套互动实验，其余章节点击可看白话考点与学习重点</span>" +
+      "<span>蓝色高亮章节已配全套互动实验，可按阶段或关键词快速筛选</span>" +
       "</div>";
 
-    var stagesHtml = stages
-      .map(function (stage) {
-        var badgeCls = stage.badgeClass || stageBadgeClass(stage.id);
-        var modulesHtml = (stage.modules || [])
-          .map(function (mod) {
-            var hasLesson = Boolean(mod.lessonId);
-            var isLessonDone =
-              hasLesson && Boolean(state.completedLessons[mod.lessonId]);
-            var targetHash = hasLesson
-              ? "#lesson/" + mod.lessonId + "/1"
-              : "#module/" + mod.id;
-            var tagsHtml = (mod.tags || [])
-              .map(function (t) {
-                return '<span class="mini-tag">' + escapeHtml(t) + "</span>";
-              })
-              .join("");
-            if (isLessonDone) {
-              tagsHtml +=
-                '<span class="mini-tag" style="background: var(--emerald-soft); color: var(--emerald); font-weight: 700;">✓ 已完成</span>';
-            }
-
-            return (
-              '<div class="module-card' +
-              (hasLesson ? " has-lesson" : "") +
-              '" role="button" tabindex="0" data-nav="' +
-              escapeAttr(targetHash) +
-              '">' +
-              "<div>" +
-              '<div class="module-meta">' +
-              '<span class="badge ' +
-              (hasLesson ? "badge-ready" : "badge-plan") +
-              '">' +
-              (hasLesson ? "✨ 已有互动课" : "📋 官方大纲解读") +
-              "</span>" +
-              "<span>考点占比 " +
-              escapeHtml(mod.weight) +
-              "</span>" +
-              "</div>" +
-              "<h4>" +
-              escapeHtml(mod.title) +
-              "</h4>" +
-              "<p>" +
-              escapeHtml(mod.summary) +
-              "</p>" +
-              "</div>" +
-              '<div class="module-tags">' +
-              tagsHtml +
-              "</div>" +
-              "</div>"
-            );
-          })
-          .join("");
-
+    var filterDefs = [
+      { id: "all", label: "全部" },
+      { id: "HCIA", label: "HCIA" },
+      { id: "HCIP-Core", label: "HCIP-Core" },
+      { id: "HCIP-Adv", label: "HCIP-Adv" },
+      { id: "todo", label: "仅看未完成" }
+    ];
+    var filterChipsHtml = filterDefs
+      .map(function (f) {
         return (
-          '<section class="stage-block" id="stage-' +
-          escapeAttr(stage.id) +
+          '<button type="button" class="filter-chip' +
+          (roadmapFilterStage === f.id ? " active" : "") +
+          '" data-roadmap-filter="' +
+          escapeAttr(f.id) +
           '">' +
-          '<div class="stage-block-header">' +
-          "<div>" +
-          '<span class="badge ' +
-          escapeAttr(badgeCls) +
-          '">' +
-          escapeHtml(stage.shortName || stage.id) +
-          "</span>" +
-          "<h3>" +
-          escapeHtml(stage.title) +
-          "</h3>" +
-          "<p>" +
-          escapeHtml(stage.subtitle) +
-          "</p>" +
-          "</div>" +
-          '<div class="doc-source-pill">📄 ' +
-          escapeHtml(stage.sourceDoc) +
-          "</div>" +
-          "</div>" +
-          '<div class="module-grid">' +
-          modulesHtml +
-          "</div>" +
-          "</section>"
+          escapeHtml(f.label) +
+          "</button>"
         );
       })
       .join("");
 
+    var stagesResult = renderRoadmapStagesMarkup();
+
+    var toolbarHtml =
+      '<div class="roadmap-toolbar">' +
+      '<div class="roadmap-toolbar-top">' +
+      '<div class="stage-filters" id="roadmap-stage-filters">' +
+      filterChipsHtml +
+      "</div>" +
+      '<span class="roadmap-match-count" id="roadmap-match-count">匹配 ' +
+      stagesResult.count +
+      " 个章节</span>" +
+      "</div>" +
+      '<div class="roadmap-toolbar-bottom">' +
+      '<input type="search" id="roadmap-search" value="' +
+      escapeAttr(roadmapSearchQuery) +
+      '" placeholder="搜索章节关键词，比如：OSPF、VLAN、BGP、IPv6、MPLS、STP..." />' +
+      '<button type="button" class="btn-ghost" data-nav="#exam">🎯 综合自测</button>' +
+      "</div>" +
+      "</div>";
+
     dom.appMain.innerHTML =
-      heroHtml + methodHtml + startersSectionHtml + stagesSectionHead + stagesHtml;
+      heroHtml +
+      methodHtml +
+      startersSectionHtml +
+      stagesSectionHead +
+      toolbarHtml +
+      '<div id="roadmap-stages-container">' +
+      stagesResult.html +
+      "</div>";
+
+    var searchInput = document.getElementById("roadmap-search");
+    if (searchInput) {
+      searchInput.addEventListener("input", function () {
+        roadmapSearchQuery = searchInput.value || "";
+        refreshRoadmapStagesDOM();
+      });
+    }
+    var filterWrap = document.getElementById("roadmap-stage-filters");
+    if (filterWrap) {
+      filterWrap.addEventListener("click", function (e) {
+        var chip = e.target.closest(".filter-chip[data-roadmap-filter]");
+        if (!chip) return;
+        roadmapFilterStage = chip.getAttribute("data-roadmap-filter") || "all";
+        var allChips = filterWrap.querySelectorAll(".filter-chip");
+        for (var i = 0; i < allChips.length; i++) {
+          allChips[i].classList.toggle("active", allChips[i] === chip);
+        }
+        refreshRoadmapStagesDOM();
+      });
+    }
 
     if (pendingStageScrollId) {
       var targetId = pendingStageScrollId;
       pendingStageScrollId = null;
+      // Ensure stage is visible if user jumped from sidebar stage link
+      if (roadmapFilterStage !== "all" || roadmapSearchQuery) {
+        roadmapFilterStage = "all";
+        roadmapSearchQuery = "";
+        renderRoadmapView();
+        pendingStageScrollId = targetId;
+        window.requestAnimationFrame(function () {
+          scrollToStageSection(targetId);
+          pendingStageScrollId = null;
+        });
+        return;
+      }
       window.requestAnimationFrame(function () {
         scrollToStageSection(targetId);
       });
@@ -661,7 +1050,7 @@
       .join("");
 
     var lessons = getLessons();
-    var starterQuickLinks = lessons
+    var starterQuickLinks = getFeaturedStarterLessons(lessons)
       .map(function (l) {
         return (
           '<button type="button" class="btn-ghost" data-nav="#lesson/' +
@@ -721,7 +1110,9 @@
       "</div>" +
       "</div>" +
       '<div class="key-takeaway">' +
-      "<strong>🧭 学习建议：</strong>如果你是零基础小白，建议先把站内 3 节推荐互动样板课（交换机/网关 → OSPF 建邻居 → OSPF 多区域减负）动手练熟，掌握底层通信套路后再看进阶章节会事半功倍！" +
+      "<strong>🧭 学习建议：</strong>站内已上线 " +
+      lessons.length +
+      " 节零基础互动课！如果你刚入门，建议先从核心起步课（交换机/网关 → OSPF 建邻居 → OSPF 多区域减负）动手练熟，再按大纲顺序推进会事半功倍！" +
       '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;">' +
       starterQuickLinks +
       "</div>" +
@@ -1073,7 +1464,8 @@
         "</div>" +
         '<a class="boss-link" href="' +
         escapeAttr(boss.href) +
-        '">🎮 启动 5 关排障沙盘 →</a>' +
+        '" target="_blank" rel="noopener">🎮 启动 5 关排障沙盘 →</a>' +
+        '<div class="boss-local-note">ℹ️ 提示：该沙盘游戏仅在本地同时部署 <code>games/</code> 目录时可直接打开；纯静态托管环境下点击可能无法加载。</div>' +
         (tipsListHtml
           ? '<details open style="width: 100%; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; padding: 12px 16px;">' +
             '<summary style="cursor: pointer; font-weight: 700; font-size: 14px; color: #fde68a;">🎁 小白 5 关通关锦囊（点击可收起 / 展开）</summary>' +
@@ -1164,6 +1556,425 @@
         }
       }
     });
+  }
+
+  // ============================================================================
+  // 5B. Mock Exam Mode (#exam)
+  // ============================================================================
+
+  function collectQuizPool(stageFilter) {
+    var lessons = getLessons();
+    var pool = [];
+    for (var i = 0; i < lessons.length; i++) {
+      var l = lessons[i];
+      if (stageFilter !== "all" && l.stage !== stageFilter) continue;
+      var qs = Array.isArray(l.quizzes) ? l.quizzes : [];
+      for (var q = 0; q < qs.length; q++) {
+        var item = qs[q];
+        if (!item || !Array.isArray(item.options)) continue;
+        pool.push({
+          lessonId: l.id,
+          lessonTitle: l.title,
+          lessonOrder: l.order || i + 1,
+          stage: l.stage,
+          q: item.q,
+          options: item.options,
+          answer: item.answer,
+          explain: item.explain || ""
+        });
+      }
+    }
+    return pool;
+  }
+
+  function shuffleArray(arr) {
+    var copy = arr.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function buildNewExamSet() {
+    var pool = collectQuizPool(examState.stage);
+    var shuffled = shuffleArray(pool);
+    var limit = examState.count === "all" ? shuffled.length : Number(examState.count) || 10;
+    examState.questions = shuffled.slice(0, Math.min(limit, shuffled.length));
+    examState.answers = {};
+    examState.submitted = false;
+    examState.reviewWrongOnly = false;
+  }
+
+  function renderExamView() {
+    if (!dom.appMain) return;
+    if (dom.breadcrumb) {
+      dom.breadcrumb.textContent = "首页 / 综合模拟自测";
+    }
+
+    if (examState.questions.length === 0) {
+      buildNewExamSet();
+    }
+
+    var allPoolCount = collectQuizPool("all").length;
+    var stagePoolCount = collectQuizPool(examState.stage).length;
+    var qs = examState.questions;
+    var answeredCount = 0;
+    var correctCount = 0;
+    var wrongCount = 0;
+
+    for (var i = 0; i < qs.length; i++) {
+      if (Object.prototype.hasOwnProperty.call(examState.answers, i)) {
+        answeredCount++;
+        if (examState.answers[i] === qs[i].answer) {
+          correctCount++;
+        } else {
+          wrongCount++;
+        }
+      } else if (examState.submitted) {
+        wrongCount++;
+      }
+    }
+
+    var stageFilterDefs = [
+      { id: "all", label: "全部阶段" },
+      { id: "HCIA", label: "HCIA" },
+      { id: "HCIP-Core", label: "HCIP-Core" },
+      { id: "HCIP-Adv", label: "HCIP-Adv" }
+    ];
+    var stageChipsHtml = stageFilterDefs
+      .map(function (f) {
+        return (
+          '<button type="button" class="filter-chip' +
+          (examState.stage === f.id ? " active" : "") +
+          '" data-exam-stage="' +
+          escapeAttr(f.id) +
+          '">' +
+          escapeHtml(f.label) +
+          "</button>"
+        );
+      })
+      .join("");
+
+    var countDefs = [
+      { id: "5", label: "5 题" },
+      { id: "10", label: "10 题" },
+      { id: "15", label: "15 题" },
+      { id: "all", label: "全部" }
+    ];
+    var countChipsHtml = countDefs
+      .map(function (c) {
+        return (
+          '<button type="button" class="filter-chip' +
+          (String(examState.count) === c.id ? " active" : "") +
+          '" data-exam-count="' +
+          escapeAttr(c.id) +
+          '">' +
+          escapeHtml(c.label) +
+          "</button>"
+        );
+      })
+      .join("");
+
+    var headerHtml =
+      '<section class="lesson-header-card">' +
+      '<div class="lesson-header-top">' +
+      '<span class="badge badge-hcip-core">🎯 综合模拟自测</span>' +
+      '<span class="badge badge-plan">总题库 ' +
+      allPoolCount +
+      " 题</span>" +
+      '<span class="badge badge-ready">当前阶段题库 ' +
+      stagePoolCount +
+      " 题</span>" +
+      "</div>" +
+      "<h1>随堂题库随机组卷 · 检验真实排障手感</h1>" +
+      '<p class="lesson-one-goal">从已加载的全部课程随堂测验中按阶段筛选随机抽题，交卷后自动算分并对每道错题给出大白话解析与回看入口。</p>' +
+      "</section>";
+
+    var controlsHtml =
+      '<div class="exam-toolbar">' +
+      '<div class="exam-toolbar-row">' +
+      '<span class="exam-toolbar-label">考察阶段：</span>' +
+      '<div class="stage-filters">' +
+      stageChipsHtml +
+      "</div>" +
+      "</div>" +
+      '<div class="exam-toolbar-row">' +
+      '<span class="exam-toolbar-label">抽题数量：</span>' +
+      '<div class="stage-filters">' +
+      countChipsHtml +
+      "</div>" +
+      '<button type="button" class="btn-ghost" id="btn-exam-new" style="margin-left: auto;">🎲 换一组题目</button>' +
+      "</div>" +
+      "</div>";
+
+    var scoreBannerHtml = "";
+    if (examState.submitted) {
+      var pct = qs.length > 0 ? Math.round((correctCount / qs.length) * 100) : 0;
+      var verdict =
+        pct >= 90
+          ? "🏆 太稳了！你已经掌握得非常扎实！"
+          : pct >= 70
+          ? "👏 成绩不错！把下面标红的错题再看一遍就稳了。"
+          : "💪 别气馁！排障高手都是踩坑练出来的，先看看错题解析吧。";
+      var bannerTone = pct >= 80 ? "ok" : pct >= 60 ? "warn" : "err";
+
+      scoreBannerHtml =
+        '<div class="exam-score-banner ' +
+        bannerTone +
+        '">' +
+        "<div>" +
+        '<div class="exam-score-num">' +
+        correctCount +
+        " / " +
+        qs.length +
+        "（" +
+        pct +
+        "%）</div>" +
+        "<p>" +
+        verdict +
+        "（答对 " +
+        correctCount +
+        " 题 · 答错/未答 " +
+        wrongCount +
+        " 题）</p>" +
+        "</div>" +
+        '<div class="exam-score-actions">' +
+        '<button type="button" class="btn-ghost" id="btn-exam-filter-wrong">' +
+        (examState.reviewWrongOnly
+          ? "显示全部题目"
+          : "只看错题 (" + wrongCount + ")") +
+        "</button>" +
+        '<button type="button" class="btn-ghost" id="btn-exam-retry">🔄 重做本组</button>' +
+        '<button type="button" class="btn-primary-blue" id="btn-exam-again">🎲 再抽一组</button>' +
+        "</div>" +
+        "</div>";
+    }
+
+    var bodyHtml = "";
+    if (qs.length === 0) {
+      bodyHtml =
+        '<div class="lesson-pane" style="text-align: center; padding: 36px 24px;">' +
+        "<h3>该阶段暂时还没有可用的随堂题目</h3>" +
+        "<p style=\"color: var(--text-muted);\">切换上方「全部阶段」即可体验完整综合自测。</p>" +
+        "</div>";
+    } else {
+      var cardsHtml = qs
+        .map(function (quiz, idx) {
+          var hasAns = Object.prototype.hasOwnProperty.call(examState.answers, idx);
+          var chosen = hasAns ? examState.answers[idx] : -1;
+          var isCorrect = examState.submitted && hasAns && chosen === quiz.answer;
+          var isWrong = examState.submitted && !isCorrect;
+
+          if (examState.submitted && examState.reviewWrongOnly && isCorrect) {
+            return "";
+          }
+
+          var optsHtml = quiz.options
+            .map(function (optText, optIdx) {
+              var cls = "quiz-opt";
+              if (!examState.submitted) {
+                if (chosen === optIdx) cls += " selected";
+              } else {
+                if (optIdx === quiz.answer) cls += " correct";
+                else if (chosen === optIdx && chosen !== quiz.answer) cls += " wrong";
+              }
+              return (
+                '<button type="button" class="' +
+                cls +
+                '" data-exam-q="' +
+                idx +
+                '" data-exam-opt="' +
+                optIdx +
+                '"' +
+                (examState.submitted ? " disabled" : "") +
+                ">" +
+                formatInlineCodeHtml(formatOptionPrefix(optText, optIdx)) +
+                "</button>"
+              );
+            })
+            .join("");
+
+          var cleanQ = String(quiz.q || "")
+            .replace(/^(\d+[\.\、\s：:]|Q\d+[\.\、\s：:])/i, "")
+            .trim();
+
+          var explainHtml = "";
+          if (examState.submitted) {
+            var prefix = isCorrect
+              ? "✅ 回答正确！"
+              : hasAns
+              ? "❌ 这题选错了，看看解析："
+              : "⏰ 这题未作答，看看解析：";
+            explainHtml =
+              '<div class="quiz-explain' +
+              (isWrong ? " exam-explain-wrong" : "") +
+              '">' +
+              "<strong>" +
+              prefix +
+              "</strong> " +
+              formatInlineCodeHtml(quiz.explain) +
+              '<div class="exam-source-link">' +
+              '<button type="button" class="btn-ghost" data-nav="#lesson/' +
+              escapeAttr(quiz.lessonId) +
+              '/1">↩ 回到来源课程：第 ' +
+              escapeHtml(quiz.lessonOrder) +
+              " 课 · " +
+              escapeHtml(quiz.lessonTitle) +
+              "</button>" +
+              "</div>" +
+              "</div>";
+          }
+
+          return (
+            '<div class="quiz-card">' +
+            '<div class="exam-card-meta">' +
+            '<span class="badge ' +
+            stageBadgeClass(quiz.stage) +
+            '">' +
+            escapeHtml(quiz.stage) +
+            "</span>" +
+            '<span class="exam-card-lesson">来源：第 ' +
+            escapeHtml(quiz.lessonOrder) +
+            " 课</span>" +
+            (examState.submitted
+              ? '<span class="badge ' +
+                (isCorrect ? "badge-ready" : "badge-err") +
+                '" style="margin-left: auto;">' +
+                (isCorrect ? "✓ 正确" : "✗ 待巩固") +
+                "</span>"
+              : "") +
+            "</div>" +
+            '<div class="quiz-q">' +
+            (idx + 1) +
+            ". " +
+            formatInlineCodeHtml(cleanQ) +
+            "</div>" +
+            '<div class="quiz-opts">' +
+            optsHtml +
+            "</div>" +
+            explainHtml +
+            "</div>"
+          );
+        })
+        .join("");
+
+      if (examState.submitted && examState.reviewWrongOnly && wrongCount === 0) {
+        cardsHtml =
+          '<div class="key-takeaway" style="text-align: center;">🎉 <strong>恭喜全对！</strong>本组没有错题需要回看。</div>';
+      }
+
+      var footerHtml = !examState.submitted
+        ? '<div class="pane-footer-nav">' +
+          '<span style="color: var(--text-secondary); font-size: 13.5px;">已作答 <strong id="exam-answered-count">' +
+          answeredCount +
+          "</strong> / " +
+          qs.length +
+          " 题</span>" +
+          '<button type="button" class="btn-primary-blue" id="btn-exam-submit">📤 提交交卷并查看解析</button>' +
+          "</div>"
+        : '<div class="pane-footer-nav">' +
+          '<button type="button" class="btn-ghost" data-nav="#roadmap">← 返回全景路线图</button>' +
+          '<button type="button" class="btn-primary-blue" id="btn-exam-again-bottom">🎲 再抽一组新题</button>' +
+          "</div>";
+
+      bodyHtml =
+        '<section class="lesson-pane">' +
+        scoreBannerHtml +
+        cardsHtml +
+        footerHtml +
+        "</section>";
+    }
+
+    dom.appMain.innerHTML = headerHtml + controlsHtml + bodyHtml;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    var examMain = dom.appMain;
+    var stageBtns = examMain.querySelectorAll("[data-exam-stage]");
+    for (var s = 0; s < stageBtns.length; s++) {
+      stageBtns[s].addEventListener("click", function () {
+        examState.stage = this.getAttribute("data-exam-stage") || "all";
+        buildNewExamSet();
+        renderExamView();
+      });
+    }
+    var countBtns = examMain.querySelectorAll("[data-exam-count]");
+    for (var c = 0; c < countBtns.length; c++) {
+      countBtns[c].addEventListener("click", function () {
+        var val = this.getAttribute("data-exam-count") || "10";
+        examState.count = val === "all" ? "all" : parseInt(val, 10);
+        buildNewExamSet();
+        renderExamView();
+      });
+    }
+    var btnNew = document.getElementById("btn-exam-new");
+    if (btnNew) {
+      btnNew.addEventListener("click", function () {
+        buildNewExamSet();
+        renderExamView();
+      });
+    }
+    var optBtns = examMain.querySelectorAll(".quiz-opt[data-exam-q]");
+    for (var o = 0; o < optBtns.length; o++) {
+      optBtns[o].addEventListener("click", function () {
+        if (examState.submitted) return;
+        var qIdx = parseInt(this.getAttribute("data-exam-q"), 10);
+        var oIdx = parseInt(this.getAttribute("data-exam-opt"), 10);
+        examState.answers[qIdx] = oIdx;
+        var card = this.closest(".quiz-card");
+        if (card) {
+          var siblings = card.querySelectorAll(".quiz-opt");
+          for (var k = 0; k < siblings.length; k++) {
+            siblings[k].classList.remove("selected");
+          }
+        }
+        this.classList.add("selected");
+        var ansEl = document.getElementById("exam-answered-count");
+        if (ansEl) {
+          ansEl.textContent = String(Object.keys(examState.answers).length);
+        }
+      });
+    }
+    var btnSubmit = document.getElementById("btn-exam-submit");
+    if (btnSubmit) {
+      btnSubmit.addEventListener("click", function () {
+        examState.submitted = true;
+        examState.reviewWrongOnly = false;
+        renderExamView();
+      });
+    }
+    var btnWrongToggle = document.getElementById("btn-exam-filter-wrong");
+    if (btnWrongToggle) {
+      btnWrongToggle.addEventListener("click", function () {
+        examState.reviewWrongOnly = !examState.reviewWrongOnly;
+        renderExamView();
+      });
+    }
+    var btnRetry = document.getElementById("btn-exam-retry");
+    if (btnRetry) {
+      btnRetry.addEventListener("click", function () {
+        examState.answers = {};
+        examState.submitted = false;
+        examState.reviewWrongOnly = false;
+        renderExamView();
+      });
+    }
+    var btnAgain = document.getElementById("btn-exam-again");
+    if (btnAgain) {
+      btnAgain.addEventListener("click", function () {
+        buildNewExamSet();
+        renderExamView();
+      });
+    }
+    var btnAgainBottom = document.getElementById("btn-exam-again-bottom");
+    if (btnAgainBottom) {
+      btnAgainBottom.addEventListener("click", function () {
+        buildNewExamSet();
+        renderExamView();
+      });
+    }
   }
 
   // ============================================================================
@@ -1259,6 +2070,7 @@
     if (!dom.glossaryDrawer) return;
     hideTermPopover();
     closeMobileSidebar();
+    closeCheatsheetDrawer();
     renderGlossaryList();
     dom.glossaryDrawer.hidden = false;
     if (dom.glossarySearch) {
@@ -1269,6 +2081,166 @@
   function closeGlossaryDrawer() {
     if (dom.glossaryDrawer) {
       dom.glossaryDrawer.hidden = true;
+    }
+  }
+
+  // ============================================================================
+  // 6B. Huawei CLI Cheat Sheet Drawer
+  // ============================================================================
+
+  function copyTextToClipboard(text, btnEl) {
+    function markCopied() {
+      if (!btnEl) return;
+      var orig = btnEl.getAttribute("data-orig-label") || "复制";
+      btnEl.textContent = "✓ 已复制";
+      btnEl.classList.add("copied");
+      window.setTimeout(function () {
+        btnEl.textContent = orig;
+        btnEl.classList.remove("copied");
+      }, 1500);
+    }
+
+    function fallbackCopy() {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "readonly");
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        markCopied();
+      } catch (_err) {
+        if (btnEl) btnEl.textContent = "请手动复制";
+      }
+    }
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(text).then(markCopied, fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  }
+
+  function renderCheatsheetFilters() {
+    if (!dom.cheatsheetFilters) return;
+    var groups = getCheatsheet();
+    var cats = ["all"];
+    var seen = { all: true };
+    for (var i = 0; i < groups.length; i++) {
+      var cat = groups[i].category;
+      if (cat && !seen[cat]) {
+        seen[cat] = true;
+        cats.push(cat);
+      }
+    }
+    dom.cheatsheetFilters.innerHTML = cats
+      .map(function (cat) {
+        var label = cat === "all" ? "全部" : cat;
+        return (
+          '<button type="button" class="filter-chip' +
+          (cheatsheetFilterCat === cat ? " active" : "") +
+          '" data-cs-cat="' +
+          escapeAttr(cat) +
+          '">' +
+          escapeHtml(label) +
+          "</button>"
+        );
+      })
+      .join("");
+  }
+
+  function renderCheatsheetList() {
+    if (!dom.cheatsheetList) return;
+    var groups = getCheatsheet();
+    var q = cheatsheetSearchQuery.trim().toLowerCase();
+
+    var html = "";
+    for (var g = 0; g < groups.length; g++) {
+      var grp = groups[g];
+      if (cheatsheetFilterCat !== "all" && grp.category !== cheatsheetFilterCat) {
+        continue;
+      }
+      var cmds = Array.isArray(grp.commands) ? grp.commands : [];
+      var matchedCmds = cmds.filter(function (c) {
+        if (!q) return true;
+        var hay = [grp.category, grp.title, grp.desc, c.cmd, c.note]
+          .join(" ")
+          .toLowerCase();
+        return hay.indexOf(q) !== -1;
+      });
+      if (matchedCmds.length === 0) continue;
+
+      var rowsHtml = matchedCmds
+        .map(function (c) {
+          return (
+            '<div class="cs-cmd-row">' +
+            '<div class="cs-cmd-top">' +
+            '<pre class="cs-cmd-code">' +
+            escapeHtml(c.cmd) +
+            "</pre>" +
+            '<button type="button" class="cs-copy-btn" data-copy-cmd="' +
+            escapeAttr(c.cmd) +
+            '" data-orig-label="复制">复制</button>' +
+            "</div>" +
+            '<div class="cs-cmd-note">' +
+            escapeHtml(c.note) +
+            "</div>" +
+            "</div>"
+          );
+        })
+        .join("");
+
+      html +=
+        '<div class="glossary-item cs-group-card">' +
+        '<div class="glossary-item-head">' +
+        "<div>" +
+        "<strong>" +
+        escapeHtml(grp.title) +
+        "</strong>" +
+        (grp.desc
+          ? '<div class="term-full">' + escapeHtml(grp.desc) + "</div>"
+          : "") +
+        "</div>" +
+        '<span class="badge badge-hcip-core">' +
+        escapeHtml(grp.category) +
+        "</span>" +
+        "</div>" +
+        '<div class="cs-cmd-list">' +
+        rowsHtml +
+        "</div>" +
+        "</div>";
+    }
+
+    if (!html) {
+      html =
+        '<div class="glossary-item">' +
+        "<strong>没有找到匹配的命令</strong>" +
+        "<p>试试搜 vlan、ospf、stub、nat、bgp、ping、save 等关键词，或切回「全部」分类。</p>" +
+        "</div>";
+    }
+
+    dom.cheatsheetList.innerHTML = html;
+  }
+
+  function openCheatsheetDrawer() {
+    if (!dom.cheatsheetDrawer) return;
+    hideTermPopover();
+    closeMobileSidebar();
+    closeGlossaryDrawer();
+    renderCheatsheetFilters();
+    renderCheatsheetList();
+    dom.cheatsheetDrawer.hidden = false;
+    if (dom.cheatsheetSearch) {
+      dom.cheatsheetSearch.focus();
+    }
+  }
+
+  function closeCheatsheetDrawer() {
+    if (dom.cheatsheetDrawer) {
+      dom.cheatsheetDrawer.hidden = true;
     }
   }
 
@@ -1365,6 +2337,13 @@
       });
     }
 
+    if (dom.btnExam) {
+      dom.btnExam.addEventListener("click", function () {
+        activeStageNavId = null;
+        navigateTo("#exam");
+      });
+    }
+
     // Mobile sidebar toggle
     if (dom.btnMobileMenu && dom.sidebar) {
       dom.btnMobileMenu.addEventListener("click", function (e) {
@@ -1373,9 +2352,18 @@
       });
     }
 
-    // Sidebar lessons click
+    // Sidebar lessons click & stage accordion toggle
     if (dom.sidebarLessons) {
       dom.sidebarLessons.addEventListener("click", function (e) {
+        var toggleBtn = e.target.closest("[data-toggle-stage]");
+        if (toggleBtn) {
+          var stId = toggleBtn.getAttribute("data-toggle-stage");
+          if (stId) {
+            sidebarStageOpen[stId] = !sidebarStageOpen[stId];
+            renderSidebarLessons();
+          }
+          return;
+        }
         var btn = e.target.closest(".lesson-link[data-lesson-id]");
         if (!btn) return;
         var lid = btn.getAttribute("data-lesson-id");
@@ -1444,6 +2432,49 @@
       });
     }
 
+    // Cheatsheet drawer open/close/search/filter/copy
+    if (dom.btnOpenCheatsheet) {
+      dom.btnOpenCheatsheet.addEventListener("click", openCheatsheetDrawer);
+    }
+    if (dom.btnTopCheatsheet) {
+      dom.btnTopCheatsheet.addEventListener("click", openCheatsheetDrawer);
+    }
+    if (dom.btnCloseCheatsheet) {
+      dom.btnCloseCheatsheet.addEventListener("click", closeCheatsheetDrawer);
+    }
+    if (dom.cheatsheetDrawer) {
+      dom.cheatsheetDrawer.addEventListener("click", function (e) {
+        if (e.target === dom.cheatsheetDrawer) {
+          closeCheatsheetDrawer();
+        }
+      });
+    }
+    if (dom.cheatsheetSearch) {
+      dom.cheatsheetSearch.addEventListener("input", function () {
+        cheatsheetSearchQuery = dom.cheatsheetSearch.value || "";
+        renderCheatsheetList();
+      });
+    }
+    if (dom.cheatsheetFilters) {
+      dom.cheatsheetFilters.addEventListener("click", function (e) {
+        var chip = e.target.closest(".filter-chip[data-cs-cat]");
+        if (!chip) return;
+        cheatsheetFilterCat = chip.getAttribute("data-cs-cat") || "all";
+        var chips = dom.cheatsheetFilters.querySelectorAll(".filter-chip");
+        for (var i = 0; i < chips.length; i++) {
+          chips[i].classList.toggle("active", chips[i] === chip);
+        }
+        renderCheatsheetList();
+      });
+    }
+    if (dom.cheatsheetList) {
+      dom.cheatsheetList.addEventListener("click", function (e) {
+        var copyBtn = e.target.closest(".cs-copy-btn[data-copy-cmd]");
+        if (!copyBtn) return;
+        copyTextToClipboard(copyBtn.getAttribute("data-copy-cmd") || "", copyBtn);
+      });
+    }
+
     // Popover close button
     if (dom.popClose) {
       dom.popClose.addEventListener("click", function (e) {
@@ -1491,6 +2522,12 @@
         return;
       }
 
+      var openCheatsheetBtn = e.target.closest('[data-action="open-cheatsheet"]');
+      if (openCheatsheetBtn) {
+        openCheatsheetDrawer();
+        return;
+      }
+
       var navEl = e.target.closest("[data-nav]");
       if (navEl) {
         var targetHash = navEl.getAttribute("data-nav");
@@ -1511,6 +2548,9 @@
         }
         if (dom.glossaryDrawer && !dom.glossaryDrawer.hidden) {
           closeGlossaryDrawer();
+        }
+        if (dom.cheatsheetDrawer && !dom.cheatsheetDrawer.hidden) {
+          closeCheatsheetDrawer();
         }
         closeMobileSidebar();
         return;

@@ -1226,6 +1226,352 @@ button, input {
   font-size: 13.5px;
 }
 
+/* 侧边栏分阶段折叠课程目录 */
+.sidebar-section-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sidebar-label-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--primary-soft);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+.sidebar-stage-group {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #fafcff;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.sidebar-stage-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: left;
+  transition: background 0.15s;
+}
+.sidebar-stage-toggle:hover {
+  background: var(--surface-soft);
+}
+.stage-toggle-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.stage-chevron {
+  font-size: 11px;
+  color: var(--text-muted);
+  width: 12px;
+  display: inline-block;
+  text-align: center;
+}
+.stage-toggle-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: #e2e8f0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.sidebar-stage-group.open .stage-toggle-count {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.sidebar-stage-bar {
+  height: 3px;
+  background: #e2e8f0;
+}
+.sidebar-stage-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2563eb, #10b981);
+  transition: width 0.25s ease;
+}
+.sidebar-stage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: #fff;
+  border-top: 1px solid var(--border);
+}
+.sidebar-stage-empty {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  padding: 6px 8px;
+  text-align: center;
+}
+
+/* 路线图筛选与搜索工具栏 */
+.roadmap-toolbar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.roadmap-toolbar-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.roadmap-match-count {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.roadmap-toolbar-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.roadmap-toolbar-bottom input {
+  flex: 1;
+  min-width: 220px;
+  padding: 9px 13px;
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  font-size: 14px;
+  color: var(--text);
+  background: #fafcff;
+}
+.roadmap-toolbar-bottom input:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: #fff;
+}
+
+/* 阶段块头部进度条 */
+.stage-header-main {
+  flex: 1;
+  min-width: 260px;
+}
+.stage-header-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 240px;
+  align-items: stretch;
+}
+.stage-progress-box {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.stage-progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin-bottom: 5px;
+}
+.stage-progress-label strong {
+  color: var(--primary);
+}
+
+/* Boss 沙盘本地提示 */
+.boss-local-note {
+  width: 100%;
+  font-size: 12px;
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  padding: 7px 11px;
+}
+.boss-local-note code {
+  color: #fde68a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* 综合模拟自测 (#exam) */
+.exam-toolbar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.exam-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.exam-toolbar-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  min-width: 72px;
+}
+.exam-score-banner {
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border: 1.5px solid var(--border);
+}
+.exam-score-banner.ok {
+  background: var(--emerald-soft);
+  border-color: var(--emerald-border);
+  color: #065f46;
+}
+.exam-score-banner.warn {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: #92400e;
+}
+.exam-score-banner.err {
+  background: var(--rose-soft);
+  border-color: var(--rose-border);
+  color: #991b1b;
+}
+.exam-score-num {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.exam-score-banner p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+}
+.exam-score-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.exam-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.exam-card-lesson {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.badge-err {
+  background: var(--rose-soft);
+  color: var(--rose);
+  border: 1px solid var(--rose-border);
+}
+.quiz-opt.selected {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: #1e3a8a;
+  font-weight: 600;
+}
+.quiz-opt:disabled {
+  cursor: default;
+}
+.exam-explain-wrong {
+  background: var(--rose-soft);
+  border: 1px solid var(--rose-border);
+  color: #7f1d1d;
+}
+.exam-source-link {
+  margin-top: 8px;
+}
+
+/* 华为命令速查抽屉 */
+.drawer-panel-wide {
+  width: 580px;
+}
+.cs-group-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cs-cmd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cs-cmd-row {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 10px;
+}
+.cs-cmd-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cs-cmd-code {
+  flex: 1;
+  margin: 0;
+  padding: 8px 10px;
+  background: #0f172a;
+  color: #a7f3d0;
+  border-radius: 7px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.cs-copy-btn {
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text-secondary);
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.cs-copy-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.cs-copy-btn.copied {
+  background: var(--emerald-soft);
+  border-color: var(--emerald-border);
+  color: var(--emerald);
+}
+.cs-cmd-note {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
 /* 响应式 */
 @media (max-width: 900px) {
   .app-shell {

@@ -21,7 +21,7 @@
       <div class="progress-card">
         <div class="progress-header">
           <span>学习进度</span>
-          <strong id="global-progress-text">0 / 3 课已完成</strong>
+          <strong id="global-progress-text">0 / 0 课已完成</strong>
         </div>
         <div class="progress-bar-bg">
           <div class="progress-bar-fill" id="global-progress-fill" style="width: 0%"></div>
@@ -34,14 +34,27 @@
           <span class="nav-icon">🗺️</span>
           <span>全景学习路线图</span>
         </button>
+        <button type="button" class="nav-pill" data-route="exam" id="btn-exam">
+          <span class="nav-icon">🎯</span>
+          <span>综合模拟自测</span>
+          <span class="pill-count" id="exam-q-count">0</span>
+        </button>
         <button type="button" class="nav-pill" id="btn-open-glossary">
           <span class="nav-icon">📖</span>
           <span>黑话翻译小辞典</span>
           <span class="pill-count" id="glossary-count">0</span>
         </button>
+        <button type="button" class="nav-pill" id="btn-open-cheatsheet">
+          <span class="nav-icon">⌨️</span>
+          <span>华为命令速查</span>
+          <span class="pill-count" id="cheatsheet-count">0</span>
+        </button>
       </div>
 
-      <div class="sidebar-section-label">推荐起步 · 互动样板课</div>
+      <div class="sidebar-section-label sidebar-section-label-row">
+        <span>互动课程目录</span>
+        <span class="sidebar-label-count" id="sidebar-lesson-count">0 课</span>
+      </div>
       <nav class="lesson-nav" id="sidebar-lessons"></nav>
 
       <div class="sidebar-section-label">官方三阶段大纲</div>
@@ -55,6 +68,7 @@
         <div class="breadcrumb" id="breadcrumb">首页 / 全景学习路线图</div>
         <div class="topbar-right">
           <span class="glossary-hint">💡 页面中带<span class="demo-term">虚线下划线</span>的词点击即可看人话解释</span>
+          <button type="button" class="btn-ghost" id="btn-top-cheatsheet">⌨️ 命令速查</button>
           <button type="button" class="btn-ghost" id="btn-top-glossary">📖 查术语</button>
         </div>
       </header>
@@ -100,9 +114,29 @@
     </div>
   </div>
 
+  <!-- 华为命令速查抽屉 -->
+  <div class="drawer-backdrop" id="cheatsheet-drawer" hidden>
+    <div class="drawer-panel drawer-panel-wide">
+      <div class="drawer-header">
+        <div>
+          <h2>⌨️ 华为命令速查表</h2>
+          <p>YunShan OS / VRP 高频配置与排障命令 · 支持按分类筛选、搜索与一键复制</p>
+        </div>
+        <button type="button" class="btn-close-drawer" id="btn-close-cheatsheet">关闭 ✕</button>
+      </div>
+      <div class="drawer-toolbar">
+        <input type="search" id="cheatsheet-search" placeholder="搜命令或用途，比如：vlan、ospf、stub、nat、ping、save..." />
+        <div class="stage-filters" id="cheatsheet-filters"></div>
+      </div>
+      <div class="glossary-list" id="cheatsheet-list"></div>
+    </div>
+  </div>
+
+  <script src="data/registry.js"></script>
   <script src="data/glossary.js"></script>
   <script src="data/curriculum.js"></script>
   <script src="data/lessons.js"></script>
+  <script src="data/cheatsheet.js"></script>
   <script src="interactive.js"></script>
   <script src="app.js"></script>
 </body>

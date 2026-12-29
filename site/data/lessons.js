@@ -145,7 +145,7 @@ window.DATACOM_LESSONS = [
 
   {
     id: "hcia-ospf-intro",
-    order: 2,
+    order: 3,
     stage: "HCIA",
     badgeClass: "badge-hcia",
     duration: "约 18 分钟",
@@ -283,7 +283,7 @@ window.DATACOM_LESSONS = [
 
   {
     id: "hcip-ospf-areas",
-    order: 3,
+    order: 11,
     stage: "HCIP-Core",
     badgeClass: "badge-hcip-core",
     duration: "约 20 分钟",
@@ -490,7 +490,7 @@ window.DATACOM_LESSONS = [
     ],
     bossChallenge: {
       title: "🎮 毕业实战沙盘：OSPF LSA 外科医生（5 关真机拓扑排障）",
-      desc: "恭喜！之前让你一头雾水的满屏专业黑话，现在你已经全部学懂了。去 5 关排障沙盘里检验成果吧——附赠小白通关锦囊：",
+      desc: "恭喜！之前让你一头雾水的满屏专业黑话，现在你已经全部学懂了。去 5 关排障沙盘里检验成果吧（注：该沙盘游戏仅在本地同时部署 games/ 目录时可直接打开）：",
       href: "../games/ospf-lsa-surgeon/game/index.html?lang=zh-CN",
       tips: [
         "第 1 关（DR 与静默口）：先把接服务器的口点成「静默口」，再把核心路由器 R4 优先级调到 255，最后点 R1「重置 OSPF」触发重新选班长，点底部「提交泛洪」。",
