@@ -243,7 +243,7 @@ window.DATACOM_CURRICULUM = {
           weight: "3%",
           summary: "拆开机房半人高的框式核心交换机/路由器，看懂大脑（控制平面）与手脚芯片（转发平面）为什么必须分离，以及 RIB 与 FIB 两张表的配合。",
           tags: ["框式设备架构", "三平面分离", "RIB与FIB", "路由引入基础"],
-          lessonId: null,
+          lessonId: "hcip-device-routing",
           points: [
             {
               title: "框式核心设备的三大硬件模块",
@@ -295,7 +295,7 @@ window.DATACOM_CURRICULUM = {
           weight: "8%",
           summary: "认识运营商骨干网与大型金融网最偏爱的另一位链路状态猛将 IS-IS：看懂独特的 NET 地址、Level-1/Level-2 分层与积木式 TLV 扩展优势。",
           tags: ["运营商骨干首选", "NET地址", "Level-1/Level-2", "对比OSPF"],
-          lessonId: null,
+          lessonId: "hcip-isis",
           points: [
             {
               title: "IS-IS 基本概念与奇特的 NET 地址",
@@ -317,7 +317,7 @@ window.DATACOM_CURRICULUM = {
           weight: "17%",
           summary: "HCIP Core 分值第一大章！掌握连接各大运营商、云数据中心与跨国总部的「互联网外交官」BGP，吃透十余条选路黄金法则与路由反射器。",
           tags: ["最高分值17%", "EBGP与IBGP", "BGP选路规则", "路由反射器RR", "EVPN入门"],
-          lessonId: null,
+          lessonId: "hcip-bgp",
           points: [
             {
               title: "自治系统（AS）与 EBGP / IBGP 邻居建立",
@@ -343,7 +343,7 @@ window.DATACOM_CURRICULUM = {
           weight: "10%",
           summary: "从“网络能通就行”升级到“我想让流量走哪条专线就走哪条”：掌握抓路由的筛子（IP-Prefix）、改属性的手术刀（Route-Policy）和按需指路的策略路由（PBR）。",
           tags: ["IP-Prefix前缀列表", "Route-Policy", "双点双向防环", "PBR策略路由", "MQC流控"],
-          lessonId: null,
+          lessonId: "hcip-route-control",
           points: [
             {
               title: "路由匹配筛子（ACL vs IP-Prefix 地址前缀列表）",
@@ -365,7 +365,7 @@ window.DATACOM_CURRICULUM = {
           weight: "7%",
           summary: "解决老版 STP 断线要傻等 30~50 秒的痛点：用 RSTP 实现秒级自愈，用 MSTP 让不同部门流量分走不同备线不闲置，再用堆叠把多台交换机合体成一台。",
           tags: ["RSTP秒级收敛", "MSTP多实例负载", "边缘端口EP", "iStack/CSS堆叠"],
-          lessonId: null,
+          lessonId: "hcip-switching-core",
           points: [
             {
               title: "RSTP 快速生成树：从苦等 50 秒到 1 秒自愈",
