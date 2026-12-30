@@ -2,6 +2,68 @@
 window.DATACOM_CURRICULUM = {
   stages: [
     {
+      id: "ZERO",
+      badgeClass: "badge-zero",
+      shortName: "阶段 0 · 零基础启蒙",
+      title: "阶段 0：零基础启蒙预备营（4 节保姆微课 · 真正从 0 开始）",
+      subtitle: "专为完全没学过网络的纯小白设计！不预设任何术语基础，先用大白话和互动游戏拿下硬件长相、8 盏电灯二进制/十六进制、分层端口与华为黑框基本功。",
+      sourceDoc: "前置启蒙营：对接 HCIA-Datacom V2.0（零跳跃衔接 1-1 ~ 1-4）",
+      modules: [
+        {
+          id: "zero-m1-hardware",
+          title: "0-1. 认识网络硬件、线缆与网速真相",
+          weight: "启蒙",
+          summary: "分清家用小盒子和企业四台专业设备，认得双绞线/光纤/Console 线，搞懂为什么 100M 宽带下载最高只有 12.5MB/s。",
+          tags: ["纯小白第1站", "硬件长相", "双绞线vs光纤", "b与B÷8"],
+          lessonId: "zero-01-network-world",
+          points: [
+            { title: "家用四合一 vs 企业专业分工", desc: "交换机（24/48口）、路由器、防火墙、AC+AP 各自管哪一摊。" },
+            { title: "3 种常见线缆与 Console 救命线", desc: "双绞线限 100 米、光纤+光模块跑几公里、新机初始化靠 Console 线。" },
+            { title: "100Mbps ÷ 8 = 12.5MB/s", desc: "彻底弄清小写比特 b 与大写字节 B 的 8 倍换算关系。" }
+          ]
+        },
+        {
+          id: "zero-m2-binary",
+          title: "0-2. 8 盏电灯搞懂二进制与十六进制",
+          weight: "启蒙",
+          summary: "不用死背公式！点亮 128/64/32/16/8/4/2/1 八盏灯，5 分钟看懂 192、224、255 和十六进制 0~9/A~F。",
+          tags: ["8盏灯计算器", "二进制", "十六进制", "IP前置数学"],
+          lessonId: "zero-02-binary-hex",
+          points: [
+            { title: "8 盏权重电灯（128~1）", desc: "亮写 1、灭写 0，全灭 0、全亮 255，解释为何 IP 每段不超过 255。" },
+            { title: "常用掩码数列速推", desc: "连续亮灯 128/192/224/240/248/252/254/255，子网划分必备。" },
+            { title: "4 位一打包十六进制", desc: "A~F 代表 10~15，把 MAC 和 IPv6 长度一下缩短 4 倍。" }
+          ]
+        },
+        {
+          id: "zero-m3-osi",
+          title: "0-3. 快递分层、TCP/UDP 与端口号",
+          weight: "启蒙",
+          summary: "用寄花瓶看懂 OSI/TCP-IP 分层封装，搞清 TCP 三次握手 vs UDP 极速传输，背熟 53/80/443/22 四大端口。",
+          tags: ["OSI/TCP-IP", "TCP三次握手", "UDP直播", "常用端口"],
+          lessonId: "zero-03-osi-tcp-udp",
+          points: [
+            { title: "五层封装与解封装", desc: "应用 → 传输 → 网络 → 数据链路 → 物理逐层套盒拆盒。" },
+            { title: "TCP 可靠 vs UDP 极速", desc: "网页/文件用 TCP 三次握手不丢字，语音/直播/DNS 用 UDP 低延迟。" },
+            { title: "DNS/HTTP/HTTPS/SSH 端口", desc: "牢记 53、80、443、22，学会用 nslookup 排查打不开网页。" }
+          ]
+        },
+        {
+          id: "zero-m4-cli",
+          title: "0-4. 华为 YunShan OS 黑框初体验",
+          weight: "启蒙",
+          summary: "克服黑框恐惧症！看清尖括号 < > 与方括号 [ ] 三个房间，学会 Tab/?、undo 反悔和 save 防断电存档。",
+          tags: ["YunShan OS", "三级视图", "模拟终端", "undo与save"],
+          lessonId: "zero-04-yunshan-cli",
+          points: [
+            { title: "看括号认房间（三级视图）", desc: "用户大厅 < > 只看和存，系统总控室 [ ] 改全局，接口小房间改单口。" },
+            { title: "偷懒双神器与反悔键", desc: "Tab 自动补全、? 随时求助、undo 原样撤销、return 一键回大厅。" },
+            { title: "save 写闪存防断电", desc: "配完不敲 save，停电重启全部白敲！" }
+          ]
+        }
+      ]
+    },
+    {
       id: "HCIA",
       badgeClass: "badge-hcia",
       shortName: "阶段一 · HCIA V2.0 入门",
@@ -11,27 +73,32 @@ window.DATACOM_CURRICULUM = {
       modules: [
         {
           id: "hcia-m1-basics",
-          title: "1. 数据通信与网络基础",
+          title: "1. 数据通信、MAC、IP、子网与网关筑基（✨ 已细拆 4 节微课）",
           weight: "12%",
-          summary: "搞懂两台电脑聊天的底层规矩：数据包怎么一层层套信封（封装），交换机和路由器各自管哪一段路，以及华为新一代 YunShan OS 命令行怎么敲。",
-          tags: ["零基础第1站", "TCP/IP封装", "交换机vs路由器", "YunShan OS"],
-          lessonId: "hcia-net-basics",
+          summary: "零基础样板第一章！把原来的 1 节压缩大课彻底拆成 4 节零跳跃保姆微课：从 MAC 与交换机自学习（含广域网 PPP），一步步走到 IPv4/掩码、8 盏灯切子网和 ARP+网关换信封。",
+          tags: ["✨ 细拆样板4课", "MAC自学习+PPP", "IPv4与掩码", "VLSM切蛋糕", "ARP与网关"],
+          lessonIds: [
+            "hcia-1-1-mac-switch",
+            "hcia-1-2-ipv4-mask",
+            "hcia-1-3-subnetting",
+            "hcia-1-4-arp-gateway"
+          ],
           points: [
             {
-              title: "网络通信全貌与协议分层",
-              desc: "用寄快递看懂信源、信道、信宿，理解 OSI 七层与 TCP/IP 分层为什么要一层层套信封（封装）和拆信封（解封装）。"
+              title: "1-1 以太网帧、MAC 身份证与交换机自学习（+ 广域网 PPP）",
+              desc: "48 位 MAC 身份证、全 F 广播号、交换机“记源查目/泛洪/单播”及广域网 PPP 三步与 CHAP 加密认证。"
             },
             {
-              title: "交换机、路由器与常见传输介质",
-              desc: "分清双绞线、光纤与广域网 PPP 封装，一眼认出同房间找交换机（看 MAC）、跨网段找路由器（看 IP）的核心分工。"
+              title: "1-2 IPv4 32 位真相、子网掩码与公私网",
+              desc: "点分十进制 0~255、按位与判断同网段、头尾保留地址（网络号/广播号）以及三段免费私网 IP。"
             },
             {
-              title: "应用层常见服务（HTTP / DNS）",
-              desc: "明白浏览器输网址打开网页的瞬间，DNS 怎么把好记的域名翻译成 IP 地址、HTTP 怎么把网页内容取回来。"
+              title: "1-3 8 盏灯手把手学会 VLSM 子网划分",
+              desc: "用“步长 = 256 − 掩码尾数”秒切 /25、/26、/27、/30 黄金子网，先大后小不浪费不撞车。"
             },
             {
-              title: "华为 YunShan OS 设备命令行初体验",
-              desc: "紧跟 V2.0 最新大纲（由传统 VRP 升级至 YunShan OS），掌握用户视图、系统视图、接口配置与配置保存的基本功。"
+              title: "1-4 ARP 喊话查 MAC、默认网关与换信封全追踪",
+              desc: "广播请求/单播响应、免费 ARP 冲突检测，吃透“内层 IP 锁终点不变、外层 MAC 过路由拆旧换新”和双边网关排障。"
             }
           ]
         },

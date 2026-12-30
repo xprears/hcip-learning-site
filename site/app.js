@@ -15,6 +15,7 @@
   var roadmapFilterStage = "all";
   var roadmapSearchQuery = "";
   var sidebarStageOpen = {
+    ZERO: true,
     HCIA: true,
     "HCIP-Core": false,
     "HCIP-Adv": false
@@ -267,7 +268,25 @@
     return "<p>" + trimmed + "</p>";
   }
 
+  function getModuleLessonIds(mod) {
+    if (!mod) return [];
+    if (Array.isArray(mod.lessonIds) && mod.lessonIds.length > 0) {
+      return mod.lessonIds.filter(Boolean);
+    }
+    if (mod.lessonId) return [mod.lessonId];
+    return [];
+  }
+
+  function lessonDisplayCode(lesson, fallbackIdx) {
+    if (lesson && lesson.code) return String(lesson.code);
+    if (lesson && lesson.order !== undefined && lesson.order !== null) {
+      return String(lesson.order);
+    }
+    return String((fallbackIdx || 0) + 1);
+  }
+
   function stageBadgeClass(stageId) {
+    if (stageId === "ZERO") return "badge-zero";
     if (stageId === "HCIA") return "badge-hcia";
     if (stageId === "HCIP-Core") return "badge-hcip-core";
     if (stageId === "HCIP-Adv") return "badge-hcip-adv";
@@ -275,6 +294,7 @@
   }
 
   function stageIcon(stageId) {
+    if (stageId === "ZERO") return "🐣";
     if (stageId === "HCIA") return "🌱";
     if (stageId === "HCIP-Core") return "🚀";
     if (stageId === "HCIP-Adv") return "🏆";
@@ -296,7 +316,8 @@
   // ============================================================================
 
   function stageShortLabel(stageId) {
-    if (stageId === "HCIA") return "HCIA 入门";
+    if (stageId === "ZERO") return "阶段 0 · 零基础启蒙";
+    if (stageId === "HCIA") return "HCIA V2.0 入门";
     if (stageId === "HCIP-Core") return "HCIP-Core 核心";
     if (stageId === "HCIP-Adv") return "HCIP-Adv 高阶";
     return stageId || "课程";
@@ -350,7 +371,7 @@
                 var isActive =
                   currentRoute.type === "lesson" &&
                   currentRoute.lessonId === lesson.id;
-                var orderLabel = isDone ? "✓" : String(lesson.order || idx + 1);
+                var orderLabel = isDone ? "✓" : lessonDisplayCode(lesson, idx);
                 var cls =
                   "lesson-link" +
                   (isDone ? " done" : "") +
@@ -578,7 +599,16 @@
   // ============================================================================
 
   function getFeaturedStarterLessons(allLessons) {
-    var preferredIds = ["hcia-net-basics", "hcia-ospf-intro", "hcip-ospf-areas"];
+    var preferredIds = [
+      "zero-01-network-world",
+      "zero-02-binary-hex",
+      "zero-03-osi-tcp-udp",
+      "zero-04-yunshan-cli",
+      "hcia-1-1-mac-switch",
+      "hcia-1-2-ipv4-mask",
+      "hcia-1-3-subnetting",
+      "hcia-1-4-arp-gateway"
+    ];
     var byId = {};
     for (var i = 0; i < allLessons.length; i++) {
       byId[allLessons[i].id] = allLessons[i];
@@ -616,6 +646,12 @@
     var matchCount = 0;
     var blocksHtml = "";
 
+    var allLessonsMap = {};
+    var allLessonsList = getLessons();
+    for (var li = 0; li < allLessonsList.length; li++) {
+      allLessonsMap[allLessonsList[li].id] = allLessonsList[li];
+    }
+
     for (var s = 0; s < stages.length; s++) {
       var stage = stages[s];
       if (
@@ -629,7 +665,13 @@
       var mods = stage.modules || [];
       var filteredMods = mods.filter(function (mod) {
         if (roadmapFilterStage === "todo") {
-          if (mod.lessonId && state.completedLessons[mod.lessonId]) {
+          var todoIds = getModuleLessonIds(mod);
+          if (
+            todoIds.length > 0 &&
+            todoIds.every(function (id) {
+              return Boolean(state.completedLessons[id]);
+            })
+          ) {
             return false;
           }
         }
@@ -641,6 +683,12 @@
               })
               .join(" ")
           : "";
+        var subLessonText = getModuleLessonIds(mod)
+          .map(function (id) {
+            var sl = allLessonsMap[id];
+            return sl ? (sl.code || "") + " " + (sl.title || "") : "";
+          })
+          .join(" ");
         var haystack = [
           stage.id,
           stage.shortName,
@@ -648,7 +696,8 @@
           mod.title,
           mod.summary,
           Array.isArray(mod.tags) ? mod.tags.join(" ") : "",
-          pointText
+          pointText,
+          subLessonText
         ]
           .join(" ")
           .toLowerCase();
@@ -662,20 +711,66 @@
       var stageProg = computeStageLessonProgress(stage);
       var modulesHtml = filteredMods
         .map(function (mod) {
-          var hasLesson = Boolean(mod.lessonId);
-          var isLessonDone =
-            hasLesson && Boolean(state.completedLessons[mod.lessonId]);
-          var targetHash = hasLesson
-            ? "#lesson/" + mod.lessonId + "/1"
-            : "#module/" + mod.id;
+          var modIds = getModuleLessonIds(mod);
+          var hasLesson = modIds.length > 0;
+          var doneInMod = 0;
+          for (var d = 0; d < modIds.length; d++) {
+            if (state.completedLessons[modIds[d]]) doneInMod++;
+          }
+          var isModuleDone = hasLesson && doneInMod === modIds.length;
+          var targetHash =
+            modIds.length === 1
+              ? "#lesson/" + modIds[0] + "/1"
+              : "#module/" + mod.id;
           var tagsHtml = (mod.tags || [])
             .map(function (t) {
               return '<span class="mini-tag">' + escapeHtml(t) + "</span>";
             })
             .join("");
-          if (isLessonDone) {
+          if (isModuleDone) {
             tagsHtml +=
               '<span class="mini-tag" style="background: var(--emerald-soft); color: var(--emerald); font-weight: 700;">✓ 已完成</span>';
+          } else if (modIds.length > 1) {
+            tagsHtml +=
+              '<span class="mini-tag" style="background: var(--primary-soft); color: var(--primary); font-weight: 700;">进度 ' +
+              doneInMod +
+              "/" +
+              modIds.length +
+              "</span>";
+          }
+
+          var badgeText =
+            modIds.length > 1
+              ? "✨ 含 " + modIds.length + " 节精讲微课"
+              : hasLesson
+              ? "✨ 已有互动课"
+              : "📋 官方大纲解读";
+
+          var subListHtml = "";
+          if (modIds.length > 1) {
+            subListHtml =
+              '<div class="module-sub-list">' +
+              modIds
+                .map(function (lid) {
+                  var subL = allLessonsMap[lid];
+                  if (!subL) return "";
+                  var subDone = Boolean(state.completedLessons[lid]);
+                  var code = lessonDisplayCode(subL);
+                  return (
+                    '<button type="button" class="module-sub-pill' +
+                    (subDone ? " done" : "") +
+                    '" data-nav="#lesson/' +
+                    escapeAttr(lid) +
+                    '/1" title="' +
+                    escapeAttr(subL.title) +
+                    '">' +
+                    (subDone ? "✓ " : "") +
+                    escapeHtml(code) +
+                    "</button>"
+                  );
+                })
+                .join("") +
+              "</div>";
           }
 
           return (
@@ -689,7 +784,7 @@
             '<span class="badge ' +
             (hasLesson ? "badge-ready" : "badge-plan") +
             '">' +
-            (hasLesson ? "✨ 已有互动课" : "📋 官方大纲解读") +
+            badgeText +
             "</span>" +
             "<span>考点占比 " +
             escapeHtml(mod.weight) +
@@ -702,8 +797,11 @@
             escapeHtml(mod.summary) +
             "</p>" +
             "</div>" +
+            '<div>' +
             '<div class="module-tags">' +
             tagsHtml +
+            "</div>" +
+            subListHtml +
             "</div>" +
             "</div>"
           );
@@ -787,19 +885,19 @@
     var starterLessons = getFeaturedStarterLessons(lessons);
     var totalModules = getTotalCurriculumModules();
     var totalQuizzes = countTotalQuizzes();
-    var firstLessonId = lessons.length > 0 ? lessons[0].id : "hcia-net-basics";
+    var firstLessonId = lessons.length > 0 ? lessons[0].id : "zero-01-network-world";
 
     var heroHtml =
       '<section class="hero-banner">' +
-      '<div class="hero-eyebrow">🌱 零基础专享 · 对齐华为 HCIA-Datacom V2.0 → HCIP V1.0 官方大纲 · 已上线 ' +
+      '<div class="hero-eyebrow">🐣 零基础保姆版 · 阶段 0 启蒙 → HCIA V2.0 → HCIP V1.0 · 已上线 ' +
       lessons.length +
       " 节互动课</div>" +
       "<h1>把天书般的网络协议，翻译成看得见的人话与实验</h1>" +
-      "<p>不用怕满屏英文缩写！在这里，交换机是「办公室分拣员」、路由器是「跨城转运站」、OSPF 是「路由器建群共享活地图」。跟着「学 → 看 → 练 → 测」四步走，从零读懂大公司网络排障。</p>" +
+      "<p>不用怕满屏英文缩写！哪怕你连「二进制」「网关」「黑框命令」都没听说过，这里也从最基础的 8 盏电灯和快递信封讲起。跟着「学 → 看 → 练 → 测」四步走，一步不跳学会大公司网络与排障。</p>" +
       '<div class="hero-actions">' +
       '<button type="button" class="btn-primary" data-nav="#lesson/' +
       escapeAttr(firstLessonId) +
-      '/1">🚀 从零开始第 1 课</button>' +
+      '/1">🐣 从零基础第 0-1 课开始</button>' +
       '<button type="button" class="btn-secondary-hero" data-nav="#exam">🎯 综合模拟自测（' +
       totalQuizzes +
       " 题）</button>" +
@@ -836,7 +934,7 @@
       .map(function (lesson, idx) {
         var isDone = Boolean(state.completedLessons[lesson.id]);
         var badgeCls = lesson.badgeClass || stageBadgeClass(lesson.stage);
-        var orderNum = lesson.order || idx + 1;
+        var orderNum = lessonDisplayCode(lesson, idx);
         return (
           '<article class="starter-card" role="button" tabindex="0" data-nav="#lesson/' +
           escapeAttr(lesson.id) +
@@ -876,12 +974,10 @@
 
     var startersSectionHtml =
       '<div class="section-head">' +
-      "<h2>🔥 推荐起步 · 核心互动样板课</h2>" +
-      "<span>精选起步路线 · 当前共上线 " +
+      "<h2>🆕 零基础细拆样板 · 8 节保姆微课（推荐先试读！）</h2>" +
+      "<span>已上线阶段 0 启蒙（0-1~0-4）与 HCIA 第 1 章（1-1~1-4）· 全站共 " +
       lessons.length +
-      " 节互动课（覆盖 " +
-      totalModules +
-      " 个官方大纲章节）</span>" +
+      " 节课</span>" +
       "</div>" +
       '<section class="starter-grid">' +
       starterCardsHtml +
@@ -889,12 +985,13 @@
 
     var stagesSectionHead =
       '<div class="section-head">' +
-      "<h2>🗺️ 华为数通官方三阶段全景大纲</h2>" +
-      "<span>蓝色高亮章节已配全套互动实验，可按阶段或关键词快速筛选</span>" +
+      "<h2>🗺️ 四阶段学习全景大纲（阶段 → 章节 → 细粒度微课）</h2>" +
+      "<span>点击含多节微课的章节可展开微课目录，也可点小胶囊直达单节微课</span>" +
       "</div>";
 
     var filterDefs = [
       { id: "all", label: "全部" },
+      { id: "ZERO", label: "零基础启蒙" },
       { id: "HCIA", label: "HCIA" },
       { id: "HCIP-Core", label: "HCIP-Core" },
       { id: "HCIP-Adv", label: "HCIP-Adv" },
@@ -1055,13 +1152,69 @@
       .join("");
 
     var lessons = getLessons();
+    var modLessonIds = getModuleLessonIds(mod);
+    var lessonById = {};
+    for (var li = 0; li < lessons.length; li++) {
+      lessonById[lessons[li].id] = lessons[li];
+    }
+
+    var microLessonsHtml = "";
+    if (modLessonIds.length > 0) {
+      microLessonsHtml =
+        '<div class="story-block">' +
+        "<h2>📚 本章细粒度保姆微课（共 " +
+        modLessonIds.length +
+        " 节，建议按顺序逐节学完）</h2>" +
+        '<div class="micro-lesson-grid">' +
+        modLessonIds
+          .map(function (lid, idx) {
+            var ml = lessonById[lid];
+            if (!ml) return "";
+            var done = Boolean(state.completedLessons[lid]);
+            var code = lessonDisplayCode(ml, idx);
+            return (
+              '<div class="micro-lesson-card' +
+              (done ? " done" : "") +
+              '" role="button" tabindex="0" data-nav="#lesson/' +
+              escapeAttr(lid) +
+              '/1">' +
+              "<div>" +
+              '<div class="starter-top">' +
+              '<span class="badge ' +
+              escapeAttr(ml.badgeClass || badgeCls) +
+              '">第 ' +
+              escapeHtml(code) +
+              " 课</span>" +
+              '<span class="badge ' +
+              (done ? "badge-ready" : "badge-plan") +
+              '">' +
+              (done ? "✓ 已完成" : "⏱ " + escapeHtml(ml.duration || "")) +
+              "</span>" +
+              "</div>" +
+              "<h4>" +
+              escapeHtml(ml.title) +
+              "</h4>" +
+              "<p>" +
+              escapeHtml(ml.oneGoal || ml.subtitle || "") +
+              "</p>" +
+              "</div>" +
+              '<div class="starter-footer"><span>学 → 看 → 练 → 测</span><span>开始学习 →</span></div>' +
+              "</div>"
+            );
+          })
+          .join("") +
+        "</div>" +
+        "</div>";
+    }
+
     var starterQuickLinks = getFeaturedStarterLessons(lessons)
-      .map(function (l) {
+      .slice(0, 3)
+      .map(function (l, idx) {
         return (
           '<button type="button" class="btn-ghost" data-nav="#lesson/' +
           escapeAttr(l.id) +
           '/1">第 ' +
-          escapeHtml(l.order) +
+          escapeHtml(lessonDisplayCode(l, idx)) +
           " 课 · " +
           escapeHtml(l.title) +
           " →</button>"
@@ -1069,13 +1222,14 @@
       })
       .join("");
 
-    var primaryJumpBtn = mod.lessonId
-      ? '<button type="button" class="btn-primary-blue" data-nav="#lesson/' +
-        escapeAttr(mod.lessonId) +
-        '/1">✨ 进入本章互动样板课 →</button>'
-      : '<button type="button" class="btn-primary-blue" data-nav="#lesson/' +
-        escapeAttr(lessons[0] ? lessons[0].id : "hcia-net-basics") +
-        '/1">🚀 先体验推荐起步互动课 →</button>';
+    var primaryJumpBtn =
+      modLessonIds.length > 0
+        ? '<button type="button" class="btn-primary-blue" data-nav="#lesson/' +
+          escapeAttr(modLessonIds[0]) +
+          '/1">✨ 进入本章第 1 节微课 →</button>'
+        : '<button type="button" class="btn-primary-blue" data-nav="#lesson/' +
+          escapeAttr(lessons[0] ? lessons[0].id : "zero-01-network-world") +
+          '/1">🚀 先体验零基础第 0-1 课 →</button>';
 
     dom.appMain.innerHTML =
       '<section class="lesson-header-card">' +
@@ -1100,6 +1254,7 @@
       "</p>" +
       "</section>" +
       '<section class="lesson-pane">' +
+      microLessonsHtml +
       '<div class="story-block">' +
       "<h2>📋 官方大纲核心考点拆解</h2>" +
       "<p>以下考点严格提炼自华为官方认证大纲（" +
@@ -1177,7 +1332,7 @@
       '">' +
       escapeHtml(lesson.stage) +
       " · 第 " +
-      escapeHtml(lesson.order || found.index + 1) +
+      escapeHtml(lessonDisplayCode(lesson, found.index)) +
       " 课</span>" +
       '<span class="badge badge-plan">⏱ ' +
       escapeHtml(lesson.duration) +
@@ -1580,7 +1735,7 @@
         pool.push({
           lessonId: l.id,
           lessonTitle: l.title,
-          lessonOrder: l.order || i + 1,
+          lessonOrder: lessonDisplayCode(l, i),
           stage: l.stage,
           q: item.q,
           options: item.options,
@@ -1645,6 +1800,7 @@
 
     var stageFilterDefs = [
       { id: "all", label: "全部阶段" },
+      { id: "ZERO", label: "零基础启蒙" },
       { id: "HCIA", label: "HCIA" },
       { id: "HCIP-Core", label: "HCIP-Core" },
       { id: "HCIP-Adv", label: "HCIP-Adv" }

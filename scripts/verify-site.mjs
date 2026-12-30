@@ -358,6 +358,15 @@ function isNonEmptyString(val) {
   return typeof val === "string" && val.trim().length > 0;
 }
 
+function getModuleLessonIds(mod) {
+  if (!mod) return [];
+  if (Array.isArray(mod.lessonIds) && mod.lessonIds.length > 0) {
+    return mod.lessonIds.filter((id) => isNonEmptyString(id));
+  }
+  if (isNonEmptyString(mod.lessonId)) return [mod.lessonId];
+  return [];
+}
+
 // ---------------------------------------------------------------------------
 // 1. Check all JS files in site/ for syntax validity
 // ---------------------------------------------------------------------------
@@ -499,7 +508,7 @@ let wiredModules = 0;
 
 for (const stage of stages) {
   const mods = Array.isArray(stage.modules) ? stage.modules : [];
-  const sWired = mods.filter((m) => isNonEmptyString(m.lessonId)).length;
+  const sWired = mods.filter((m) => getModuleLessonIds(m).length > 0).length;
   totalModules += mods.length;
   wiredModules += sWired;
   stageStats.push({
@@ -657,25 +666,27 @@ for (let i = 0; i < lessons.length; i++) {
 }
 
 // ---------------------------------------------------------------------------
-// 7. Cross-check curriculum module.lessonId wiring
+// 7. Cross-check curriculum module.lessonId / module.lessonIds wiring
 // ---------------------------------------------------------------------------
 for (const stage of stages) {
   for (const mod of stage.modules || []) {
-    if (!isNonEmptyString(mod.lessonId)) continue;
-    if (moduleByLessonId.has(mod.lessonId)) {
-      addError("curriculum", `lessonId "${mod.lessonId}" wired to multiple modules: "${moduleByLessonId.get(mod.lessonId)}" and "${mod.id}"`);
-    } else {
-      moduleByLessonId.set(mod.lessonId, mod.id);
-    }
-    if (!lessonIds.has(mod.lessonId)) {
-      addError("curriculum", `Module "${mod.id}" references missing lessonId "${mod.lessonId}"`);
+    const modIds = getModuleLessonIds(mod);
+    for (const lid of modIds) {
+      if (moduleByLessonId.has(lid)) {
+        addError("curriculum", `lessonId "${lid}" wired to multiple modules: "${moduleByLessonId.get(lid)}" and "${mod.id}"`);
+      } else {
+        moduleByLessonId.set(lid, mod.id);
+      }
+      if (!lessonIds.has(lid)) {
+        addError("curriculum", `Module "${mod.id}" references missing lessonId "${lid}"`);
+      }
     }
   }
 }
 
 for (const lessonId of lessonIds) {
   if (!moduleByLessonId.has(lessonId)) {
-    const msg = `Loaded lesson "${lessonId}" is not wired to any curriculum module.lessonId`;
+    const msg = `Loaded lesson "${lessonId}" is not wired to any curriculum module.lessonId(s)`;
     if (STRICT_FULL) addError("curriculum", msg);
     else addWarning("curriculum", msg);
   }
@@ -698,8 +709,8 @@ if (cheatsheet) {
 // 9. Strict full-coverage gate (Milestone 5)
 // ---------------------------------------------------------------------------
 if (STRICT_FULL) {
-  if (totalModules !== EXPECTED_TOTAL_MODULES) {
-    addError("strict-full", `Expected ${EXPECTED_TOTAL_MODULES} curriculum modules, found ${totalModules}`);
+  if (totalModules < EXPECTED_TOTAL_MODULES) {
+    addError("strict-full", `Expected >= ${EXPECTED_TOTAL_MODULES} curriculum modules, found ${totalModules}`);
   }
   if (wiredModules < totalModules) {
     addError("strict-full", `Only ${wiredModules} / ${totalModules} curriculum modules are wired`);
@@ -714,7 +725,7 @@ if (STRICT_FULL) {
 // ---------------------------------------------------------------------------
 const denominator = totalModules || EXPECTED_TOTAL_MODULES;
 console.log("=== HCIA -> HCIP Site Verification ===");
-console.log(`Mode          : ${STRICT_FULL ? "STRICT FULL (26/26)" : "STANDARD"}`);
+console.log(`Mode          : ${STRICT_FULL ? "STRICT FULL (all modules & lessons wired)" : "STANDARD"}`);
 console.log(`Scripts HTML  : ${scriptSrcs.length} referenced, ${loadedScriptNames.length} executed${skippedAppJs ? " (app.js syntax-checked only)" : ""}`);
 console.log(`Syntax Check  : ${allSiteJsFiles.length} JS file(s) under site/`);
 console.log(`Lessons       : ${lessons.length} / ${denominator} loaded (viz mounted: ${mountedVizCount}, lab mounted: ${mountedLabCount})`);

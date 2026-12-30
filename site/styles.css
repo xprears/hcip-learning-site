@@ -249,17 +249,20 @@ button, input {
   color: var(--primary);
 }
 .lesson-status-dot {
-  width: 20px;
+  min-width: 24px;
   height: 20px;
-  border-radius: 50%;
+  padding: 0 5px;
+  border-radius: 999px;
   background: #e2e8f0;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
   margin-top: 2px;
+  white-space: nowrap;
 }
 .lesson-link.done .lesson-status-dot {
   background: var(--emerald);
@@ -518,7 +521,7 @@ button, input {
 
 .starter-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 16px;
   margin-bottom: 32px;
 }
@@ -554,6 +557,7 @@ button, input {
   font-size: 11.5px;
   font-weight: 700;
 }
+.badge-zero { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
 .badge-hcia { background: var(--emerald-soft); color: var(--emerald); border: 1px solid var(--emerald-border); }
 .badge-hcip-core { background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border); }
 .badge-hcip-adv { background: var(--violet-soft); color: var(--violet); border: 1px solid #ddd6fe; }
@@ -808,6 +812,316 @@ button, input {
   margin-top: 16px;
   color: #065f46;
   font-size: 14px;
+}
+
+/* 零基础保姆级微课专用组件 */
+.recap-box {
+  background: linear-gradient(135deg, #eef2ff 0%, #f0f9ff 100%);
+  border: 1px solid #c7d2fe;
+  border-left: 4px solid #4f46e5;
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin: 0 0 22px;
+  color: #1e293b;
+  font-size: 14px;
+}
+.recap-box strong {
+  color: #3730a3;
+}
+.recap-box p {
+  margin: 6px 0 0;
+  color: #334155;
+}
+
+.qa-box {
+  background: #faf5ff;
+  border: 1px solid #e9d5ff;
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin: 20px 0;
+}
+.qa-box h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  color: #6b21a8;
+}
+.qa-item {
+  background: #fff;
+  border: 1px solid #e9d5ff;
+  border-radius: 10px;
+  padding: 11px 14px;
+  margin-bottom: 9px;
+}
+.qa-item:last-child {
+  margin-bottom: 0;
+}
+.qa-q {
+  font-weight: 700;
+  color: #581c87;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.qa-a {
+  font-size: 13.5px;
+  color: #334155;
+  line-height: 1.6;
+}
+
+.cli-decode-card {
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 16px 0;
+  color: #e2e8f0;
+}
+.cli-decode-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #7dd3fc;
+  margin-bottom: 8px;
+}
+.cli-decode-code {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  background: #020617;
+  border: 1px solid #1e293b;
+  border-radius: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  color: #a7f3d0;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.cli-word-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.cli-word-chip {
+  background: #1e293b;
+  border: 1px solid #475569;
+  border-radius: 7px;
+  padding: 4px 9px;
+  font-size: 12px;
+  color: #f8fafc;
+}
+.cli-word-chip code {
+  color: #fcd34d;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+/* 三级目录：路线图子微课预览与章节页卡片 */
+.module-sub-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+.module-sub-pill {
+  border: 1px solid var(--primary-border);
+  background: var(--primary-soft);
+  color: #1e40af;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.module-sub-pill:hover {
+  background: var(--primary);
+  color: #fff;
+}
+.module-sub-pill.done {
+  background: var(--emerald-soft);
+  border-color: var(--emerald-border);
+  color: var(--emerald);
+}
+
+.micro-lesson-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 14px 0 22px;
+}
+.micro-lesson-card {
+  background: #fff;
+  border: 1.5px solid var(--primary-border);
+  border-radius: 12px;
+  padding: 15px 16px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+.micro-lesson-card:hover {
+  border-color: var(--primary);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+.micro-lesson-card.done {
+  border-color: var(--emerald-border);
+  background: #f0fdf4;
+}
+.micro-lesson-card h4 {
+  margin: 6px 0 5px;
+  font-size: 15px;
+  line-height: 1.38;
+  color: var(--text);
+}
+.micro-lesson-card p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* 二进制 8 盏电灯交互计算器 */
+.bit-lamp-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 720px;
+  margin: 12px auto;
+}
+.bit-lamp {
+  border: 1.5px solid #334155;
+  background: #1e293b;
+  color: #94a3b8;
+  border-radius: 11px;
+  padding: 10px 4px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s;
+}
+.bit-lamp .lamp-bulb {
+  font-size: 20px;
+  line-height: 1;
+}
+.bit-lamp .lamp-weight {
+  font-size: 13px;
+  font-weight: 800;
+  color: #cbd5e1;
+}
+.bit-lamp .lamp-bit {
+  font-size: 14px;
+  font-weight: 800;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #94a3b8;
+}
+.bit-lamp.on {
+  background: #451a03;
+  border-color: #f59e0b;
+  color: #fef3c7;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+}
+.bit-lamp.on .lamp-weight {
+  color: #fde68a;
+}
+.bit-lamp.on .lamp-bit {
+  background: #f59e0b;
+  color: #0f172a;
+}
+
+/* 华为 YunShan OS 交互式命令行模拟器 */
+.cli-sim-terminal {
+  width: 100%;
+  max-width: 760px;
+  background: #020617;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  overflow: hidden;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.cli-sim-bar {
+  background: #1e293b;
+  padding: 7px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #94a3b8;
+  border-bottom: 1px solid #334155;
+}
+.cli-sim-log {
+  min-height: 170px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #e2e8f0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.cli-sim-line-ok { color: #6ee7b7; }
+.cli-sim-line-err { color: #fca5a5; }
+.cli-sim-line-tip { color: #fde68a; }
+.cli-sim-line-cmd { color: #7dd3fc; font-weight: 700; }
+.cli-sim-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #0f172a;
+  border-top: 1px solid #334155;
+}
+.cli-sim-prompt {
+  color: #a7f3d0;
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.cli-sim-input {
+  flex: 1;
+  min-width: 140px;
+  background: #020617;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  padding: 7px 10px;
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 13px;
+}
+.cli-sim-input:focus {
+  outline: none;
+  border-color: #38bdf8;
+}
+.cli-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 12px;
+  background: #0f172a;
+  border-top: 1px dashed #1e293b;
+}
+.cli-quick-chip {
+  background: #1e293b;
+  color: #bae6fd;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.cli-quick-chip:hover {
+  background: #2563eb;
+  color: #fff;
+  border-color: #60a5fa;
 }
 
 .pane-footer-nav {
@@ -1690,8 +2004,19 @@ button, input {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .method-strip, .starter-grid, .step-tabs {
+  .method-strip, .starter-grid, .step-tabs, .micro-lesson-grid {
     grid-template-columns: 1fr;
+  }
+  .bit-lamp-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .cli-sim-input-row {
+    flex-wrap: wrap;
+  }
+  .cli-sim-input {
+    width: 100%;
+    min-width: 0;
   }
   .content-area {
     padding: 18px 16px 56px;
