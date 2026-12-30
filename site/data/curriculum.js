@@ -4,10 +4,10 @@ window.DATACOM_CURRICULUM = {
     {
       id: "HCIA",
       badgeClass: "badge-hcia",
-      shortName: "阶段一 · HCIA 零基础入门",
-      title: "阶段一：HCIA-Datacom V2.0（零基础筑基篇）",
-      subtitle: "从「网线插上为什么能上网」讲起，亲手打通中小型园区网的交换、IP 路由、无线与基础安全运维。",
-      sourceDoc: "官方依据：HCIA-Datacom V2.0 版本说明（2025-12-31 发布）",
+      shortName: "阶段一 · HCIA V2.0 入门",
+      title: "阶段一：HCIA-Datacom V2.0（零基础筑基篇 · 9 大模块）",
+      subtitle: "官方教材 1,076 页 · 考试代码 H12-811（YunShan OS / V600）。从「网线插上为什么能上网」讲起，打通中小型园区网的交换、IP 路由、无线、自动化与数据中心基础。",
+      sourceDoc: "官方依据：HCIA-Datacom V2.0 版本说明（2025-12-31 发布 · 9 有效模块 / 10 实验单元 / 1,076 页教材）",
       modules: [
         {
           id: "hcia-m1-basics",
@@ -232,10 +232,10 @@ window.DATACOM_CURRICULUM = {
     {
       id: "HCIP-Core",
       badgeClass: "badge-hcip-core",
-      shortName: "阶段二 · HCIP Core 核心进阶",
-      title: "阶段二：HCIP-Datacom Core V1.0（大中型企业网核心篇）",
-      subtitle: "从小办公室迈向跨城大企业与总部骨干网：驾驭多区域 OSPF、IS-IS、BGP 三大路由支柱与高可靠、高安全园区核心技术。",
-      sourceDoc: "官方依据：HCIP-Datacom-Core Technology V1.0 版本说明（考试代码 H12-821）",
+      shortName: "阶段二 · HCIP-Core V1.0",
+      title: "阶段二：HCIP-Datacom Core V1.0（核心进阶篇 · 11 节大课 / 32 门官方课）",
+      subtitle: "官方教材 1,435 页 + YunShan 实验手册 231 页 · 考试代码 H12-821。本站将官方 32 门独立课程 / 13 大考点 / 15 个子实验整合为 11 节循序渐进的实战大课，难度逐级拉满。",
+      sourceDoc: "官方依据：HCIP-Datacom-Core Technology V1.0 版本说明（32 门课程 / 13 大考点 / 10 大实验 · H12-821）",
       modules: [
         {
           id: "hcip-c1-device-routing",
@@ -496,10 +496,10 @@ window.DATACOM_CURRICULUM = {
     {
       id: "HCIP-Adv",
       badgeClass: "badge-hcip-adv",
-      shortName: "阶段三 · HCIP Adv 高阶实战",
-      title: "阶段三：HCIP-Datacom Advanced V1.0（高阶路由交换与排障割接篇）",
-      subtitle: "冲刺资深数通工程师：深挖亚秒级收敛、全栈 IPv6 路由、运营商级 MPLS VPN 专网，以及真实生产网的结构化排障与深夜割接规范。",
-      sourceDoc: "官方依据：HCIP-Datacom-Advanced Routing & Switching Technology V1.0 版本说明（考试代码 H12-831）",
+      shortName: "阶段三 · HCIP-Adv V1.0",
+      title: "阶段三：HCIP-Datacom Advanced R&S V1.0（高阶实战篇 · 6 节大课 / 12 门官方课）",
+      subtitle: "官方教材 733 页 + YunShan 实验手册 100 页 · 考试代码 H12-831。本站将官方 12 门独立课程 / 8 大考点 / 6 大综合实验整合为 6 节高阶排障与架构大课。",
+      sourceDoc: "官方依据：HCIP-Datacom-Advanced Routing & Switching Technology V1.0 版本说明（12 门课程 / 8 大考点 / 6 大实验 · H12-831）",
       modules: [
         {
           id: "hcip-a1-igp-adv",

@@ -100,6 +100,20 @@ window.DATACOM_LESSONS = [
           <strong>🎯 本课一句话记住：</strong>同网段通讯靠 <span class="term" data-term="switch">交换机</span> 认 <span class="term" data-term="mac">MAC</span> 直接送；跨网段通讯先找本网段 <span class="term" data-term="gateway">默认网关</span>（<span class="term" data-term="router">路由器</span>），一路上<strong>内层 IP 指终点不变，外层 MAC 信封每过一站路由器就拆旧换新</strong>！
         </div>
       </div>
+
+      <div class="story-block">
+        <h2>🌐 五、HCIA V2.0 第 1 章补齐：广域网 PPP 封装与 HTTP / DNS 应用服务</h2>
+        <p>
+          <strong>1. 广域网 PPP 封装（点对点专线规矩）：</strong>办公室里用以太网线（看 MAC 地址），但两台路由器通过早期串口/专线点对点直连时，线缆另一头只有唯一对手，不用麻烦地找 MAC，直接采用轻量的 <strong>PPP（Point-to-Point Protocol，点对点协议）</strong>：先用 <code>LCP</code> 握手协商链路参数，再支持 <code>PAP</code>（明文）/ <code>CHAP</code>（哈希挑战加密）做身份认证，最后靠 <code>NCP</code>（如 IPCP）协商网络层 IP 地址。
+        </p>
+        <p>
+          <strong>2. 浏览器打开网页的幕后搭档（DNS + HTTP）：</strong>当你在地址栏敲下网址时，背后立刻发生两步接力——先由 <strong>DNS（域名系统，UDP 53）</strong>把人类好记的域名（如 <code>www.huawei.com</code>）翻译成机器认的 IP 地址；拿到 IP 后再由 <strong>HTTP / HTTPS（TCP 80 / 443）</strong>向网页服务器发起请求并把网页文字、图片取回屏幕显示。
+        </p>
+        <div class="analogy-box">
+          <div class="analogy-title">☎️ 生活类比：查电话簿（DNS）再打电话订餐（HTTP）</div>
+          <p>你只记得店名（域名），记不住 11 位手机号（IP）。<strong>DNS</strong> 就是 114 查号台，先帮你把店名换成号码；<strong>HTTP</strong> 则是你按号码拨通电话后，用统一礼貌用语（GET/POST）把菜品清单要回来的过程！</p>
+        </div>
+      </div>
     `,
     vizId: "viz-packet-journey",
     vizIntro: "点击下方「下一步」，跟着小明的电脑（192.168.1.10）一步步观察：当访问远端网页服务器（202.100.1.8）时，内层 IP 地址单和外层 MAC 信封在交换机、路由器每一站究竟发生了什么变化。",

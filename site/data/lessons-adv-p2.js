@@ -190,6 +190,16 @@
             <strong>🎯 本课一句话记住：</strong><span class="term" data-term="ospfv3">OSPFv3</span> 必配 32 位 <code>router-id</code>，靠 <code>8 类(链路)+9 类(区内前缀)</code> 实现改 IP 不重算拓扑；<span class="term" data-term="isis-ipv6-mt">IS-IS 双栈</span>防黑洞必开 <strong>MT 多拓扑</strong>；<span class="term" data-term="bgp4-plus">BGP4+</span> 靠 <code>MP_REACH_NLRI</code> 传路，别忘在 <code>ipv6-family</code> 下激活邻居！
           </div>
         </div>
+
+        <div class="story-block">
+          <h2>🧭 五、官方 V1.0 必补考点：IPv6 静态路由（<code>ipv6 route-static</code>）</h2>
+          <p>
+            在分支出口或实验排查中，手工写 IPv6 静态路由依然是最常用基本功：命令格式为 <code>ipv6 route-static &lt;目的前缀&gt; &lt;前缀长度&gt; { &lt;下一跳 IPv6&gt; | &lt;出接口&gt; }</code>，例如缺省路由写成 <code>ipv6 route-static :: 0 2001:DB8::1</code>。
+          </p>
+          <p>
+            <strong>实战高频避坑：</strong>如果下一跳填的是对方的 <strong>链路本地地址（<code>FE80::</code> 开头）</strong>，因为每个接口都会复用同一个 <code>FE80::</code> 网段，路由器光看地址根本不知道该从哪个口发出去——所以<strong>必须同时指定本地出接口</strong>（如 <code>ipv6 route-static 2001:DB8:2:: 64 GE0/0/1 FE80::2</code>），否则配置会直接报错或无法生效！
+          </p>
+        </div>
       `,
       vizId: "viz-ospfv3-lsa-bgp4p",
       vizIntro: "切换 5 步动态图解：对比 OSPFv3 换 IPv6 前缀时为什么不用重算 SPF 拓扑树、看懂 IS-IS 多拓扑如何避开纯 IPv4 链路黑洞，以及 BGP4+ 的 MP_REACH_NLRI 封装！",
@@ -329,6 +339,15 @@
           <div class="key-takeaway">
             <strong>🎯 本课一句话记住：</strong>省 IP 共享网关用 <strong>Super-VLAN + Proxy ARP</strong>，免 ACL 管访客用 <strong>MUX VLAN（Separate 互不聊）</strong>；跨城透传内网多 VLAN 用 <strong>QinQ 双层标签</strong>；封杀私接小路由必上 <strong>DHCP Snooping（信任口）+ DAI + IPSG</strong> 安全铁三角！
           </div>
+        </div>
+
+        <div class="story-block">
+          <h2>🔐 五、官方 V1.0 必补考点：MAC 地址表安全、MACsec 加密与风暴/流量抑制</h2>
+          <p>
+            • <strong>MAC 地址表安全（静态 MAC 与黑洞 MAC）：</strong>把关键服务器的 MAC 手工钉死在指定端口（<code>mac-address static</code>），防止被仿冒抢线；把已确认是攻击源的恶意 MAC 丢进黑洞（<code>mac-address blackhole</code>），凡是源或目的命中该 MAC 的帧直接静默丢弃。<br/>
+            • <strong>MACsec（介质访问控制安全，IEEE 802.1AE）：</strong>如果有人剪开物理光纤做分光窃听怎么办？<code>MACsec</code> 直接在<strong>二层以太网帧层面逐跳硬件加密和完整性校验</strong>，几乎零时延就能防止局域网/园区主干上的链路偷听与数据篡改。<br/>
+            • <strong>交换机流量控制与风暴抑制（Storm Control）：</strong>给广播、未知组播和未知单播报文设置上限阈值（如端口下配置 <code>storm-control broadcast min-rate ... max-rate ...</code>），一旦某台终端中病毒疯狂发广播包，交换机立刻按阈值限速丢包甚至关闭端口（<code>action error-down</code>），保护整栋楼不被拖垮！
+          </p>
         </div>
       `,
       vizId: "viz-supervlan-qinq-snooping",
