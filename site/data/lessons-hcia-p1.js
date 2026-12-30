@@ -119,7 +119,7 @@
         '<div class="story-block">',
         '  <h2>🍰 一、子网划分：别再给 50 人的部门分 254 个门牌号了</h2>',
         '  <p>',
-        '    上一课我们认识了 <span class="term" data-term="ip">IP 地址</span> 和 <span class="term" data-term="subnet-mask">子网掩码</span>。IPv4 地址一共 32 位二进制，分成 4 段十进制（每段 8 位，0~255）。很多新手开局就只会填 <code>255.255.255.0</code>（也就是 <code>/24</code>），意味着前 24 位是小区名、最后 8 位是户号——一个网段能塞下 <code>2^8 - 2 = 254</code> 台设备。',
+        '    第 1 章的 4 节微课里，我们一步步吃透了 MAC 转发、<span class="term" data-term="ip">IP 地址</span>与<span class="term" data-term="subnet-mask">子网掩码</span>基础、VLSM 切块以及 ARP 和默认网关。本课把它们串成完整的园区网实战——IPv4 地址一共 32 位二进制，分成 4 段十进制（每段 8 位，0~255）。很多新手开局就只会填 <code>255.255.255.0</code>（也就是 <code>/24</code>），意味着前 24 位是小区名、最后 8 位是户号——一个网段能塞下 <code>2^8 - 2 = 254</code> 台设备。',
         '  </p>',
         '  <p>',
         '    <strong>为什么要减 2？</strong>因为每切出一个子网，头尾两个特殊号码不能分给电脑用：主机位<strong>全为 0</strong> 的是「网段总名字」（<strong>网络地址</strong>，代表整个小区），主机位<strong>全为 1</strong> 的是「全区大喇叭」（<strong>广播地址</strong>，吼一嗓子全小区都听见）。',
@@ -147,6 +147,9 @@
 
         '<div class="story-block">',
         '  <h2>🚪 二、VLAN 隔开以后怎么再对话？—— 单臂路由 vs VLANIF 虚接口</h2>',
+        '  <div class="recap-box">',
+        '    <strong>💡 小白前置小贴士：</strong>VLAN（虚拟局域网）与 Trunk 会在<strong>第 4 章</strong>展开精讲；这里你只需先把它理解成「把同一台交换机在逻辑上隔成财务、研发两间互不相通的独立房间」即可，完全不影响本课理解！',
+        '  </div>',
         '  <p>',
         '    为了安全和减少广播垃圾，我们会把财务部放进 <strong>VLAN 10</strong>（<code>192.168.10.0/26</code>），把研发部放进 <strong>VLAN 20</strong>（<code>192.168.10.64/26</code>）。用 <span class="term" data-term="vlan">VLAN</span> 隔开后，两台电脑就算插在同一台交换机上，二层也是彻底隔音、老死不相往来的。',
         '  </p>',
@@ -216,7 +219,7 @@
       vizId: "viz-subnet-vlan-dhcp",
       vizIntro: "点击下方步骤按钮，一口气看懂：/24 大网段怎么切出 4 个 /26 部门子网、新电脑怎么通过 DORA 四步领 IP、跨 VLAN 流量怎么经 VLANIF 虚接口转发，以及超长 IPv6 地址怎么两步缩写成最简形态。",
       labId: "lab-subnet-vlan-dhcp",
-      labIntro: "你刚接手新分公司的 IP 规划任务！需要给 50 人的财务部（VLAN 10）和 50 人的研发部（VLAN 20）选对既不浪费又够用的子网掩码、配好跨 VLAN 网关与 DHCP，最后完成一道 IPv6 缩写体检。放心试错，每次选错都会用人话解释原因！",
+      labIntro: "你刚接手新分公司的 IP 规划任务！需要给 50 人的财务部（VLAN 10）和 50 人的研发部（VLAN 20）选对既不浪费又够用的子网掩码、配好跨 VLAN 网关与 DHCP，最后完成一道 IPv6 缩写体检。（小贴士：VLAN 会在第 4 章详讲，这里先理解为「互相隔离的部门房间」即可。）放心试错，每次选错都会用人话解释原因！",
       quizzes: [
         {
           q: "公司新建了一个刚好有 50 台办公电脑的财务部，网管打算从 `192.168.10.0/24` 中切出一块子网给它。为了既够用又不浪费，最合适的子网掩码是？",

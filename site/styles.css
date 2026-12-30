@@ -86,6 +86,28 @@ button, input {
   gap: 14px;
 }
 
+.sidebar-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sidebar-brand-row .brand-box {
+  flex: 1;
+  min-width: 0;
+}
+.sidebar-mobile-close {
+  display: none;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text-secondary);
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
 .brand-box {
   display: flex;
   align-items: center;
@@ -339,6 +361,11 @@ button, input {
   font-size: 13.5px;
   color: var(--text-secondary);
   font-weight: 500;
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .topbar-right {
@@ -1539,6 +1566,8 @@ button, input {
   border-radius: 8px;
   cursor: pointer;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .drawer-toolbar {
   padding: 14px 22px;
@@ -1952,6 +1981,27 @@ button, input {
   color: var(--text-secondary);
 }
 
+.bit-stat-grid {
+  width: 100%;
+  max-width: 720px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 8px;
+}
+.bit-stat-val {
+  white-space: nowrap;
+}
+.module-card.has-sub-lessons {
+  cursor: default;
+}
+.module-card-main {
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 /* 响应式 */
 @media (max-width: 900px) {
   .app-shell {
@@ -1970,6 +2020,11 @@ button, input {
   }
   .sidebar.open {
     transform: translateX(0);
+  }
+  .sidebar-mobile-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
   .sidebar-toggle-btn {
     display: none;
@@ -1998,14 +2053,54 @@ button, input {
   }
   .breadcrumb {
     order: 3;
+    flex: 0 0 100%;
     width: 100%;
     font-size: 12.5px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .method-strip, .starter-grid, .step-tabs, .micro-lesson-grid {
+  .method-strip, .starter-grid, .micro-lesson-grid {
     grid-template-columns: 1fr;
+  }
+  .step-tabs {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .step-tab {
+    padding: 8px 10px;
+  }
+  .step-tab-num {
+    font-size: 10.5px;
+  }
+  .step-tab-title {
+    font-size: 13px;
+  }
+  .compare-table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .compare-table th, .compare-table td {
+    padding: 7px 9px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .viz-stage {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    align-items: flex-start;
+    padding: 12px;
+  }
+  .viz-svg {
+    min-width: 580px;
+  }
+  .bit-stat-grid {
+    gap: 6px;
+  }
+  .bit-stat-val {
+    font-size: 13.5px !important;
   }
   .bit-lamp-grid {
     grid-template-columns: repeat(4, 1fr);
@@ -2013,9 +2108,16 @@ button, input {
   }
   .cli-sim-input-row {
     flex-wrap: wrap;
+    gap: 6px;
+  }
+  .cli-sim-prompt {
+    flex: 1 0 100%;
+    font-size: 12px;
+    overflow-x: auto;
   }
   .cli-sim-input {
-    width: 100%;
+    flex: 1 1 0%;
+    width: auto;
     min-width: 0;
   }
   .content-area {

@@ -6,6 +6,7 @@
 
   var state = loadProgressState();
   var currentRoute = { type: "roadmap" };
+  var lastRenderedLessonId = null;
   var pendingStageScrollId = null;
   var activeStageNavId = null;
   var glossaryFilterStage = "all";
@@ -33,6 +34,7 @@
   var dom = {
     appShell: document.querySelector(".app-shell"),
     sidebar: document.getElementById("sidebar"),
+    btnCloseSidebar: document.getElementById("btn-close-sidebar"),
     navHome: document.getElementById("nav-home"),
     globalProgressText: document.getElementById("global-progress-text"),
     globalProgressFill: document.getElementById("global-progress-fill"),
@@ -265,7 +267,7 @@
     if (/^<(div|p|section|article|ul|ol|blockquote)\b/i.test(trimmed)) {
       return trimmed;
     }
-    return "<p>" + trimmed + "</p>";
+    return "<p>" + formatInlineCodeHtml(trimmed) + "</p>";
   }
 
   function getModuleLessonIds(mod) {
@@ -773,12 +775,7 @@
               "</div>";
           }
 
-          return (
-            '<div class="module-card' +
-            (hasLesson ? " has-lesson" : "") +
-            '" role="button" tabindex="0" data-nav="' +
-            escapeAttr(targetHash) +
-            '">' +
+          var cardBodyHtml =
             "<div>" +
             '<div class="module-meta">' +
             '<span class="badge ' +
@@ -797,12 +794,30 @@
             escapeHtml(mod.summary) +
             "</p>" +
             "</div>" +
-            '<div>' +
             '<div class="module-tags">' +
             tagsHtml +
-            "</div>" +
-            subListHtml +
-            "</div>" +
+            "</div>";
+
+          if (modIds.length > 1) {
+            return (
+              '<div class="module-card has-lesson has-sub-lessons">' +
+              '<div class="module-card-main" role="button" tabindex="0" data-nav="' +
+              escapeAttr(targetHash) +
+              '">' +
+              cardBodyHtml +
+              "</div>" +
+              subListHtml +
+              "</div>"
+            );
+          }
+
+          return (
+            '<div class="module-card' +
+            (hasLesson ? " has-lesson" : "") +
+            '" role="button" tabindex="0" data-nav="' +
+            escapeAttr(targetHash) +
+            '">' +
+            cardBodyHtml +
             "</div>"
           );
         })
@@ -1272,7 +1287,7 @@
       '<div class="key-takeaway">' +
       "<strong>🧭 学习建议：</strong>站内已上线 " +
       lessons.length +
-      " 节零基础互动课！如果你刚入门，建议先从核心起步课（交换机/网关 → OSPF 建邻居 → OSPF 多区域减负）动手练熟，再按大纲顺序推进会事半功倍！" +
+      " 节零基础互动课！如果你是零基础刚入门，建议先从「阶段 0 零基础启蒙营」的前 3 节微课动手练熟，再按大纲顺序逐章推进会事半功倍！" +
       '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;">' +
       starterQuickLinks +
       "</div>" +
@@ -1322,7 +1337,13 @@
       dom.breadcrumb.textContent =
         "首页 / " + lesson.stage + " / " + lesson.title;
     }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    var isSameLesson = lastRenderedLessonId === lesson.id;
+    lastRenderedLessonId = lesson.id;
+    var isMobileViewport =
+      (window.innerWidth || document.documentElement.clientWidth || 1280) <= 900;
+    if (!isSameLesson || !isMobileViewport) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
 
     var headerHtml =
       '<section class="lesson-header-card">' +
@@ -1358,7 +1379,7 @@
           "</p>"
         : "") +
       '<p class="lesson-one-goal">🎯 <strong>本课目标：</strong>' +
-      escapeHtml(lesson.oneGoal) +
+      escapeHtml(String(lesson.oneGoal || "").replace(/^一句话目标[：:]\s*/, "")) +
       "</p>" +
       "</section>";
 
@@ -1416,6 +1437,10 @@
       renderLessonStep3(lesson, paneEl);
     } else {
       renderLessonStep4(lesson, found.index, found.all, paneEl);
+    }
+
+    if (isSameLesson && isMobileViewport && typeof paneEl.scrollIntoView === "function") {
+      paneEl.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
 
@@ -1516,17 +1541,27 @@
 
   function formatQuestionPrefix(qText, qIdx) {
     var trimmed = String(qText || "").trim();
-    if (/^(\d+[\.\、\s：:]|Q\d+[\.\、\s：:])/i.test(trimmed)) {
+    if (/^(\d+[\.\、：:]\s*|Q\d+[\.\、：:]\s*)/i.test(trimmed)) {
       return trimmed;
     }
     return (qIdx + 1) + ". " + trimmed;
   }
 
   function formatInlineCodeHtml(plainText) {
-    return escapeHtml(plainText).replace(
-      /`([^`]+)`/g,
-      '<code style="background: var(--surface-soft); border: 1px solid var(--border); padding: 1px 6px; border-radius: 4px; font-size: 0.92em;">$1</code>'
-    );
+    var codeTokens = [];
+    var escaped = escapeHtml(plainText).replace(/`([^`]+)`/g, function (_m, code) {
+      var idx = codeTokens.length;
+      codeTokens.push(
+        '<code style="background: var(--surface-soft); border: 1px solid var(--border); padding: 1px 6px; border-radius: 4px; font-size: 0.92em;">' +
+          code +
+          "</code>"
+      );
+      return "\u0000CODE" + idx + "\u0000";
+    });
+    escaped = escaped.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    return escaped.replace(/\u0000CODE(\d+)\u0000/g, function (_m, idx) {
+      return codeTokens[parseInt(idx, 10)] || "";
+    });
   }
 
   function renderLessonStep4(lesson, lessonIndex, allLessons, paneEl) {
@@ -1959,7 +1994,7 @@
             .join("");
 
           var cleanQ = String(quiz.q || "")
-            .replace(/^(\d+[\.\、\s：:]|Q\d+[\.\、\s：:])/i, "")
+            .replace(/^(\d+[\.\、：:]\s*|Q\d+[\.\、：:]\s*)/i, "")
             .trim();
 
           var explainHtml = "";
@@ -2177,7 +2212,7 @@
     if (!entry) {
       var list = getGlossary();
       if (!rawTermKey && list.length > 0) {
-        entry = findGlossaryEntry("ospf") || list[0];
+        entry = findGlossaryEntry("ip") || list[0];
       }
     }
     if (!entry) return;
@@ -2185,10 +2220,12 @@
     if (dom.popTermTitle) dom.popTermTitle.textContent = entry.term || rawTermKey;
     if (dom.popTermStage) dom.popTermStage.textContent = entry.stage || "HCIA";
     if (dom.popTermFull) dom.popTermFull.textContent = entry.full || "";
-    if (dom.popTermOneliner) dom.popTermOneliner.textContent = entry.oneLiner || "";
+    if (dom.popTermOneliner) {
+      dom.popTermOneliner.innerHTML = formatInlineCodeHtml(entry.oneLiner || "");
+    }
     if (dom.popTermAnalogy) {
       var analogyText = formatAnalogyText(entry.analogy);
-      dom.popTermAnalogy.textContent = analogyText;
+      dom.popTermAnalogy.innerHTML = formatInlineCodeHtml(analogyText);
       dom.popTermAnalogy.hidden = !analogyText;
     }
 
@@ -2232,6 +2269,17 @@
     hideTermPopover();
     closeMobileSidebar();
     closeCheatsheetDrawer();
+    glossarySearchQuery = "";
+    glossaryFilterStage = "all";
+    if (dom.glossarySearch) {
+      dom.glossarySearch.value = "";
+    }
+    if (dom.glossaryFilters) {
+      var chips = dom.glossaryFilters.querySelectorAll(".filter-chip");
+      for (var i = 0; i < chips.length; i++) {
+        chips[i].classList.toggle("active", chips[i].getAttribute("data-filter") === "all");
+      }
+    }
     renderGlossaryList();
     dom.glossaryDrawer.hidden = false;
     if (dom.glossarySearch) {
@@ -2325,13 +2373,21 @@
         continue;
       }
       var cmds = Array.isArray(grp.commands) ? grp.commands : [];
-      var matchedCmds = cmds.filter(function (c) {
-        if (!q) return true;
-        var hay = [grp.category, grp.title, grp.desc, c.cmd, c.note]
-          .join(" ")
-          .toLowerCase();
-        return hay.indexOf(q) !== -1;
-      });
+      var matchedCmds;
+      if (!q) {
+        matchedCmds = cmds;
+      } else {
+        matchedCmds = cmds.filter(function (c) {
+          var cmdHay = [c.cmd, c.note].join(" ").toLowerCase();
+          return cmdHay.indexOf(q) !== -1;
+        });
+        if (matchedCmds.length === 0) {
+          var grpHay = [grp.category, grp.title, grp.desc].join(" ").toLowerCase();
+          if (grpHay.indexOf(q) !== -1) {
+            matchedCmds = cmds;
+          }
+        }
+      }
       if (matchedCmds.length === 0) continue;
 
       var rowsHtml = matchedCmds
@@ -2391,6 +2447,11 @@
     hideTermPopover();
     closeMobileSidebar();
     closeGlossaryDrawer();
+    cheatsheetSearchQuery = "";
+    cheatsheetFilterCat = "all";
+    if (dom.cheatsheetSearch) {
+      dom.cheatsheetSearch.value = "";
+    }
     renderCheatsheetFilters();
     renderCheatsheetList();
     dom.cheatsheetDrawer.hidden = false;
@@ -2460,10 +2521,10 @@
           "</span>" +
           "</div>" +
           "<p>" +
-          escapeHtml(entry.oneLiner) +
+          formatInlineCodeHtml(entry.oneLiner) +
           "</p>" +
           (analogyText
-            ? '<div class="term-analogy">' + escapeHtml(analogyText) + "</div>"
+            ? '<div class="term-analogy">' + formatInlineCodeHtml(analogyText) + "</div>"
             : "") +
           "</div>"
         );
@@ -2539,6 +2600,12 @@
       dom.btnMobileMenu.addEventListener("click", function (e) {
         e.stopPropagation();
         dom.sidebar.classList.toggle("open");
+      });
+    }
+    if (dom.btnCloseSidebar) {
+      dom.btnCloseSidebar.addEventListener("click", function (e) {
+        e.stopPropagation();
+        closeMobileSidebar();
       });
     }
 
@@ -2685,7 +2752,7 @@
       var demoTermEl = e.target.closest(".demo-term");
       if (demoTermEl) {
         e.stopPropagation();
-        showTermPopover(demoTermEl, "ospf");
+        showTermPopover(demoTermEl, "ip");
         return;
       }
 

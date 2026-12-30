@@ -1510,7 +1510,7 @@
         },
         {
           done: false,
-          text: "在 ABR R3 上升级为 Totally Stub (stub no-summary)，拦住跨区 Type-3 路况，让 R1 内存降到 3 / 3 条绿灯达标！"
+          text: "进一步升级 ABR R3 的区域类型，连跨区 Type-3 路况也一并拦住，让 R1 内存降到 3 / 3 条绿灯达标！"
         },
         {
           done: false,

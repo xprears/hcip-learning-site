@@ -153,7 +153,7 @@ window.DATACOM_CHEATSHEET = [
     desc: "从底层物理连通、逐跳路径追踪到协议日志诊断，这套组合拳覆盖 80% 的现场故障定位。",
     commands: [
       { cmd: "ping -c 5 -a 192.168.10.1 192.168.20.1", note: "指定源 IP 发 5 个探测包，验证双端来回路径是否都通" },
-      { cmd: "tracert -a 192.168.10.1 202.100.1.8", note: "逐跳追踪数据包经过的每台路由器，定位断在那一跳" },
+      { cmd: "tracert -a 192.168.10.1 202.100.1.8", note: "逐跳追踪数据包经过的每台路由器，定位断在哪一跳" },
       { cmd: "display interface GigabitEthernet 0/0/0", note: "查接口收发包、CRC 错包、丢包计数及协商速率双工" },
       { cmd: "display arp all", note: "查看 ARP 缓存表，确认 IP 对应的 MAC 地址是否学正确" },
       { cmd: "display logbuffer", note: "查看设备最近的系统日志（接口 Flapping、邻居断连原因）" },

@@ -4,24 +4,27 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>数通小白成长营 · HCIA → HCIP 互动学习站</title>
-  <link rel="stylesheet" href="styles.css?v=20261230d" />
+  <link rel="stylesheet" href="styles.css?v=20261230e" />
 </head>
 <body>
   <div class="app-shell">
     <!-- 左侧导航栏 -->
     <aside class="sidebar" id="sidebar">
-      <div class="brand-box" id="nav-home" role="button" tabindex="0">
-        <div class="brand-logo">网</div>
-        <div class="brand-text">
-          <div class="brand-title">数通小白成长营</div>
-          <div class="brand-sub">HCIA → HCIP 零基础互动学</div>
+      <div class="sidebar-brand-row">
+        <div class="brand-box" id="nav-home" role="button" tabindex="0">
+          <div class="brand-logo">网</div>
+          <div class="brand-text">
+            <div class="brand-title">数通小白成长营</div>
+            <div class="brand-sub">HCIA → HCIP 零基础互动学</div>
+          </div>
         </div>
+        <button type="button" class="sidebar-mobile-close" id="btn-close-sidebar" aria-label="关闭目录">✕</button>
       </div>
 
       <div class="progress-card">
         <div class="progress-header">
           <span>学习进度</span>
-          <strong id="global-progress-text">0 / 0 课已完成</strong>
+          <strong id="global-progress-text">加载中…</strong>
         </div>
         <div class="progress-bar-bg">
           <div class="progress-bar-fill" id="global-progress-fill" style="width: 0%"></div>
@@ -57,7 +60,7 @@
       </div>
       <nav class="lesson-nav" id="sidebar-lessons"></nav>
 
-      <div class="sidebar-section-label">官方三阶段大纲</div>
+      <div class="sidebar-section-label">四阶段学习大纲</div>
       <nav class="stage-nav" id="sidebar-stages"></nav>
     </aside>
 
@@ -74,7 +77,11 @@
         </div>
       </header>
 
-      <main class="content-area" id="app-main"></main>
+      <main class="content-area" id="app-main">
+        <div class="lesson-pane" style="text-align: center; padding: 48px 24px; color: var(--text-muted);">
+          ⏳ 正在加载互动课程与实验环境，请稍候…
+        </div>
+      </main>
     </div>
   </div>
 
@@ -134,40 +141,40 @@
     </div>
   </div>
 
-  <script src="data/registry.js?v=20261230c"></script>
-  <script src="data/glossary.js?v=20261230c"></script>
-  <script src="data/curriculum.js?v=20261230c"></script>
-  <script src="data/lessons.js?v=20261230c"></script>
-  <script src="data/lessons-zero.js?v=20261230c"></script>
-  <script src="data/lessons-hcia-p0.js?v=20261230c"></script>
-  <script src="data/lessons-hcia-p1.js?v=20261230c"></script>
-  <script src="data/lessons-hcia-p2.js?v=20261230c"></script>
-  <script src="data/lessons-hcia-p3.js?v=20261230c"></script>
-  <script src="data/lessons-core-p1.js?v=20261230c"></script>
-  <script src="data/lessons-core-p2.js?v=20261230c"></script>
-  <script src="data/lessons-core-p3.js?v=20261230c"></script>
-  <script src="data/lessons-core-p4.js?v=20261230c"></script>
-  <script src="data/lessons-core-p5.js?v=20261230c"></script>
-  <script src="data/lessons-core-p6.js?v=20261230c"></script>
-  <script src="data/lessons-adv-p1.js?v=20261230c"></script>
-  <script src="data/lessons-adv-p2.js?v=20261230c"></script>
-  <script src="data/lessons-adv-p3.js?v=20261230c"></script>
-  <script src="data/cheatsheet.js?v=20261230c"></script>
-  <script src="interactive.js?v=20261230c"></script>
-  <script src="interactive/zero.js?v=20261230c"></script>
-  <script src="interactive/hcia-p0.js?v=20261230c"></script>
-  <script src="interactive/hcia-p1.js?v=20261230c"></script>
-  <script src="interactive/hcia-p2.js?v=20261230c"></script>
-  <script src="interactive/hcia-p3.js?v=20261230c"></script>
-  <script src="interactive/core-p1.js?v=20261230c"></script>
-  <script src="interactive/core-p2.js?v=20261230c"></script>
-  <script src="interactive/core-p3.js?v=20261230c"></script>
-  <script src="interactive/core-p4.js?v=20261230c"></script>
-  <script src="interactive/core-p5.js?v=20261230c"></script>
-  <script src="interactive/core-p6.js?v=20261230c"></script>
-  <script src="interactive/adv-p1.js?v=20261230c"></script>
-  <script src="interactive/adv-p2.js?v=20261230c"></script>
-  <script src="interactive/adv-p3.js?v=20261230c"></script>
-  <script src="app.js?v=20261230d"></script>
+  <script src="data/registry.js?v=20261230e"></script>
+  <script src="data/glossary.js?v=20261230e"></script>
+  <script src="data/curriculum.js?v=20261230e"></script>
+  <script src="data/lessons.js?v=20261230e"></script>
+  <script src="data/lessons-zero.js?v=20261230e"></script>
+  <script src="data/lessons-hcia-p0.js?v=20261230e"></script>
+  <script src="data/lessons-hcia-p1.js?v=20261230e"></script>
+  <script src="data/lessons-hcia-p2.js?v=20261230e"></script>
+  <script src="data/lessons-hcia-p3.js?v=20261230e"></script>
+  <script src="data/lessons-core-p1.js?v=20261230e"></script>
+  <script src="data/lessons-core-p2.js?v=20261230e"></script>
+  <script src="data/lessons-core-p3.js?v=20261230e"></script>
+  <script src="data/lessons-core-p4.js?v=20261230e"></script>
+  <script src="data/lessons-core-p5.js?v=20261230e"></script>
+  <script src="data/lessons-core-p6.js?v=20261230e"></script>
+  <script src="data/lessons-adv-p1.js?v=20261230e"></script>
+  <script src="data/lessons-adv-p2.js?v=20261230e"></script>
+  <script src="data/lessons-adv-p3.js?v=20261230e"></script>
+  <script src="data/cheatsheet.js?v=20261230e"></script>
+  <script src="interactive.js?v=20261230e"></script>
+  <script src="interactive/zero.js?v=20261230e"></script>
+  <script src="interactive/hcia-p0.js?v=20261230e"></script>
+  <script src="interactive/hcia-p1.js?v=20261230e"></script>
+  <script src="interactive/hcia-p2.js?v=20261230e"></script>
+  <script src="interactive/hcia-p3.js?v=20261230e"></script>
+  <script src="interactive/core-p1.js?v=20261230e"></script>
+  <script src="interactive/core-p2.js?v=20261230e"></script>
+  <script src="interactive/core-p3.js?v=20261230e"></script>
+  <script src="interactive/core-p4.js?v=20261230e"></script>
+  <script src="interactive/core-p5.js?v=20261230e"></script>
+  <script src="interactive/core-p6.js?v=20261230e"></script>
+  <script src="interactive/adv-p1.js?v=20261230e"></script>
+  <script src="interactive/adv-p2.js?v=20261230e"></script>
+  <script src="interactive/adv-p3.js?v=20261230e"></script>
+  <script src="app.js?v=20261230e"></script>
 </body>
 </html>

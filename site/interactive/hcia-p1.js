@@ -344,7 +344,7 @@
       cliOpen: false,
       allDoneFired: false,
       missions: [
-        { done: false, text: "从 192.168.10.0/24 选出刚好满足 50 人且不浪费的子网掩码（/26）。" },
+        { done: false, text: "从 192.168.10.0/24 选出刚好满足 50 人且最省地址的子网掩码。" },
         { done: false, text: "配置正确的跨 VLAN 网关（VLANIF 或完整单臂路由）并开启正确 DHCP 地址池，点击仿真验证互通。" },
         { done: false, text: "正确选出 2001:0DB8:0000:0000:0000:0010:0000:0001 的最简合法 IPv6 缩写。" }
       ]

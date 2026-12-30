@@ -636,9 +636,9 @@
       cliOpen: false,
       allDoneFired: false,
       missions: [
-        { done: false, text: "选择只放行本 AS 始发路由的 AS_Path 正则（^$）。" },
-        { done: false, text: "为不想传出公网的内部路由贴上 Community: no-export。" },
-        { done: false, text: "开启 ORF 按需推送前缀清单（capability-advertise orf），点击验证通关！" }
+        { done: false, text: "选择只放行本 AS 始发路由的 AS_Path 正则表达式。" },
+        { done: false, text: "为不想传出公网的内部路由贴上「本 AS 内可传、不出公网」的 Community 标签。" },
+        { done: false, text: "开启按需推送前缀清单功能，点击验证通关！" }
       ]
     };
 

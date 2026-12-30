@@ -28,6 +28,19 @@
     }
   }
 
+  function formatRichInline(str) {
+    var tokens = [];
+    var escaped = escapeHtml(str).replace(/`([^`]+)`/g, function (_m, code) {
+      var idx = tokens.length;
+      tokens.push("<code>" + code + "</code>");
+      return "\u0000CODE" + idx + "\u0000";
+    });
+    escaped = escaped.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    return escaped.replace(/\u0000CODE(\d+)\u0000/g, function (_m, idx) {
+      return tokens[parseInt(idx, 10)] || "";
+    });
+  }
+
   function renderMissionListHtml(missions) {
     return (
       '<div class="lab-mission-list">' +
@@ -41,7 +54,7 @@
             (m.done ? "✅" : "⬜") +
             "</span>" +
             "<span>" +
-            escapeHtml(m.text) +
+            formatRichInline(m.text) +
             "</span>" +
             "</div>"
           );
@@ -428,10 +441,10 @@
         '  <div class="viz-stage">' +
         '    <div style="font-size:13px; color:#93c5fd; margin-bottom:6px;">👇 点击任意一盏灯泡开/关，实时观察三种进制同步变化！</div>' +
         '    <div class="bit-lamp-grid">' + lampsHtml + "</div>" +
-        '    <div style="width:100%; max-width:720px; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:8px;">' +
-        '      <div style="background:#0c4a6e; border:1px solid #38bdf8; border-radius:10px; padding:10px; text-align:center;"><div style="font-size:11px; color:#bae6fd;">二进制</div><div style="font-size:16px; font-weight:800;">' + v.bin + "</div></div>" +
-        '      <div style="background:#064e3b; border:1px solid #10b981; border-radius:10px; padding:10px; text-align:center;"><div style="font-size:11px; color:#a7f3d0;">十进制</div><div style="font-size:18px; font-weight:800;">' + v.dec + "</div></div>" +
-        '      <div style="background:#2e1065; border:1px solid #a78bfa; border-radius:10px; padding:10px; text-align:center;"><div style="font-size:11px; color:#ddd6fe;">十六进制</div><div style="font-size:18px; font-weight:800;">0x' + v.hex + "</div></div>" +
+        '    <div class="bit-stat-grid">' +
+        '      <div style="background:#0c4a6e; border:1px solid #38bdf8; border-radius:10px; padding:10px; text-align:center;"><div style="font-size:11px; color:#bae6fd;">二进制</div><div class="bit-stat-val" style="font-size:16px; font-weight:800;">' + v.bin + "</div></div>" +
+        '      <div style="background:#064e3b; border:1px solid #10b981; border-radius:10px; padding:10px; text-align:center;"><div style="font-size:11px; color:#a7f3d0;">十进制</div><div class="bit-stat-val" style="font-size:18px; font-weight:800;">' + v.dec + "</div></div>" +
+        '      <div style="background:#2e1065; border:1px solid #a78bfa; border-radius:10px; padding:10px; text-align:center;"><div style="font-size:11px; color:#ddd6fe;">十六进制</div><div class="bit-stat-val" style="font-size:18px; font-weight:800;">0x' + v.hex + "</div></div>" +
         "    </div>" +
         '    <div style="margin-top:10px; font-size:12.5px; color:#fde68a;">加法算式：' + sumText + "</div>" +
         "  </div>" +
@@ -740,7 +753,7 @@
         '    <div class="cli-sim-log" id="cli-sim-log-box">' + logHtml + "</div>" +
         '    <div class="cli-sim-input-row">' +
         '      <span class="cli-sim-prompt">' + escapeHtml(promptStr()) + "</span>" +
-        '      <input type="text" class="cli-sim-input" id="cli-sim-input-box" placeholder="输入命令按回车（如 system-view 或 ?）" />' +
+        '      <input type="text" class="cli-sim-input" id="cli-sim-input-box" placeholder="输入命令按回车（支持 Tab 补全，或敲 ?）" />' +
         '      <button type="button" class="btn-dark active" id="cli-sim-run-btn">执行</button>' +
         "    </div>" +
         '    <div class="cli-quick-chips">' + quickHtml + "</div>" +
@@ -754,7 +767,47 @@
       if (logBox && typeof logBox.scrollTop === "number") logBox.scrollTop = 99999;
       if (runBtn && input) {
         runBtn.addEventListener("click", function () { execCmd(input.value); });
-        input.addEventListener("keydown", function (e) { if (e.key === "Enter") execCmd(input.value); });
+        input.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") {
+            execCmd(input.value);
+            return;
+          }
+          if (e.key === "Tab") {
+            e.preventDefault();
+            var rawVal = String(input.value || "");
+            var lowVal = rawVal.trimStart().toLowerCase();
+            if (!lowVal) return;
+            var candidates =
+              st.view === "user"
+                ? ["system-view", "display version", "save", "quit"]
+                : st.view === "sys"
+                ? ["sysname ", "interface g0/0/1", "display version", "quit", "return"]
+                : ["undo shutdown", "shutdown", "quit", "return"];
+            var matches = candidates.filter(function (c) {
+              return c.toLowerCase().indexOf(lowVal) === 0;
+            });
+            if (matches.length === 1) {
+              input.value = matches[0];
+            } else if (matches.length > 1) {
+              var lcp = matches[0];
+              for (var mi = 1; mi < matches.length; mi++) {
+                var k = 0;
+                while (k < lcp.length && k < matches[mi].length && lcp[k].toLowerCase() === matches[mi][k].toLowerCase()) {
+                  k++;
+                }
+                lcp = lcp.slice(0, k);
+              }
+              push("cli-sim-line-tip", "Tab 候选命令: " + matches.map(function (m) { return m.trim(); }).join("  |  "));
+              var nextVal = lcp.length > lowVal.length ? lcp : rawVal;
+              render();
+              var refreshedInput = containerEl.querySelector("#cli-sim-input-box");
+              if (refreshedInput) {
+                refreshedInput.value = nextVal;
+                refreshedInput.focus();
+              }
+            }
+          }
+        });
       }
       containerEl.querySelectorAll("[data-quick]").forEach(function (b) {
         b.addEventListener("click", function () { execCmd(b.getAttribute("data-quick")); });

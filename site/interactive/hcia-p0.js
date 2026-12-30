@@ -28,6 +28,19 @@
     }
   }
 
+  function formatRichInline(str) {
+    var tokens = [];
+    var escaped = escapeHtml(str).replace(/`([^`]+)`/g, function (_m, code) {
+      var idx = tokens.length;
+      tokens.push("<code>" + code + "</code>");
+      return "\u0000CODE" + idx + "\u0000";
+    });
+    escaped = escaped.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    return escaped.replace(/\u0000CODE(\d+)\u0000/g, function (_m, idx) {
+      return tokens[parseInt(idx, 10)] || "";
+    });
+  }
+
   function renderMissionListHtml(missions) {
     return (
       '<div class="lab-mission-list">' +
@@ -41,7 +54,7 @@
             (m.done ? "✅" : "⬜") +
             "</span>" +
             "<span>" +
-            escapeHtml(m.text) +
+            formatRichInline(m.text) +
             "</span>" +
             "</div>"
           );
@@ -196,10 +209,10 @@
         renderMissionListHtml(ms) +
         '<div class="lab-box"><div class="lab-controls-grid">' +
         '<div class="lab-ctrl-card"><h4>① 哪个能配给 /24 下的电脑？</h4><select data-k="q1"><option value="">请选择...</option><option value="192.168.1.0"' + (st.q1 === "192.168.1.0" ? " selected" : "") + '>192.168.1.0</option><option value="192.168.1.255"' + (st.q1 === "192.168.1.255" ? " selected" : "") + '>192.168.1.255</option><option value="192.168.1.88"' + (st.q1 === "192.168.1.88" ? " selected" : "") + '>192.168.1.88</option><option value="192.168.1.260"' + (st.q1 === "192.168.1.260" ? " selected" : "") + '>192.168.1.260</option></select></div>' +
-        '<div class="lab-ctrl-card"><h4>② 哪个**不是**私网 IP？</h4><select data-k="q2"><option value="">请选择...</option><option value="10.1.1.1"' + (st.q2 === "10.1.1.1" ? " selected" : "") + '>10.1.1.1</option><option value="172.16.5.5"' + (st.q2 === "172.16.5.5" ? " selected" : "") + '>172.16.5.5</option><option value="172.32.1.1"' + (st.q2 === "172.32.1.1" ? " selected" : "") + '>172.32.1.1</option><option value="192.168.2.9"' + (st.q2 === "192.168.2.9" ? " selected" : "") + '>192.168.2.9</option></select></div>' +
+        '<div class="lab-ctrl-card"><h4>② 哪个 <strong>不是</strong> 私网 IP？</h4><select data-k="q2"><option value="">请选择...</option><option value="10.1.1.1"' + (st.q2 === "10.1.1.1" ? " selected" : "") + '>10.1.1.1</option><option value="172.16.5.5"' + (st.q2 === "172.16.5.5" ? " selected" : "") + '>172.16.5.5</option><option value="172.32.1.1"' + (st.q2 === "172.32.1.1" ? " selected" : "") + '>172.32.1.1</option><option value="192.168.2.9"' + (st.q2 === "192.168.2.9" ? " selected" : "") + '>192.168.2.9</option></select></div>' +
         '<div class="lab-ctrl-card"><h4>③ 10.5/24 与 11.5/24 同网段吗？</h4><select data-k="q3"><option value="">请选择...</option><option value="yes"' + (st.q3 === "yes" ? " selected" : "") + '>是，尾巴都是 .5</option><option value="no"' + (st.q3 === "no" ? " selected" : "") + '>不是，前 3 段小区名不同</option></select></div>' +
         '</div><div style="padding:14px 20px; background:#0f172a; border-top:1px solid #334155;">' +
-        '<div class="lab-feedback ' + st.tone + '">' + (st.msg || "👉 请完成 3 项 IP 体检！") + "</div>" +
+        '<div class="lab-feedback ' + st.tone + '">' + formatRichInline(st.msg || "👉 请完成 3 项 IP 体检！") + "</div>" +
         (allDone ? '<div class="lab-feedback ok" style="margin-top:8px;">🎉 <strong>体检全过！</strong>IPv4 门牌规则和私网边界你已火眼金睛！</div>' : "") +
         "</div></div>";
       containerEl.querySelectorAll("select[data-k]").forEach(function (sel) {
