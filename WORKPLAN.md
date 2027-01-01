@@ -41,15 +41,15 @@
 5. **小白灵魂发问 Q&A（`<div class="qa-box">`）**：每课主动预设并耐心解答 **2~3 个**零基础最容易卡壳的“为什么”。
 6. **一页纸带走卡片（`<div class="key-takeaway">`）**：提炼 **3 条核心收获** + **下节课预告**。
 
-### 2.2 互动组件与测验标准
-- **动态图解（`DATACOM_REGISTER_VIZ`）**：5~6 步单步交互 SVG 动画（复用 `.viz-box`、`.viz-svg`、`.viz-caption-bar`、`.btn-dark`），含「上一步 / 下一步 / 步骤直达按钮」，**纯 ES5 语法**（`var` + `function`，兼容所有浏览器）。
-- **零惩罚手把手实验（`DATACOM_REGISTER_LAB`）**：3~4 个任务清单（`.lab-mission-list` + `.mission-item`），允许用户故意配错并给出**针对性大白话排障诊断**（`.lab-feedback`），全部任务完成时调用 `onDone()` / `onAllMissionsDone()`。
+### 2.2 互动组件与测验标准（已升级 V2.0，详见第七节）
+- **动态图解（`DATACOM_REGISTER_VIZ`）**：5~6 步真正会动的 SVG 帧/状态动画（使用 `<animateMotion>` 与 `.pkt-link-march` / `.pkt-tag-pop` / `.pkt-drop-shake` 等动效），禁止“静态底图只改文字和线色”；底部配实时 **报文/表项 X 光透视条**，工具栏含 **「↻ 重播本步动画」** 与「上一步 / 下一步 / 步骤直达按钮」；**纯 ES5 语法**（`var` + `function`），兼容 `prefers-reduced-motion`，且挂载时不得启动 `setTimeout`/`setInterval`。
+- **零惩罚手把手实验（`DATACOM_REGISTER_LAB`）**：严禁写成纯 `<select>` 下拉选择题；须提供**实时可交互拓扑 + 点选/切换式配置面板 + 真实协议规则发包/触发测试按钮 + 逐跳抓包追踪条（`.trunk-trace-strip`）+ 实时华为 CLI 预览（`.trunk-cli-mini`）+ 一键经典坑演示与还原初始故障按钮**。3~4 个任务清单须通过「改对配置 + 实测跑通」解锁，允许故意配错并给出针对性大白话排障诊断（`.lab-feedback`），全部完成时调用 `onDone()` / `onAllMissionsDone()`。
 - **随堂小测（`quizzes`）**：每节固定 **4 道**贴近零基础场景的单选题，每题 4 个选项（`answer` 为 0~3 整数），解析 `explain` 需耐心讲透为什么对、为什么错。**出题红线**：正确选项禁止自带剧透括号或公式提示，干扰项须具备真实考场迷惑性（避免明显搞笑/一眼假选项）。
 - **依赖零倒挂铁律**：正文绝不提前甩出后面章节还没讲过的缩写或机制；若必须顺带提及，先用一句话大白话说明并预告后面哪节课细讲。
 
 ### 2.3 参考样板文件（新对话开工前先瞄一眼对齐语气与样式）
-- 样板数据：[lessons-zero.js](file:///Users/Xprears/Downloads/project/hcip学习/site/data/lessons-zero.js)、[lessons-hcia-p0.js](file:///Users/Xprears/Downloads/project/hcip学习/site/data/lessons-hcia-p0.js)
-- 样板互动：[zero.js](file:///Users/Xprears/Downloads/project/hcip学习/site/interactive/zero.js)、[hcia-p0.js](file:///Users/Xprears/Downloads/project/hcip学习/site/interactive/hcia-p0.js)
+- 文本结构样板：[lessons-zero.js](file:///Users/Xprears/Downloads/project/hcip学习/site/data/lessons-zero.js)、[lessons-hcia-p0.js](file:///Users/Xprears/Downloads/project/hcip学习/site/data/lessons-hcia-p0.js)
+- **V2.0 互动样板（动效图解 + 排错沙盘标杆）**：[hcia-w1.js](file:///Users/Xprears/Downloads/project/hcip学习/site/interactive/hcia-w1.js) 中的 `mountVizTrunk8021q` & `mountLabTrunk8021q`（`2-2` 课），以及配套样式 [styles.css](file:///Users/Xprears/Downloads/project/hcip学习/site/styles.css) 中的 `.pkt-*` 与 `.trunk-*` 类。
 
 ---
 
@@ -294,3 +294,63 @@ git push origin main
 
 ### P2｜实机 CLI 动手体验延伸
 - [x] **核心考点课逐步引入轻量交互式 CLI 终端实验**：新建通用终端引擎 `site/interactive/cli-drills.js`（支持 `Tab` 补全、`↑/↓` 历史、`?` 上下文帮助、`🔄 重置`、真机报错 + 大白话诊断与本地进度持久化），已覆盖 8 节核心考点课：`2-2` Trunk、`3-5` OSPF 单区域、`4-1` 高级 ACL、`4-2` Easy IP & NAT Server、`C2-3` Totally Stub & ABR 汇总、`C4-1` IBGP LoopBack0 & `next-hop-local`、`C5-1` IP-Prefix & Route-Policy、`A5-3` MPLS VPN（VRF/RD/RT/接口绑定）。
+
+---
+
+## 七、全站互动体验 V2.0 升级路线图（`IX-01 ~ IX-12`）
+
+> **背景**：2027-01-01 实测反馈指出，早期批量生成的课程图解退化为「静态 SVG 只改文字/线色」，实验退化为「`<select>` 下拉选择题」。已在 **HCIA · 第 2-2 课**（`hcia-2-2-trunk-8021q`）完成 V2.0 标杆重构并实测通过，后续按以下标准和路线图分批升级全站其余课程。
+
+### 7.1 V2.0 互动质量红线（以 `2-2` 为标杆）
+
+1. **动态图解（② 看 · 动态图解）**：
+   - **5~6 步真动画**：每步必须有明确的拓扑/状态/数据帧运动变化（复用 `<animateMotion>` 与 `.pkt-link-march` / `.pkt-tag-pop` / `.pkt-drop-shake`），严禁多步共用同一张静态底图只换字。
+   - **底部 X 光透视条**：随步骤实时展示当前帧封装、报文头字段、路由/MAC/LSA 表项或状态机变化。
+   - **交互与兼容**：工具栏内置 **「↻ 重播本步动画」** 按钮；动画兼容 `@media (prefers-reduced-motion: reduce)`；严格使用 **ES5 语法**（`var` + `function`）；挂载时不启动 `setTimeout` / `setInterval`（避免干扰 `verify-site.mjs` mock DOM）。
+2. **手把手实验（③ 练 · 手把手实验）**：
+   - **禁止纯 `<select>` 下拉选择题**：必须围绕本课真实场景构建可操作拓扑沙盘。
+   - **必备交互闭环**：
+     - 实时联动 SVG 拓扑（支持点击设备/端口高亮对应配置卡）；
+     - 触感清晰的切换式配置控件（复用 `.trunk-sw-grid` / `.trunk-sw-card` / `.trunk-chip` 等样式体系）；
+     - **真实协议规则仿真 + 发射测试按钮**（例如「测财务 / 测研发」「触发收敛 / 模拟断线 / 发起 Ping」）；
+     - **逐跳抓包/事件追踪条**（`.trunk-trace-strip`），明确指出卡在哪台设备哪个口、为什么丢包/错配；
+     - **实时华为 CLI 预览**（`.trunk-cli-mini`），随配置按钮同步生成对应 YunShan OS / VRP 命令；
+     - **一键体验经典坑 + 还原初始故障** 按钮（默认进入真实故障现场而非空白选项）；
+     - 3~4 个任务清单须通过「配对参数 + 实测跑通」触发完成回调。
+   - **移动端适配**：`<=900px`（重点测试 `390px` 宽度）下双栏配置卡自动折叠为单列，动作按钮合理换行不溢出，SVG 保持 `viewBox` + 横向可滑或自适应。
+
+### 7.2 升级进度总看板（`IX-01 ~ IX-12`）
+
+| 编号 | 状态 | 目标文件 | 覆盖章节与课数 | 备注 |
+| --- | :---: | --- | --- | --- |
+| **IX-01** | 🚧 进行中 | `site/interactive/hcia-w1.js` | HCIA 第 2 章（4 课） | `2-2 Trunk` 已完成样板 ✅；待升级 `2-1 VLAN`、`2-3 STP`、`2-4 Eth-Trunk` |
+| **IX-02** | ⬜ 待开始 | `site/interactive/zero.js` + `hcia-p0.js` | 阶段 0 + HCIA 第 1 章（8 课） | 含设备连线、单位换算、MAC 自学习、子网掩码/ARP、OSPF/TCP 动画 |
+| **IX-03** | ⬜ 待开始 | `site/interactive/hcia-w2.js` | HCIA 第 3 章（5 课） | VLANIF/单臂路由、DHCP DORA、IPv6、路由表匹配、OSPF 单区域 |
+| **IX-04** | ⬜ 待开始 | `site/interactive/hcia-w3.js` | HCIA 第 4~6 章（6 课） | ACL 过滤、NAT 转换、AAA、SSH、WLAN 信道与 CAPWAP |
+| **IX-05** | ⬜ 待开始 | `site/interactive/hcia-w4.js` | HCIA 第 7~8 章（4 课） | SNMP/NETCONF、Paramiko/排障、园区三层、Spine-Leaf |
+| **IX-06** | ⬜ 待开始 | `site/interactive/core-w5.js` | HCIP-Core 第 1~2 章（5 课） | 框式硬件/RIB-FIB、OSPF 状态机/LSA/特殊区域与汇总 |
+| **IX-07** | ⬜ 待开始 | `site/interactive/core-w6.js` | HCIP-Core 第 3~4 章（6 课） | IS-IS NET/DIS 同步、BGP 建邻/属性/选路 PK/EVPN |
+| **IX-08** | ⬜ 待开始 | `site/interactive/core-w7.js` | HCIP-Core 第 5~6 章（6 课） | IP-Prefix/Route-Policy、双点双向防环、PBR/MQC、RSTP/MSTP/堆叠 |
+| **IX-09** | ⬜ 待开始 | `site/interactive/core-w8.js` | HCIP-Core 第 7~8 章（6 课） | 组播 RPF/IGMP/PIM、IPv6 地址/NDP/SLAAC/DHCPv6 |
+| **IX-10** | ⬜ 待开始 | `site/interactive/core-w9.js` | HCIP-Core 第 9~11 章（6 课） | 防火墙会话表、VPN/VRF、VRRP/BFD、DHCP 中继与大型 WLAN |
+| **IX-11** | ⬜ 待开始 | `site/interactive/adv-w10.js` + `adv-w11.js` | HCIP-Adv 第 1~4 章（9 课） | IGP FRR/FA/渗透、BGP 正则/Community/ORF、IPv6 路由、QinQ/二层安全 |
+| **IX-12** | ⬜ 待开始 | `site/interactive/adv-w12.js` | HCIP-Adv 第 5~6 章（6 课） | MPLS 静态 LSP/LDP PHP/VPN 双层标签/Sham-Link、巡检排障与割接 |
+
+### 7.3 互动升级专属派单提示词模板（`IX-XX`）
+
+打开一个新对话，复制下面这段文字，**只改 `<IX-XX>`**（以及可选的目标课号）：
+
+```text
+请先完整阅读项目根目录的 WORKPLAN.md（重点看第二节 2.2/2.3 与第七节）、AGENTS.md，
+以及 V2.0 互动样板 site/interactive/hcia-w1.js 中的 mountVizTrunk8021q 与 mountLabTrunk8021q（2-2 课）
+和 site/styles.css 中的 .pkt-* 与 .trunk-* 样式。
+
+本次对话完成互动升级包：<IX-XX>（严格按 WORKPLAN.md 第 7.1 节 V2.0 标准升级）。
+
+要求：
+1. 动态图解升级为 5~6 步真动画（<animateMotion> + .pkt-* 动效 + 底部报文/表项 X 光透视条 + 「↻ 重播本步动画」），严禁静态底图只换字。
+2. 手把手实验彻底去掉纯 <select> 下拉选择题，改为可交互拓扑 + 点选式配置卡 + 真实协议仿真发包/触发按钮 + 逐跳追踪条 + 实时华为 CLI 预览 + 一键体验经典坑与还原故障。
+3. 保持纯 ES5 语法（var + function），挂载时不启动定时器，兼容 390px 移动端与 prefers-reduced-motion。
+4. 同步更新对应 lessons-*.js 的 vizIntro/labIntro 和 site/index.html 的 ?v= 缓存版本号，并在 WORKPLAN.md 第 7.2 节更新 <IX-XX> 状态。
+5. 完成后运行 node --check 和 node scripts/verify-site.mjs --strict-full，确保 PASS (0 errors, 0 warning(s))。
+```

@@ -1558,6 +1558,282 @@ button, input {
   color: #991b1b;
 }
 
+/* 可复用的 SVG 数据包流动动画与沙盘控制样式（2-2 样板及后续扩展） */
+@keyframes pktDashMarch {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes pktPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.72; transform: scale(1.06); }
+}
+@keyframes pktTagPop {
+  0% { opacity: 0; transform: translateY(-6px) scale(0.92); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes pktDropShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+.pkt-link-march {
+  stroke-dasharray: 9 5;
+  animation: pktDashMarch 0.9s linear infinite;
+}
+.pkt-node-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pktPulse 1.6s ease-in-out infinite;
+}
+.pkt-tag-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pktTagPop 0.35s ease-out both;
+}
+.pkt-drop-shake {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pktDropShake 0.45s ease-in-out 2;
+}
+.trunk-sw-clickable {
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pkt-link-march,
+  .pkt-node-pulse,
+  .pkt-tag-pop,
+  .pkt-drop-shake {
+    animation: none !important;
+  }
+}
+
+.trunk-sim-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 16px;
+  background: #111c31;
+  border-top: 1px solid #334155;
+}
+.trunk-sim-btn {
+  border: 1px solid #475569;
+  background: #1e293b;
+  color: #f8fafc;
+  border-radius: 9px;
+  padding: 8px 13px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.trunk-sim-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+.trunk-sim-btn.primary {
+  background: #0284c7;
+  border-color: #38bdf8;
+}
+.trunk-sim-btn.purple {
+  background: #6d28d9;
+  border-color: #a78bfa;
+}
+.trunk-sim-btn.warn {
+  background: #b45309;
+  border-color: #fbbf24;
+}
+.trunk-sim-btn.ghost {
+  background: #0f172a;
+  color: #cbd5e1;
+  border-color: #334155;
+  margin-left: auto;
+}
+
+.trunk-trace-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  background: #020617;
+  border-top: 1px solid #1e293b;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+.trunk-trace-hop {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.trunk-trace-hop.ok {
+  border-color: #10b981;
+  background: #064e3b;
+  color: #d1fae5;
+}
+.trunk-trace-hop.tag10 {
+  border-color: #38bdf8;
+  background: #0c4a6e;
+  color: #e0f2fe;
+}
+.trunk-trace-hop.tag20 {
+  border-color: #a78bfa;
+  background: #2e1065;
+  color: #ede9fe;
+}
+.trunk-trace-hop.warn {
+  border-color: #f59e0b;
+  background: #451a03;
+  color: #fde68a;
+}
+.trunk-trace-hop.err {
+  border-color: #f43f5e;
+  background: #4c0519;
+  color: #fecdd3;
+}
+.trunk-trace-arrow {
+  color: #64748b;
+  font-weight: 700;
+}
+
+.trunk-sw-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px 16px;
+  background: #1e293b;
+  border-top: 1px solid #334155;
+}
+.trunk-sw-card {
+  background: #0f172a;
+  border: 1.5px solid #334155;
+  border-radius: 11px;
+  padding: 12px 14px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.trunk-sw-card.selected {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18);
+}
+.trunk-sw-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.trunk-sw-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.trunk-port-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #475569;
+  background: #1e293b;
+  color: #93c5fd;
+  white-space: nowrap;
+}
+.trunk-port-badge.trunk {
+  background: #064e3b;
+  border-color: #10b981;
+  color: #a7f3d0;
+}
+.trunk-port-badge.access {
+  background: #451a03;
+  border-color: #f59e0b;
+  color: #fde68a;
+}
+.trunk-cfg-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.trunk-cfg-label {
+  font-size: 12px;
+  color: #94a3b8;
+  font-weight: 600;
+  min-width: 58px;
+}
+.trunk-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.trunk-chip {
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid #475569;
+  background: #1e293b;
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.trunk-chip:hover:not(:disabled) {
+  border-color: #94a3b8;
+  color: #f8fafc;
+}
+.trunk-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.trunk-chip.active {
+  background: #065f46;
+  border-color: #10b981;
+  color: #ecfdf5;
+}
+.trunk-chip.active-blue {
+  background: #0369a1;
+  border-color: #38bdf8;
+  color: #f0f9ff;
+}
+.trunk-chip.active-purple {
+  background: #5b21b6;
+  border-color: #a78bfa;
+  color: #f5f3ff;
+}
+.trunk-chip.active-amber {
+  background: #92400e;
+  border-color: #fbbf24;
+  color: #fffbeb;
+}
+.trunk-cli-mini {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #020617;
+  border: 1px solid #1e293b;
+  color: #a5f3fc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.trunk-lab-footer {
+  padding: 12px 16px 14px;
+  background: #0f172a;
+  border-top: 1px solid #334155;
+}
+.trunk-lab-footer .lab-feedback {
+  margin-top: 0;
+}
+
 .cli-details {
   margin-top: 14px;
   border: 1px solid var(--border);
@@ -2537,5 +2813,22 @@ button, input {
   }
   .content-area {
     padding: 18px 16px 56px;
+  }
+  .trunk-sw-grid {
+    grid-template-columns: 1fr;
+    padding: 12px;
+  }
+  .trunk-sim-bar {
+    padding: 10px 12px;
+  }
+  .trunk-sim-btn {
+    flex: 1 1 calc(50% - 4px);
+    text-align: center;
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+  .trunk-sim-btn.ghost {
+    flex: 1 1 100%;
+    margin-left: 0;
   }
 }

@@ -186,108 +186,688 @@
   }
 
   /* ========================================================================
-   * 2-2：802.1Q 标签、PVID 与 Trunk 干道
+   * 2-2：802.1Q 标签、PVID 与 Trunk 干道（6 步动画帧旅程 + 可操作排错沙盘）
    * ======================================================================== */
+  function buildPacketChip(x, y, text, bg, stroke, textColor) {
+    var w = Math.max(58, text.length * 9 + 18);
+    var x0 = -Math.round(w / 2);
+    return (
+      '<rect x="' + x0 + '" y="-12" width="' + w + '" height="24" rx="12" fill="' + bg + '" stroke="' + stroke + '" stroke-width="1.8" />' +
+      '<text x="0" y="4" text-anchor="middle" fill="' + (textColor || "#f8fafc") + '" font-size="10.5" font-weight="700">' + escapeHtml(text) + "</text>"
+    );
+  }
+
+  function buildAnimatedPacket(pathD, dur, begin, text, bg, stroke, textColor) {
+    return (
+      '<g>' +
+      buildPacketChip(0, 0, text, bg, stroke, textColor) +
+      '<animateMotion path="' + pathD + '" dur="' + dur + '" begin="' + (begin || "0s") + '" repeatCount="indefinite" fill="freeze" />' +
+      "</g>"
+    );
+  }
+
   function mountVizTrunk8021q(containerEl) {
     var steps = [
-      { badge: "第 1 步 / 共 5 步", shortLabel: "1. 跨楼层难题", banner: "1 楼 SW1 与 2 楼 SW2 都有财务和研发，总不能拉 30 根线！", explain: "<strong>干道动机：</strong>部门越来越多时，每部门拉一根跨楼层网线会彻底炸锅。我们只需要 <strong>1 根共用 Trunk 干道线</strong>！" },
-      { badge: "第 2 步 / 共 5 步", shortLabel: "2. 802.1Q 标签", banner: "在源 MAC 与类型之间插入 4 字节彩色小卡片！", explain: "<strong>标签长相：</strong>开头 2 字节 <code>TPID = 0x8100</code>（告诉交换机我带标签了），核心 <code>VID</code> 占 <strong>12 位</strong>（有效范围 <code>1 ~ 4094</code>）。" },
-      { badge: "第 3 步 / 共 5 步", shortLabel: "3. 漏放行丢包", banner: "Trunk 默认只放 VLAN 1！漏敲 allow-pass 直接被拦！", explain: "<strong>新手头号坑：</strong>只敲了 <code>port link-type trunk</code> 却忘了放行 VLAN 10，带 <code>VLAN 10</code> 标签的帧直接被干道口拒收丢弃！" },
-      { badge: "第 4 步 / 共 5 步", shortLabel: "4. 带标透传", banner: "标签 10 ≠ PVID 1 且已放行 → 保留标签原样过干道！", explain: "<strong>正常通行：</strong>执行 <code>port trunk allow-pass vlan 10 20</code> 后，VLAN 10（≠ PVID 1）和 VLAN 20（≠ PVID 1）都<strong>戴着胸牌</strong>安全坐电梯到达 SW2！" },
-      { badge: "第 5 步 / 共 5 步", shortLabel: "5. 等于PVID撕标", banner: "标签 = PVID 时出门撕标，所以两端 PVID 必须一致！", explain: "<strong>关键铁律：</strong>若 frames 的 VLAN ID 正好<strong>等于本口 PVID</strong>，Trunk 口出门会撕掉标签裸发！如果对面 PVID 不一样，对端就会贴错标签导致串台！" }
+      {
+        badge: "第 1 步 / 共 6 步",
+        shortLabel: "1. 跨楼层痛点",
+        banner: "30 个部门难道拉 30 根跨楼层网线？→ 合并成 1 根共用 Trunk 干道！",
+        explain: "<strong>干道动机：</strong>1 楼 SW1 和 2 楼 SW2 都有财务和研发。每部门单独拉一根线会让机房爆满！我们用 <strong>1 根共用 Trunk 干道线</strong>，配合 802.1Q 标签让所有部门同走一条高速路。"
+      },
+      {
+        badge: "第 2 步 / 共 6 步",
+        shortLabel: "2. 进Access口贴标",
+        banner: "PC1 发裸帧 → 进 SW1 G0/0/1 (PVID=10) 自动贴上 4 字节 802.1Q 标签！",
+        explain: "<strong>贴标瞬间：</strong>普通电脑发的帧<strong>没有标签</strong>。钻进 Access 口 <code>G0/0/1</code> 后，交换机按本口 <code>PVID=10</code> 插入 4 字节卡片：<code>TPID=0x8100</code> + 12 位 <code>VID=10</code>（范围 <code>1~4094</code>）。"
+      },
+      {
+        badge: "第 3 步 / 共 6 步",
+        shortLabel: "3. 漏放行被拦杀",
+        banner: "新手头号坑：Trunk 默认只放行 VLAN 1！TAG=10 撞墙丢弃！",
+        explain: "<strong>为什么配了 Trunk 还是不通？</strong>只敲 <code>port link-type trunk</code> 时，放行清单里只有默认 <code>VLAN 1</code>。<code>TAG=10</code> 的帧飞到 <code>G0/0/24</code> 出口会被无情拦下丢弃！"
+      },
+      {
+        badge: "第 4 步 / 共 6 步",
+        shortLabel: "4. 放行带标透传",
+        banner: "allow-pass 放行 10 和 20 → 蓝 TAG=10 与紫 TAG=20 双部门同时过干道！",
+        explain: "<strong>正常透传：</strong>两端敲上 <code>port trunk allow-pass vlan 10 20</code> 后，因 <code>10≠PVID(1)</code>、<code>20≠PVID(1)</code>，两个部门都<strong>保留彩色标签</strong>挤在同一根网线里高速直达 2 楼！"
+      },
+      {
+        badge: "第 5 步 / 共 6 步",
+        shortLabel: "5. 2楼分流撕标",
+        banner: "SW2 扫标签分流到 G0/0/1 → 出 Access 口撕掉标签递给 PC2！",
+        explain: "<strong>精准投递：</strong>SW2 看到 <code>TAG=10</code> 只转给财务口 <code>G0/0/1</code>，研发 PC4 完全安静。出门前撕掉 802.1Q 标签，还原成普通裸帧交给 PC2 网卡。"
+      },
+      {
+        badge: "第 6 步 / 共 6 步",
+        shortLabel: "6. PVID不一致串台",
+        banner: "⚠️ SW1 PVID=10 而 SW2 PVID=1 → 出门撕标、对端误贴成 VLAN 1 串台！",
+        explain: "<strong>隐蔽铁律：</strong>若帧的 <code>VID == 本口 PVID</code>，Trunk 口出门会<strong>撕掉标签裸发</strong>！SW2 收到裸帧后按自己的 <code>PVID=1</code> 贴错成 VLAN 1，财务数据直接掉进错误部门黑洞！"
+      }
     ];
     var current = 0;
+    var replayKey = 0;
+
+    function buildXraySvg(stepIdx) {
+      var tagSlot = "";
+      var noteText = "";
+      var noteColor = "#bae6fd";
+      if (stepIdx === 0) {
+        tagSlot =
+          '<rect x="268" y="236" width="204" height="44" rx="6" fill="#0f172a" stroke="#475569" stroke-dasharray="5 4" />' +
+          '<text x="370" y="255" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700">无 802.1Q 标签（普通裸帧）</text>' +
+          '<text x="370" y="271" text-anchor="middle" fill="#64748b" font-size="10">跨楼层混在一起分不清是谁的部门</text>';
+        noteText = "痛点：普通以太网帧没有「部门编号」，多部门共用一根线必须插入 4 字节 802.1Q 标签！";
+      } else if (stepIdx === 1) {
+        tagSlot =
+          '<g class="pkt-tag-pop">' +
+          '<rect x="256" y="229" width="228" height="54" rx="8" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.4" />' +
+          '<rect x="264" y="237" width="102" height="38" rx="5" fill="#0284c7" />' +
+          '<text x="315" y="253" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">TPID (2B)</text>' +
+          '<text x="315" y="268" text-anchor="middle" fill="#e0f2fe" font-size="10">0x8100</text>' +
+          '<rect x="374" y="237" width="102" height="38" rx="5" fill="#059669" />' +
+          '<text x="425" y="253" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">VID (12位)</text>' +
+          '<text x="425" y="268" text-anchor="middle" fill="#d1fae5" font-size="10">10（范围 1~4094）</text>' +
+          "</g>";
+        noteText = "✨ 帧进入 G0/0/1 时已插入 4 字节 Tag：2^12 = 4096，去掉保留的 0 和 4095 → 可用 VLAN 1 ~ 4094！";
+        noteColor = "#fde68a";
+      } else if (stepIdx === 2) {
+        tagSlot =
+          '<g class="pkt-drop-shake">' +
+          '<rect x="256" y="231" width="228" height="50" rx="8" fill="#4c0519" stroke="#f43f5e" stroke-width="2.4" />' +
+          '<text x="370" y="253" text-anchor="middle" fill="#fecdd3" font-size="11.5" font-weight="800">🚫 VID=10 ∉ allow-pass {1}</text>' +
+          '<text x="370" y="270" text-anchor="middle" fill="#fda4af" font-size="10.2">Trunk 出口直接拒收并丢弃该帧!</text>' +
+          "</g>";
+        noteText = "排障第一反应：检查两端 G0/0/24 是否敲了 port trunk allow-pass vlan 10 20！";
+        noteColor = "#fda4af";
+      } else if (stepIdx === 3) {
+        tagSlot =
+          '<g class="pkt-tag-pop">' +
+          '<rect x="256" y="231" width="110" height="50" rx="7" fill="#0369a1" stroke="#38bdf8" stroke-width="2" />' +
+          '<text x="311" y="252" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">TAG = 10</text>' +
+          '<text x="311" y="269" text-anchor="middle" fill="#bae6fd" font-size="9.8">≠ PVID(1) 留标</text>' +
+          '<rect x="374" y="231" width="110" height="50" rx="7" fill="#5b21b6" stroke="#a78bfa" stroke-width="2" />' +
+          '<text x="429" y="252" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">TAG = 20</text>' +
+          '<text x="429" y="269" text-anchor="middle" fill="#ddd6fe" font-size="9.8">≠ PVID(1) 留标</text>' +
+          "</g>";
+        noteText = "✅ 双部门并跑口诀：在 allow-pass 清单里 + VID ≠ 本口 PVID → 戴着彩色胸牌原样过干道！";
+        noteColor = "#a7f3d0";
+      } else if (stepIdx === 4) {
+        tagSlot =
+          '<rect x="268" y="236" width="204" height="44" rx="6" fill="#064e3b" stroke="#10b981" stroke-width="1.8" />' +
+          '<text x="370" y="255" text-anchor="middle" fill="#d1fae5" font-size="11" font-weight="700">✂️ 撕掉 TAG=10 → 还原裸帧</text>' +
+          '<text x="370" y="271" text-anchor="middle" fill="#6ee7b7" font-size="10">普通电脑网卡看不懂 802.1Q 标签</text>';
+        noteText = "SW2 G0/0/1 (Access · PVID=10) 出门撕标，PC2 收到干净的标准以太网帧，PC4 丝毫不受干扰！";
+        noteColor = "#6ee7b7";
+      } else {
+        tagSlot =
+          '<g class="pkt-drop-shake">' +
+          '<rect x="256" y="231" width="228" height="50" rx="8" fill="#451a03" stroke="#f59e0b" stroke-width="2.4" />' +
+          '<text x="370" y="252" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="800">✂️ VID=10=PVID 撕标 → 对端贴 VID=1</text>' +
+          '<text x="370" y="269" text-anchor="middle" fill="#fcd34d" font-size="10">SW1 与 SW2 PVID 不一致 → 串台断网!</text>' +
+          "</g>";
+        noteText = "⚠️ 工程铁律：互联 Trunk 干道两端的 PVID 必须配成完全一致，否则必出隐蔽串台！";
+        noteColor = "#fcd34d";
+      }
+
+      return (
+        '<rect x="16" y="218" width="728" height="92" rx="11" fill="#020617" stroke="#334155" stroke-width="1.5" />' +
+        '<text x="28" y="234" fill="#94a3b8" font-size="10.2" font-weight="700">🔬 以太网帧 X 光透视（当前阶段帧长啥样）</text>' +
+        '<rect x="28" y="240" width="106" height="36" rx="5" fill="#1e293b" stroke="#64748b" />' +
+        '<text x="81" y="262" text-anchor="middle" fill="#e2e8f0" font-size="10.5">目的 MAC (6B)</text>' +
+        '<rect x="140" y="240" width="106" height="36" rx="5" fill="#1e293b" stroke="#64748b" />' +
+        '<text x="193" y="262" text-anchor="middle" fill="#e2e8f0" font-size="10.5">源 MAC (6B)</text>' +
+        tagSlot +
+        '<rect x="494" y="240" width="134" height="36" rx="5" fill="#1e293b" stroke="#64748b" />' +
+        '<text x="561" y="262" text-anchor="middle" fill="#e2e8f0" font-size="10.5">类型 + 数据本体</text>' +
+        '<rect x="634" y="240" width="96" height="36" rx="5" fill="#1e293b" stroke="#64748b" />' +
+        '<text x="682" y="262" text-anchor="middle" fill="#e2e8f0" font-size="10.5">FCS 校验 (4B)</text>' +
+        '<text x="380" y="300" text-anchor="middle" fill="' + noteColor + '" font-size="11.2" font-weight="700">' + escapeHtml(noteText) + "</text>"
+      );
+    }
+
+    function buildSvg() {
+      var s = steps[current];
+      var sw1Badge = current === 2 ? "allow: 仅 1" : current === 5 ? "PVID=10 ⚠️" : "PVID=1";
+      var sw2Badge = current === 2 ? "allow: 仅 1" : current === 5 ? "PVID=1 ⚠️" : "PVID=1";
+      var trunkColor = current === 2 ? "#f43f5e" : current === 3 || current === 4 ? "#10b981" : current === 5 ? "#f59e0b" : "#38bdf8";
+      var trunkClass = (current === 3 || current === 4 || current === 5) ? "pkt-link-march" : "";
+
+      var middleLines = "";
+      var animLayer = "";
+      var overlayLayer = "";
+
+      if (current === 0) {
+        middleLines =
+          '<line x1="296" y1="98" x2="464" y2="98" stroke="#38bdf8" stroke-width="3" stroke-dasharray="6 4" />' +
+          '<line x1="296" y1="127" x2="464" y2="127" stroke="#a78bfa" stroke-width="3" stroke-dasharray="6 4" />' +
+          '<line x1="296" y1="156" x2="464" y2="156" stroke="#f59e0b" stroke-width="3" stroke-dasharray="6 4" />' +
+          '<rect x="322" y="79" width="116" height="19" rx="9" fill="#0c4a6e" stroke="#38bdf8" /><text x="380" y="92" text-anchor="middle" fill="#e0f2fe" font-size="9.5" font-weight="700">财务专线 (VLAN 10)</text>' +
+          '<rect x="322" y="108" width="116" height="19" rx="9" fill="#2e1065" stroke="#a78bfa" /><text x="380" y="121" text-anchor="middle" fill="#ede9fe" font-size="9.5" font-weight="700">研发专线 (VLAN 20)</text>' +
+          '<rect x="322" y="137" width="116" height="19" rx="9" fill="#451a03" stroke="#f59e0b" /><text x="380" y="150" text-anchor="middle" fill="#fde68a" font-size="9.5" font-weight="700">行政/访客… 30根线!</text>' +
+          '<rect x="314" y="170" width="132" height="24" rx="12" fill="#4c0519" stroke="#f43f5e" stroke-width="1.5" />' +
+          '<text x="380" y="186" text-anchor="middle" fill="#fecdd3" font-size="10.2" font-weight="700">😫 布线爆炸 → 改用Trunk</text>';
+      } else {
+        middleLines =
+          '<line x1="296" y1="127" x2="464" y2="127" stroke="' + trunkColor + '" stroke-width="6" stroke-linecap="round" class="' + trunkClass + '" />';
+      }
+
+      if (current === 1) {
+        animLayer =
+          buildAnimatedPacket("M 86 94 L 185 94", "2.2s", "0s", "裸帧 (无标)", "#334155", "#cbd5e1", "#f8fafc") +
+          buildAnimatedPacket("M 185 94 L 284 127", "2.2s", "1.1s", "TAG=10", "#0284c7", "#38bdf8", "#fff");
+        overlayLayer =
+          '<g class="pkt-tag-pop"><rect x="148" y="54" width="90" height="20" rx="10" fill="#0284c7" stroke="#bae6fd" /><text x="193" y="67" text-anchor="middle" fill="#fff" font-size="9.6" font-weight="700">① 进门贴标 10</text></g>';
+      } else if (current === 2) {
+        animLayer =
+          buildAnimatedPacket("M 182 127 L 288 127 L 288 176", "2.2s", "0s", "TAG=10 ✕", "#be123c", "#fb7185", "#fff");
+        overlayLayer =
+          '<g class="pkt-node-pulse"><rect x="284" y="90" width="24" height="74" rx="6" fill="#4c0519" stroke="#f43f5e" stroke-width="2.4" />' +
+          '<text x="296" y="132" text-anchor="middle" fill="#fecdd3" font-size="14" font-weight="900">✕</text></g>' +
+          '<rect x="316" y="98" width="136" height="24" rx="10" fill="#4c0519" stroke="#f43f5e" stroke-width="1.5" />' +
+          '<text x="384" y="114" text-anchor="middle" fill="#fecdd3" font-size="10.2" font-weight="700">🚫 漏放行 VLAN 10!</text>' +
+          '<text x="380" y="152" text-anchor="middle" fill="#fda4af" font-size="10">默认 allow-pass 只有 VLAN 1</text>';
+      } else if (current === 3) {
+        animLayer =
+          buildAnimatedPacket("M 86 94 L 188 116 L 570 116 L 672 94", "3.4s", "0s", "TAG=10", "#0284c7", "#38bdf8", "#fff") +
+          buildAnimatedPacket("M 86 158 L 188 140 L 570 140 L 672 158", "3.4s", "0.9s", "TAG=20", "#6d28d9", "#a78bfa", "#fff");
+        overlayLayer =
+          '<rect x="316" y="88" width="128" height="22" rx="11" fill="#064e3b" stroke="#10b981" stroke-width="1.5" />' +
+          '<text x="380" y="103" text-anchor="middle" fill="#d1fae5" font-size="10" font-weight="700">✅ 共用 1 根干道双通</text>';
+      } else if (current === 4) {
+        animLayer =
+          buildAnimatedPacket("M 410 127 L 548 127 L 598 94", "2.2s", "0s", "TAG=10", "#0284c7", "#38bdf8", "#fff") +
+          buildAnimatedPacket("M 598 94 L 674 94", "2.2s", "1.1s", "裸帧 → PC2", "#059669", "#6ee7b7", "#fff");
+        overlayLayer =
+          '<rect x="518" y="54" width="108" height="20" rx="10" fill="#059669" stroke="#a7f3d0" />' +
+          '<text x="572" y="67" text-anchor="middle" fill="#fff" font-size="9.6" font-weight="700">✂️ 出 G0/0/1 撕标</text>' +
+          '<rect x="634" y="185" width="102" height="18" rx="9" fill="#1e293b" stroke="#475569" />' +
+          '<text x="685" y="198" text-anchor="middle" fill="#94a3b8" font-size="9.4">研发 PC4 毫无干扰</text>';
+      } else if (current === 5) {
+        animLayer =
+          buildAnimatedPacket("M 185 127 L 296 127", "1.8s", "0s", "TAG=10", "#0284c7", "#38bdf8", "#fff") +
+          buildAnimatedPacket("M 296 127 L 464 127 L 531 182", "3.0s", "0.7s", "裸帧→贴1!", "#b45309", "#fbbf24", "#fff");
+        overlayLayer =
+          '<rect x="314" y="96" width="132" height="22" rx="10" fill="#451a03" stroke="#f59e0b" stroke-width="1.5" />' +
+          '<text x="380" y="111" text-anchor="middle" fill="#fde68a" font-size="9.9" font-weight="700">✂️ 10=PVID 撕标裸发!</text>' +
+          '<rect x="470" y="165" width="122" height="36" rx="9" fill="#451a03" stroke="#f43f5e" stroke-width="2" />' +
+          '<text x="531" y="181" text-anchor="middle" fill="#fecdd3" font-size="10" font-weight="800">🕳️ VLAN 1 串台黑洞</text>' +
+          '<text x="531" y="195" text-anchor="middle" fill="#fde68a" font-size="9.1">PC2 永远收不到!</text>';
+      }
+
+      return (
+        '<svg class="viz-svg" data-replay="' + replayKey + '" viewBox="0 0 760 318" role="img" aria-label="802.1Q标签与Trunk干道动态帧旅程图解">' +
+        '<rect x="16" y="10" width="728" height="30" rx="8" fill="#1e3a8a" />' +
+        '<text x="380" y="29" text-anchor="middle" fill="#e0f2fe" font-size="11.8" font-weight="700">' + escapeHtml(s.banner) + "</text>" +
+
+        /* 楼层背景框 */
+        '<rect x="16" y="48" width="292" height="162" rx="11" fill="#0b1222" stroke="#1e3a8a" stroke-dasharray="5 4" />' +
+        '<text x="28" y="64" fill="#93c5fd" font-size="10.5" font-weight="700">🏢 1 楼办公区</text>' +
+        '<rect x="452" y="48" width="292" height="162" rx="11" fill="#0b1222" stroke="#065f46" stroke-dasharray="5 4" />' +
+        '<text x="464" y="64" fill="#6ee7b7" font-size="10.5" font-weight="700">🏢 2 楼办公区</text>' +
+
+        /* 接入连线 */
+        '<line x1="122" y1="94" x2="162" y2="94" stroke="' + (current === 1 || current === 3 ? "#38bdf8" : "#475569") + '" stroke-width="3" />' +
+        '<line x1="122" y1="158" x2="162" y2="158" stroke="' + (current === 3 ? "#a78bfa" : "#475569") + '" stroke-width="3" />' +
+        '<line x1="598" y1="94" x2="638" y2="94" stroke="' + (current === 3 || current === 4 ? "#38bdf8" : "#475569") + '" stroke-width="3" />' +
+        '<line x1="598" y1="158" x2="638" y2="158" stroke="' + (current === 3 ? "#a78bfa" : "#475569") + '" stroke-width="3" />' +
+        middleLines +
+
+        /* 1楼 PC */
+        '<rect x="28" y="72" width="94" height="44" rx="8" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.8" />' +
+        '<text x="75" y="91" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">💻 PC1 财务</text>' +
+        '<text x="75" y="107" text-anchor="middle" fill="#bae6fd" font-size="9.8">VLAN 10</text>' +
+        '<rect x="28" y="136" width="94" height="44" rx="8" fill="#2e1065" stroke="#a78bfa" stroke-width="1.8" />' +
+        '<text x="75" y="155" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">💻 PC3 研发</text>' +
+        '<text x="75" y="171" text-anchor="middle" fill="#ddd6fe" font-size="9.8">VLAN 20</text>' +
+
+        /* 2楼 PC */
+        '<rect x="638" y="72" width="94" height="44" rx="8" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.8" />' +
+        '<text x="685" y="91" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">💻 PC2 财务</text>' +
+        '<text x="685" y="107" text-anchor="middle" fill="#bae6fd" font-size="9.8">VLAN 10</text>' +
+        '<rect x="638" y="136" width="94" height="44" rx="8" fill="#2e1065" stroke="' + (current === 4 ? "#475569" : "#a78bfa") + '" stroke-width="1.8" />' +
+        '<text x="685" y="155" text-anchor="middle" fill="' + (current === 4 ? "#94a3b8" : "#fff") + '" font-size="11" font-weight="700">💻 PC4 研发</text>' +
+        '<text x="685" y="171" text-anchor="middle" fill="#ddd6fe" font-size="9.8">VLAN 20</text>' +
+
+        /* SW1 */
+        '<rect x="162" y="72" width="134" height="108" rx="11" fill="#0f172a" stroke="' + (current === 5 ? "#f59e0b" : "#38bdf8") + '" stroke-width="2.2" />' +
+        '<text x="229" y="98" text-anchor="middle" fill="#f8fafc" font-size="12.8" font-weight="700">🔀 SW1 (1楼)</text>' +
+        '<text x="229" y="117" text-anchor="middle" fill="#93c5fd" font-size="9.6">G0/0/1: Acc(10)</text>' +
+        '<text x="229" y="132" text-anchor="middle" fill="#c4b5fd" font-size="9.6">G0/0/2: Acc(20)</text>' +
+        '<rect x="176" y="143" width="106" height="24" rx="6" fill="' + (current === 2 ? "#4c0519" : current === 5 ? "#451a03" : "#1e293b") + '" stroke="' + (current === 2 ? "#f43f5e" : current === 5 ? "#f59e0b" : "#38bdf8") + '" />' +
+        '<text x="229" y="159" text-anchor="middle" fill="#fde68a" font-size="9.6" font-weight="700">G0/0/24 · ' + escapeHtml(sw1Badge) + "</text>" +
+
+        /* SW2 */
+        '<rect x="464" y="72" width="134" height="108" rx="11" fill="#0f172a" stroke="' + (current === 5 ? "#f59e0b" : "#10b981") + '" stroke-width="2.2" />' +
+        '<text x="531" y="98" text-anchor="middle" fill="#f8fafc" font-size="12.8" font-weight="700">🔀 SW2 (2楼)</text>' +
+        '<text x="531" y="117" text-anchor="middle" fill="#93c5fd" font-size="9.6">G0/0/1: Acc(10)</text>' +
+        '<text x="531" y="132" text-anchor="middle" fill="#c4b5fd" font-size="9.6">G0/0/2: Acc(20)</text>' +
+        '<rect x="478" y="143" width="106" height="24" rx="6" fill="' + (current === 2 ? "#4c0519" : current === 5 ? "#451a03" : "#1e293b") + '" stroke="' + (current === 2 ? "#f43f5e" : current === 5 ? "#f59e0b" : "#10b981") + '" />' +
+        '<text x="531" y="159" text-anchor="middle" fill="#fde68a" font-size="9.6" font-weight="700">G0/0/24 · ' + escapeHtml(sw2Badge) + "</text>" +
+
+        overlayLayer +
+        animLayer +
+        buildXraySvg(current) +
+        "</svg>"
+      );
+    }
 
     function render() {
       var s = steps[current];
-      var svg;
-      if (current === 1) {
-        svg =
-          '<svg class="viz-svg" viewBox="0 0 760 250" role="img" aria-label="802.1Q四字节标签结构">' +
-          '<rect x="20" y="14" width="720" height="32" rx="8" fill="#1e3a8a" />' +
-          '<text x="380" y="34" text-anchor="middle" fill="#e0f2fe" font-size="12.5" font-weight="700">' + escapeHtml(s.banner) + "</text>" +
-          '<rect x="26" y="88" width="110" height="66" rx="6" fill="#334155" stroke="#94a3b8" /><text x="81" y="125" text-anchor="middle" fill="#f8fafc" font-size="12">目的 MAC (6B)</text>' +
-          '<rect x="142" y="88" width="110" height="66" rx="6" fill="#334155" stroke="#94a3b8" /><text x="197" y="125" text-anchor="middle" fill="#f8fafc" font-size="12">源 MAC (6B)</text>' +
-          '<rect x="258" y="76" width="224" height="90" rx="10" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.5" />' +
-          '<text x="370" y="99" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="700">802.1Q Tag（4 字节彩色卡片）</text>' +
-          '<rect x="272" y="110" width="96" height="44" rx="6" fill="#0369a1" /><text x="320" y="130" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">TPID (2B)</text><text x="320" y="146" text-anchor="middle" fill="#bae6fd" font-size="10.5">0x8100</text>' +
-          '<rect x="374" y="110" width="94" height="44" rx="6" fill="#047857" /><text x="421" y="130" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">VID (12位)</text><text x="421" y="146" text-anchor="middle" fill="#a7f3d0" font-size="10.5">1 ~ 4094</text>' +
-          '<rect x="488" y="88" width="136" height="66" rx="6" fill="#334155" stroke="#94a3b8" /><text x="556" y="125" text-anchor="middle" fill="#f8fafc" font-size="12">类型 + 数据本体</text>' +
-          '<rect x="630" y="88" width="104" height="66" rx="6" fill="#334155" stroke="#94a3b8" /><text x="682" y="125" text-anchor="middle" fill="#f8fafc" font-size="12">FCS 校验 (4B)</text>' +
-          '<rect x="120" y="190" width="520" height="34" rx="8" fill="#020617" stroke="#334155" />' +
-          '<text x="380" y="211" text-anchor="middle" fill="#fde68a" font-size="11.8">2^12 = 4096，去掉保留的 0 和 4095 → 可用 VLAN ID 刚好 1 ~ 4094！</text>' +
-          "</svg>";
-      } else {
-        var trunkStroke = current === 2 ? "#f43f5e" : current === 3 ? "#10b981" : current === 4 ? "#f59e0b" : "#38bdf8";
-        var midLabel = current === 2 ? "🚫 漏放行 VLAN 10！丢弃!" : current === 3 ? "TAG=10 & TAG=20 带标透传 ✅" : current === 4 ? "TAG=PVID 出门撕标 → 两端须一致!" : "共用 1 根 G0/0/24 Trunk 干道";
-        svg =
-          '<svg class="viz-svg" viewBox="0 0 760 250" role="img" aria-label="Trunk干道帧透传与撕标示意图">' +
-          '<rect x="20" y="14" width="720" height="32" rx="8" fill="#1e3a8a" />' +
-          '<text x="380" y="34" text-anchor="middle" fill="#e0f2fe" font-size="12.5" font-weight="700">' + escapeHtml(s.banner) + "</text>" +
-          '<rect x="44" y="88" width="144" height="90" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2" />' +
-          '<text x="116" y="124" text-anchor="middle" fill="#f8fafc" font-size="13.5" font-weight="700">🔀 SW1 (1楼)</text>' +
-          '<text x="116" y="146" text-anchor="middle" fill="#7dd3fc" font-size="10.8">G0/0/24 · Trunk</text>' +
-          '<text x="116" y="164" text-anchor="middle" fill="#fde68a" font-size="10.5">PVID = ' + (current === 4 ? "10" : "1") + "</text>" +
-          '<rect x="572" y="88" width="144" height="90" rx="12" fill="#0f172a" stroke="#10b981" stroke-width="2.2" />' +
-          '<text x="644" y="124" text-anchor="middle" fill="#f8fafc" font-size="13.5" font-weight="700">🔀 SW2 (2楼)</text>' +
-          '<text x="644" y="146" text-anchor="middle" fill="#6ee7b7" font-size="10.8">G0/0/24 · Trunk</text>' +
-          '<text x="644" y="164" text-anchor="middle" fill="#fde68a" font-size="10.5">PVID = ' + (current === 4 ? "10" : "1") + "</text>" +
-          '<line x1="188" y1="133" x2="572" y2="133" stroke="' + trunkStroke + '" stroke-width="6" ' + (current === 2 ? 'stroke-dasharray="8 6"' : "") + " />" +
-          '<rect x="234" y="100" width="292" height="26" rx="12" fill="#020617" stroke="' + trunkStroke + '" stroke-width="1.6" />' +
-          '<text x="380" y="117" text-anchor="middle" fill="#f8fafc" font-size="11.2" font-weight="700">' + escapeHtml(midLabel) + "</text>" +
-          '<rect x="140" y="198" width="480" height="32" rx="8" fill="#020617" stroke="#334155" />' +
-          '<text x="380" y="218" text-anchor="middle" fill="#bae6fd" font-size="11.5">口诀：≠ PVID 保留标签发 · = PVID 撕标签发 · 没在 allow-pass 里直接丢！</text>' +
-          "</svg>";
+      var btns = "";
+      var i;
+      for (i = 0; i < steps.length; i++) {
+        btns += '<button type="button" class="btn-dark' + (i === current ? " active" : "") + '" data-step="' + i + '">' + escapeHtml(steps[i].shortLabel) + "</button>";
       }
-      renderVizShell(containerEl, steps, current, svg, function (n) { current = n; render(); });
+      containerEl.innerHTML =
+        '<div class="viz-box"><div class="viz-stage">' + buildSvg() + "</div>" +
+        '<div class="viz-caption-bar"><div class="viz-explain"><span class="viz-step-badge">' + escapeHtml(s.badge) + "</span>" + s.explain + "</div>" +
+        '<div class="viz-controls"><div class="viz-btn-group">' + btns + '</div><div class="viz-btn-group">' +
+        '<button type="button" class="btn-dark" data-act="replay">↻ 重播本步动画</button>' +
+        '<button type="button" class="btn-dark" data-act="prev"' + (current === 0 ? " disabled" : "") + ">← 上一步</button>" +
+        '<button type="button" class="btn-dark" data-act="next"' + (current === steps.length - 1 ? " disabled" : "") + ">下一步 →</button>" +
+        "</div></div></div></div>";
+      var stepBtns = containerEl.querySelectorAll("[data-step]");
+      for (i = 0; i < stepBtns.length; i++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            current = parseInt(btn.getAttribute("data-step"), 10);
+            replayKey += 1;
+            render();
+          });
+        })(stepBtns[i]);
+      }
+      var replay = containerEl.querySelector('[data-act="replay"]');
+      var prev = containerEl.querySelector('[data-act="prev"]');
+      var next = containerEl.querySelector('[data-act="next"]');
+      if (replay) replay.addEventListener("click", function () { replayKey += 1; render(); });
+      if (prev) prev.addEventListener("click", function () { if (current > 0) { current -= 1; replayKey += 1; render(); } });
+      if (next) next.addEventListener("click", function () { if (current < steps.length - 1) { current += 1; replayKey += 1; render(); } });
     }
     render();
   }
 
   function mountLabTrunk8021q(containerEl, onDone) {
-    var st = { linkType: "", allowPass: "", pvidMatch: "", tagAct: "", msg: "", tone: "info", reported: false };
+    function createInitialSwState() {
+      return {
+        sw1: { mode: "access", allow10: false, allow20: false, pvid: 1 },
+        sw2: { mode: "trunk", allow10: true, allow20: false, pvid: 10 }
+      };
+    }
+
+    var init = createInitialSwState();
+    var st = {
+      sw1: init.sw1,
+      sw2: init.sw2,
+      selectedSw: "sw1",
+      lastSim: null,
+      passedVlan10: false,
+      passedVlan20: false,
+      runId: 0,
+      reported: false
+    };
+
+    function allowListText(sw) {
+      if (sw.mode !== "trunk") return "仅 VLAN " + sw.pvid;
+      var arr = ["1"];
+      if (sw.allow10) arr.push("10");
+      if (sw.allow20) arr.push("20");
+      return arr.join(",");
+    }
+
+    function buildMiniCli(name, sw) {
+      var lines = [
+        "[" + name + "] interface GigabitEthernet 0/0/24",
+        "[" + name + "-G0/0/24] port link-type " + sw.mode
+      ];
+      if (sw.mode === "trunk") {
+        var vlans = [];
+        if (sw.allow10) vlans.push("10");
+        if (sw.allow20) vlans.push("20");
+        lines.push(
+          vlans.length
+            ? "[" + name + "-G0/0/24] port trunk allow-pass vlan " + vlans.join(" ")
+            : "# ⚠️ 未额外放行（默认仅 vlan 1）"
+        );
+        lines.push("[" + name + "-G0/0/24] port trunk pvid vlan " + sw.pvid);
+      } else {
+        lines.push("[" + name + "-G0/0/24] port default vlan " + sw.pvid);
+      }
+      return lines.join("\n");
+    }
+
+    function simulateTrunkPacket(vlan) {
+      var sw1 = st.sw1;
+      var sw2 = st.sw2;
+      var srcPc = vlan === 10 ? "PC1(财务)" : "PC3(研发)";
+      var dstPc = vlan === 10 ? "PC2(财务)" : "PC4(研发)";
+      var tagCls = vlan === 10 ? "tag10" : "tag20";
+      var hops = [
+        { label: srcPc + " 发裸帧", cls: "" },
+        { label: "SW1 进门贴 TAG=" + vlan, cls: tagCls }
+      ];
+
+      st.runId += 1;
+
+      if (sw1.mode !== "trunk") {
+        hops.push({ label: "SW1 G0/0/24 拦下(Access)", cls: "err" });
+        return {
+          vlan: vlan, ok: false, failAt: "sw1", pathType: "drop-sw1", tone: "err", runId: st.runId,
+          hops: hops,
+          reason: "❌ <strong>卡在 1 楼 SW1 G0/0/24：</strong>当前端口是 <code>access</code> 口（只属于 VLAN " + sw1.pvid + "），不能同时承载多个部门！请先把它改成 <strong>Trunk</strong> 模式。"
+        };
+      }
+
+      var sw1Allowed = vlan === 10 ? sw1.allow10 : sw1.allow20;
+      if (!sw1Allowed) {
+        hops.push({ label: "SW1 漏放行 VLAN " + vlan + " → 丢弃", cls: "err" });
+        return {
+          vlan: vlan, ok: false, failAt: "sw1", pathType: "drop-sw1", tone: "err", runId: st.runId,
+          hops: hops,
+          reason: "❌ <strong>卡在 1 楼 SW1 G0/0/24：</strong>Trunk 口默认只放 VLAN 1，你还没把 <strong>VLAN " + vlan + "</strong> 加进放行清单（<code>allow-pass</code>），帧在 1 楼出口被直接丢弃！"
+        };
+      }
+
+      var leftUntagged = sw1.pvid === vlan;
+      if (leftUntagged) {
+        hops.push({ label: "SW1 出门撕标(=" + sw1.pvid + ")", cls: "warn" });
+      } else {
+        hops.push({ label: "SW1 带 TAG=" + vlan + " 过干道", cls: tagCls });
+      }
+
+      if (sw2.mode !== "trunk") {
+        hops.push({ label: "SW2 G0/0/24 拒收(Access)", cls: "err" });
+        return {
+          vlan: vlan, ok: false, failAt: "sw2", pathType: "drop-sw2", tone: "err", runId: st.runId,
+          hops: hops,
+          reason: "❌ <strong>卡在 2 楼 SW2 G0/0/24：</strong>对端是 <code>access</code> 口，无法处理跨楼层多 VLAN 干道帧！请把 SW2 也改成 <strong>Trunk</strong> 模式。"
+        };
+      }
+
+      var sw2Allowed = vlan === 10 ? sw2.allow10 : sw2.allow20;
+      if (leftUntagged && sw2.pvid !== vlan) {
+        hops.push({ label: "SW2 收到裸帧误贴 TAG=" + sw2.pvid + " (串台!)", cls: "warn" });
+        return {
+          vlan: vlan, ok: false, failAt: "mistag", pathType: "mistag-sw2", tone: "warn", runId: st.runId,
+          hops: hops,
+          reason: "⚠️ <strong>发生 PVID 不一致串台！</strong>SW1 因 <code>VID " + vlan + " = PVID " + sw1.pvid + "</code> 把标签撕掉发了裸帧；SW2 收到裸帧后按自己 <code>PVID=" + sw2.pvid + "</code> 贴错成 <strong>VLAN " + sw2.pvid + "</strong>，数据包掉进错误部门黑洞！快把两端 PVID 改成一致（推荐都是 <code>1</code>）。"
+        };
+      }
+
+      if (!sw2Allowed) {
+        hops.push({ label: "SW2 漏放行 VLAN " + vlan + " → 丢弃", cls: "err" });
+        return {
+          vlan: vlan, ok: false, failAt: "sw2", pathType: "drop-sw2", tone: "err", runId: st.runId,
+          hops: hops,
+          reason: "❌ <strong>卡在 2 楼 SW2 G0/0/24：</strong>帧已经穿过干道到了 2 楼门口，但 SW2 的 Trunk 清单漏放行 <strong>VLAN " + vlan + "</strong>，被拒收丢弃！"
+        };
+      }
+
+      hops.push({ label: "SW2 撕标交 " + dstPc, cls: "ok" });
+      if (vlan === 10) st.passedVlan10 = true;
+      if (vlan === 20) st.passedVlan20 = true;
+
+      return {
+        vlan: vlan, ok: true, failAt: "", pathType: vlan === 10 ? "ok-10" : "ok-20", tone: "ok", runId: st.runId,
+        hops: hops,
+        reason: "🎉 <strong>跨楼层互通成功（0% 丢包）！</strong>" + srcPc + " 的数据帧经过 <code>SW1 → Trunk G0/0/24 → SW2</code> 准确送达 " + dstPc + "！" + (sw1.pvid !== sw2.pvid ? "（提醒：当前两端 PVID 仍不一致，记得顺手统一哦！）" : "")
+      };
+    }
+
+    function buildLabSvg() {
+      var sw1 = st.sw1;
+      var sw2 = st.sw2;
+      var sim = st.lastSim;
+      var pvidMismatch = sw1.pvid !== sw2.pvid;
+      var bothTrunk = sw1.mode === "trunk" && sw2.mode === "trunk";
+      var trunkColor = !bothTrunk ? "#f43f5e" : pvidMismatch ? "#f59e0b" : "#10b981";
+      var banner = "💡 先检查 SW1 与 SW2 的配置差异，再点下方「测财务 / 测研发」发射真实数据包！";
+      var bannerBg = "#1e3a8a";
+      if (sim) {
+        if (sim.ok) {
+          bannerBg = "#064e3b";
+          banner = "✅ VLAN " + sim.vlan + " 跨楼层往返畅通！帧已安全送达 2 楼 " + (sim.vlan === 10 ? "PC2 财务" : "PC4 研发") + "。";
+        } else if (sim.pathType === "mistag-sw2") {
+          bannerBg = "#78350f";
+          banner = "⚠️ 串台事故！SW1 撕标裸发 → SW2 误贴成 VLAN " + sw2.pvid + " → 掉进黑洞！";
+        } else if (sim.pathType === "drop-sw1") {
+          bannerBg = "#4c0519";
+          banner = "❌ VLAN " + sim.vlan + " 帧被拦在 1 楼 SW1 G0/0/24！检查模式与 allow-pass。";
+        } else if (sim.pathType === "drop-sw2") {
+          bannerBg = "#4c0519";
+          banner = "❌ VLAN " + sim.vlan + " 帧被拦在 2 楼 SW2 G0/0/24！检查对端模式与 allow-pass。";
+        }
+      }
+
+      var anim = "";
+      var overlay = "";
+      if (sim) {
+        var colorBg = sim.vlan === 10 ? "#0284c7" : "#6d28d9";
+        var colorStroke = sim.vlan === 10 ? "#38bdf8" : "#a78bfa";
+        var startY = sim.vlan === 10 ? 92 : 164;
+        if (sim.pathType === "drop-sw1") {
+          anim = buildAnimatedPacket("M 86 " + startY + " L 180 " + startY + " L 288 128 L 288 184", "2.1s", "0s", "TAG=" + sim.vlan + " ✕", "#be123c", "#fb7185", "#fff");
+          overlay = '<g class="pkt-node-pulse"><rect x="284" y="92" width="22" height="72" rx="5" fill="#4c0519" stroke="#f43f5e" stroke-width="2.2" /><text x="295" y="133" text-anchor="middle" fill="#fecdd3" font-size="13" font-weight="900">✕</text></g>';
+        } else if (sim.pathType === "drop-sw2") {
+          anim = buildAnimatedPacket("M 86 " + startY + " L 180 " + startY + " L 460 128 L 460 184", "2.4s", "0s", "TAG=" + sim.vlan + " ✕", "#be123c", "#fb7185", "#fff");
+          overlay = '<g class="pkt-node-pulse"><rect x="454" y="92" width="22" height="72" rx="5" fill="#4c0519" stroke="#f43f5e" stroke-width="2.2" /><text x="465" y="133" text-anchor="middle" fill="#fecdd3" font-size="13" font-weight="900">✕</text></g>';
+        } else if (sim.pathType === "mistag-sw2") {
+          anim = buildAnimatedPacket("M 86 " + startY + " L 180 " + startY + " L 296 128 L 464 128 L 531 214", "2.9s", "0s", "裸帧→贴" + sw2.pvid + "!", "#b45309", "#fbbf24", "#fff");
+          overlay =
+            '<rect x="316" y="98" width="128" height="21" rx="10" fill="#451a03" stroke="#f59e0b" />' +
+            '<text x="380" y="112" text-anchor="middle" fill="#fde68a" font-size="9.6" font-weight="700">✂️ 撕标裸发</text>' +
+            '<rect x="466" y="196" width="130" height="36" rx="8" fill="#451a03" stroke="#f43f5e" stroke-width="2" />' +
+            '<text x="531" y="212" text-anchor="middle" fill="#fecdd3" font-size="9.8" font-weight="800">🕳️ VLAN ' + sw2.pvid + ' 串台黑洞</text>' +
+            '<text x="531" y="225" text-anchor="middle" fill="#fde68a" font-size="8.9">误贴标签导致断网!</text>';
+        } else {
+          anim = buildAnimatedPacket("M 86 " + startY + " L 180 " + startY + " L 296 128 L 464 128 L 580 " + startY + " L 674 " + startY, "2.8s", "0s", "TAG=" + sim.vlan + " ✓", colorBg, colorStroke, "#fff");
+          overlay =
+            '<rect x="320" y="96" width="120" height="22" rx="11" fill="#064e3b" stroke="#10b981" stroke-width="1.5" />' +
+            '<text x="380" y="111" text-anchor="middle" fill="#d1fae5" font-size="9.9" font-weight="700">✅ 0% 丢包透传</text>';
+        }
+      }
+
+      return (
+        '<svg class="viz-svg" data-sim-run="' + st.runId + '" viewBox="0 0 760 250" role="img" aria-label="Trunk跨楼层可交互排错沙盘拓扑">' +
+        '<rect x="16" y="10" width="728" height="30" rx="8" fill="' + bannerBg + '" />' +
+        '<text x="380" y="29" text-anchor="middle" fill="#f8fafc" font-size="11.6" font-weight="700">' + escapeHtml(banner) + "</text>" +
+
+        /* 楼层框 */
+        '<rect x="16" y="48" width="292" height="190" rx="11" fill="#0b1222" stroke="#1e3a8a" stroke-dasharray="5 4" />' +
+        '<text x="28" y="64" fill="#93c5fd" font-size="10.4" font-weight="700">1 楼 SW1 接入区</text>' +
+        '<rect x="452" y="48" width="292" height="190" rx="11" fill="#0b1222" stroke="#065f46" stroke-dasharray="5 4" />' +
+        '<text x="464" y="64" fill="#6ee7b7" font-size="10.4" font-weight="700">2 楼 SW2 接入区</text>' +
+
+        /* 连线 */
+        '<line x1="122" y1="92" x2="162" y2="92" stroke="#38bdf8" stroke-width="3" />' +
+        '<line x1="122" y1="164" x2="162" y2="164" stroke="#a78bfa" stroke-width="3" />' +
+        '<line x1="598" y1="92" x2="638" y2="92" stroke="#38bdf8" stroke-width="3" />' +
+        '<line x1="598" y1="164" x2="638" y2="164" stroke="#a78bfa" stroke-width="3" />' +
+        '<line x1="296" y1="128" x2="464" y2="128" stroke="' + trunkColor + '" stroke-width="6" stroke-linecap="round" class="' + (bothTrunk ? "pkt-link-march" : "") + '" />' +
+        '<rect x="318" y="138" width="124" height="20" rx="9" fill="#020617" stroke="' + trunkColor + '" stroke-width="1.2" />' +
+        '<text x="380" y="151" text-anchor="middle" fill="' + (pvidMismatch ? "#fde68a" : bothTrunk ? "#6ee7b7" : "#fda4af") + '" font-size="9.5" font-weight="700">' +
+        (bothTrunk ? (pvidMismatch ? "⚠️ PVID不一致!" : "G0/0/24 Trunk 干道") : "⚠️ 未配成双端 Trunk") + "</text>" +
+
+        /* PC */
+        '<rect x="28" y="72" width="94" height="42" rx="8" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.8" />' +
+        '<text x="75" y="90" text-anchor="middle" fill="#fff" font-size="10.8" font-weight="700">💻 PC1 财务</text>' +
+        '<text x="75" y="105" text-anchor="middle" fill="#bae6fd" font-size="9.5">VLAN 10</text>' +
+        '<rect x="28" y="143" width="94" height="42" rx="8" fill="#2e1065" stroke="#a78bfa" stroke-width="1.8" />' +
+        '<text x="75" y="161" text-anchor="middle" fill="#fff" font-size="10.8" font-weight="700">💻 PC3 研发</text>' +
+        '<text x="75" y="176" text-anchor="middle" fill="#ddd6fe" font-size="9.5">VLAN 20</text>' +
+
+        '<rect x="638" y="72" width="94" height="42" rx="8" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.8" />' +
+        '<text x="685" y="90" text-anchor="middle" fill="#fff" font-size="10.8" font-weight="700">💻 PC2 财务</text>' +
+        '<text x="685" y="105" text-anchor="middle" fill="#bae6fd" font-size="9.5">VLAN 10</text>' +
+        '<rect x="638" y="143" width="94" height="42" rx="8" fill="#2e1065" stroke="#a78bfa" stroke-width="1.8" />' +
+        '<text x="685" y="161" text-anchor="middle" fill="#fff" font-size="10.8" font-weight="700">💻 PC4 研发</text>' +
+        '<text x="685" y="176" text-anchor="middle" fill="#ddd6fe" font-size="9.5">VLAN 20</text>' +
+
+        /* SW1 可点击 */
+        '<g class="trunk-sw-clickable" data-select-sw="sw1">' +
+        '<rect x="162" y="74" width="134" height="108" rx="11" fill="#0f172a" stroke="' + (st.selectedSw === "sw1" ? "#38bdf8" : "#475569") + '" stroke-width="' + (st.selectedSw === "sw1" ? "2.8" : "2") + '" />' +
+        '<text x="229" y="97" text-anchor="middle" fill="#f8fafc" font-size="12.6" font-weight="700">🔀 SW1 (1楼)</text>' +
+        '<text x="229" y="116" text-anchor="middle" fill="' + (sw1.mode === "trunk" ? "#6ee7b7" : "#fda4af") + '" font-size="9.8" font-weight="700">模式: ' + sw1.mode.toUpperCase() + "</text>" +
+        '<text x="229" y="133" text-anchor="middle" fill="#e2e8f0" font-size="9.6">放行: ' + escapeHtml(allowListText(sw1)) + "</text>" +
+        '<rect x="184" y="143" width="90" height="24" rx="6" fill="' + (pvidMismatch ? "#451a03" : "#1e293b") + '" stroke="' + (pvidMismatch ? "#f59e0b" : "#38bdf8") + '" />' +
+        '<text x="229" y="159" text-anchor="middle" fill="#fde68a" font-size="10" font-weight="700">PVID = ' + sw1.pvid + "</text>" +
+        "</g>" +
+
+        /* SW2 可点击 */
+        '<g class="trunk-sw-clickable" data-select-sw="sw2">' +
+        '<rect x="464" y="74" width="134" height="108" rx="11" fill="#0f172a" stroke="' + (st.selectedSw === "sw2" ? "#38bdf8" : "#475569") + '" stroke-width="' + (st.selectedSw === "sw2" ? "2.8" : "2") + '" />' +
+        '<text x="531" y="97" text-anchor="middle" fill="#f8fafc" font-size="12.6" font-weight="700">🔀 SW2 (2楼)</text>' +
+        '<text x="531" y="116" text-anchor="middle" fill="' + (sw2.mode === "trunk" ? "#6ee7b7" : "#fda4af") + '" font-size="9.8" font-weight="700">模式: ' + sw2.mode.toUpperCase() + "</text>" +
+        '<text x="531" y="133" text-anchor="middle" fill="#e2e8f0" font-size="9.6">放行: ' + escapeHtml(allowListText(sw2)) + "</text>" +
+        '<rect x="486" y="143" width="90" height="24" rx="6" fill="' + (pvidMismatch ? "#451a03" : "#1e293b") + '" stroke="' + (pvidMismatch ? "#f59e0b" : "#10b981") + '" />' +
+        '<text x="531" y="159" text-anchor="middle" fill="#fde68a" font-size="10" font-weight="700">PVID = ' + sw2.pvid + "</text>" +
+        "</g>" +
+
+        overlay +
+        anim +
+        "</svg>"
+      );
+    }
+
+    function buildSwCard(key, title) {
+      var sw = st[key];
+      var selected = st.selectedSw === key;
+      var isTrunk = sw.mode === "trunk";
+      return (
+        '<div class="trunk-sw-card' + (selected ? " selected" : "") + '" data-card-sw="' + key + '">' +
+        '<div class="trunk-sw-head">' +
+        '<span class="trunk-sw-title">' + escapeHtml(title) + "</span>" +
+        '<span class="trunk-port-badge ' + sw.mode + '">G0/0/24 · ' + sw.mode.toUpperCase() + "</span>" +
+        "</div>" +
+        '<div class="trunk-cfg-row"><span class="trunk-cfg-label">端口模式</span><div class="trunk-chip-row">' +
+        '<button type="button" class="trunk-chip' + (!isTrunk ? " active-amber" : "") + '" data-sw="' + key + '" data-act="mode" data-val="access">Access</button>' +
+        '<button type="button" class="trunk-chip' + (isTrunk ? " active" : "") + '" data-sw="' + key + '" data-act="mode" data-val="trunk">Trunk</button>' +
+        "</div></div>" +
+        '<div class="trunk-cfg-row"><span class="trunk-cfg-label">放行VLAN</span><div class="trunk-chip-row">' +
+        '<button type="button" class="trunk-chip active" disabled>VLAN 1 ✓</button>' +
+        '<button type="button" class="trunk-chip' + (sw.allow10 && isTrunk ? " active-blue" : "") + '" data-sw="' + key + '" data-act="toggle" data-val="10"' + (!isTrunk ? " disabled" : "") + ">VLAN 10</button>" +
+        '<button type="button" class="trunk-chip' + (sw.allow20 && isTrunk ? " active-purple" : "") + '" data-sw="' + key + '" data-act="toggle" data-val="20"' + (!isTrunk ? " disabled" : "") + ">VLAN 20</button>" +
+        "</div></div>" +
+        '<div class="trunk-cfg-row"><span class="trunk-cfg-label">本口 PVID</span><div class="trunk-chip-row">' +
+        '<button type="button" class="trunk-chip' + (sw.pvid === 1 ? " active-amber" : "") + '" data-sw="' + key + '" data-act="pvid" data-val="1">1</button>' +
+        '<button type="button" class="trunk-chip' + (sw.pvid === 10 ? " active-amber" : "") + '" data-sw="' + key + '" data-act="pvid" data-val="10">10</button>' +
+        '<button type="button" class="trunk-chip' + (sw.pvid === 20 ? " active-amber" : "") + '" data-sw="' + key + '" data-act="pvid" data-val="20">20</button>' +
+        "</div></div>" +
+        '<pre class="trunk-cli-mini">' + escapeHtml(buildMiniCli(key.toUpperCase(), sw)) + "</pre>" +
+        "</div>"
+      );
+    }
+
+    function buildTraceStrip() {
+      if (!st.lastSim || !st.lastSim.hops.length) {
+        return '<div class="trunk-trace-strip"><span>🧭 逐跳抓包追踪：</span><span style="color:#94a3b8;">点击上方「测财务」或「测研发」，实时观察数据帧每一跳的标签变化</span></div>';
+      }
+      var i, html = '<div class="trunk-trace-strip"><span>🧭 逐跳追踪：</span>';
+      for (i = 0; i < st.lastSim.hops.length; i++) {
+        var h = st.lastSim.hops[i];
+        if (i > 0) html += '<span class="trunk-trace-arrow">→</span>';
+        html += '<span class="trunk-trace-hop ' + escapeHtml(h.cls || "") + '">' + escapeHtml(h.label) + "</span>";
+      }
+      return html + "</div>";
+    }
+
     function render() {
+      var m1Done = st.sw1.mode === "trunk" && st.sw2.mode === "trunk" && st.sw1.pvid === st.sw2.pvid;
       var ms = [
-        { text: "任务 1：将 SW1↔SW2 互联口 `G0/0/24` 改为正确的干道端口类型", done: st.linkType === "trunk" },
-        { text: "任务 2：修补放行清单，让财务 `VLAN 10` 和研发 `VLAN 20` 都能过干道", done: st.allowPass === "10-20" },
-        { text: "任务 3：保持两端 `G0/0/24` 的 PVID 一致，并判断 `TAG=PVID` 出门动作", done: st.pvidMatch === "1" && st.tagAct === "untag" }
+        { text: "任务 1：将 SW1 和 SW2 的 `G0/0/24` 都改为 `Trunk` 模式，且两端 PVID 保持一致", done: m1Done },
+        { text: "任务 2：放行财务 `VLAN 10` 并点击「测财务：PC1 → PC2」，验证 0% 丢包互通", done: st.passedVlan10 },
+        { text: "任务 3：放行研发 `VLAN 20` 并点击「测研发：PC3 → PC4」，实现双部门共用干道全通", done: st.passedVlan20 }
       ];
       var allDone = ms[0].done && ms[1].done && ms[2].done;
-      if (allDone && !st.reported) { st.reported = true; if (typeof onDone === "function") onDone(); }
+      if (allDone && !st.reported) {
+        st.reported = true;
+        if (typeof onDone === "function") onDone();
+      }
+
+      var feedbackTone = st.lastSim ? st.lastSim.tone : "info";
+      var feedbackHtml = st.lastSim
+        ? st.lastSim.reason
+        : "👉 <strong>故障现场已就绪！</strong>先直接点一下「📡 测财务：PC1 → PC2」，看看帧现在死在哪个口，再动手调下方 SW1 / SW2 配置！";
+
       containerEl.innerHTML =
         renderMissionListHtml(ms) +
-        '<div class="lab-box"><div class="lab-controls-grid">' +
-        '<div class="lab-ctrl-card"><h4>G0/0/24 端口类型</h4><select data-k="linkType"><option value="">请选择...</option><option value="access"' + (st.linkType === "access" ? " selected" : "") + '>access</option><option value="trunk"' + (st.linkType === "trunk" ? " selected" : "") + '>trunk</option></select></div>' +
-        '<div class="lab-ctrl-card"><h4>port trunk allow-pass vlan</h4><select data-k="allowPass"><option value="">请选择...</option><option value="1"' + (st.allowPass === "1" ? " selected" : "") + '>只保留默认 vlan 1</option><option value="10"' + (st.allowPass === "10" ? " selected" : "") + '>仅 vlan 10（漏了 20）</option><option value="10-20"' + (st.allowPass === "10-20" ? " selected" : "") + '>vlan 10 20</option></select></div>' +
-        '<div class="lab-ctrl-card"><h4>对端 SW2 的 PVID 设为？</h4><select data-k="pvidMatch"><option value="">请选择...</option><option value="1"' + (st.pvidMatch === "1" ? " selected" : "") + '>与 SW1 一致（PVID 1）</option><option value="10"' + (st.pvidMatch === "10" ? " selected" : "") + '>随便改成 PVID 10</option></select></div>' +
-        '<div class="lab-ctrl-card"><h4>若 frames 的 VID = 本口 PVID 出门？</h4><select data-k="tagAct"><option value="">请选择...</option><option value="keep"' + (st.tagAct === "keep" ? " selected" : "") + '>保留标签发出</option><option value="untag"' + (st.tagAct === "untag" ? " selected" : "") + '>撕掉标签（Untagged）发出</option></select></div>' +
-        '</div><div style="padding:14px 20px; background:#0f172a; border-top:1px solid #334155;">' +
-        '<div class="lab-feedback ' + st.tone + '">' + (st.msg || "👉 快帮 1 楼和 2 楼修好这条 Trunk 共用干道吧！") + "</div>" +
-        (allDone ? '<div class="lab-feedback ok" style="margin-top:8px;">🎉 <strong>通关！</strong>跨楼层 VLAN 10 和 VLAN 20 已经带着 802.1Q 彩色标签畅通无阻啦！</div>' : "") +
+        '<div class="lab-box">' +
+        '<div class="viz-stage">' + buildLabSvg() + "</div>" +
+        '<div class="trunk-sim-bar">' +
+        '<button type="button" class="trunk-sim-btn primary" data-sim="10">📡 测财务：PC1 → PC2</button>' +
+        '<button type="button" class="trunk-sim-btn purple" data-sim="20">📡 测研发：PC3 → PC4</button>' +
+        '<button type="button" class="trunk-sim-btn warn" data-sim="mistag">🧪 一键体验 PVID 串台</button>' +
+        '<button type="button" class="trunk-sim-btn ghost" data-sim="reset">↺ 还原初始故障</button>' +
+        "</div>" +
+        buildTraceStrip() +
+        '<div class="trunk-sw-grid">' +
+        buildSwCard("sw1", "🔀 1楼交换机 SW1") +
+        buildSwCard("sw2", "🔀 2楼交换机 SW2") +
+        "</div>" +
+        '<div class="trunk-lab-footer">' +
+        '<div class="lab-feedback ' + feedbackTone + '">' + feedbackHtml + "</div>" +
+        (allDone ? '<div class="lab-feedback ok" style="margin-top:8px;">🎉 <strong>排错通关！</strong>你亲手修好了 Trunk 干道，财务 VLAN 10 和研发 VLAN 20 已经零丢包跨楼层互通！</div>' : "") +
         "</div></div>";
-      var sels = containerEl.querySelectorAll("select[data-k]");
+
       var i;
-      for (i = 0; i < sels.length; i++) {
-        (function (sel) {
-          sel.addEventListener("change", function () {
-            var k = sel.getAttribute("data-k");
-            st[k] = sel.value;
-            if (k === "linkType") {
-              st.tone = sel.value === "trunk" ? "ok" : "err";
-              st.msg = sel.value === "trunk" ? "✅ 正确！交换机之间共用一根线传多个 VLAN 必须配 Trunk！" : "❌ Access 口只属于 1 个 VLAN，没法同时承载财务和研发哦！";
-            } else if (k === "allowPass") {
-              st.tone = sel.value === "10-20" ? "ok" : "err";
-              st.msg = sel.value === "10-20" ? "✅ 完美！VLAN 10 和 20 都拿到通行证了！" : "❌ 漏放行哪个部门，哪个部门就会跨楼层断网！";
-            } else if (k === "pvidMatch") {
-              st.tone = sel.value === "1" ? "ok" : "err";
-              st.msg = sel.value === "1" ? "✅ 铁律记牢！互联 Trunk 两端 PVID 必须一致！" : "❌ 两端 PVID 不一致会导致一端撕标、一端贴错标签，引发隐蔽串台！";
-            } else if (k === "tagAct") {
-              st.tone = sel.value === "untag" ? "ok" : "err";
-              st.msg = sel.value === "untag" ? "✅ 满分！等于 PVID 就撕标发出，不等于 PVID 才留标透传！" : "❌ 再回忆一下：Trunk 口只有 ≠ PVID 才留标签，= PVID 一定会撕掉！";
+      var swNodes = containerEl.querySelectorAll("[data-select-sw]");
+      for (i = 0; i < swNodes.length; i++) {
+        (function (node) {
+          node.addEventListener("click", function () {
+            st.selectedSw = node.getAttribute("data-select-sw");
+            render();
+          });
+        })(swNodes[i]);
+      }
+
+      var chips = containerEl.querySelectorAll("button[data-sw]");
+      for (i = 0; i < chips.length; i++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            var swKey = btn.getAttribute("data-sw");
+            var act = btn.getAttribute("data-act");
+            var val = btn.getAttribute("data-val");
+            st.selectedSw = swKey;
+            if (act === "mode") {
+              st[swKey].mode = val;
+            } else if (act === "toggle") {
+              if (val === "10") st[swKey].allow10 = !st[swKey].allow10;
+              if (val === "20") st[swKey].allow20 = !st[swKey].allow20;
+            } else if (act === "pvid") {
+              st[swKey].pvid = parseInt(val, 10);
+            }
+            st.lastSim = null;
+            render();
+          });
+        })(chips[i]);
+      }
+
+      var simBtns = containerEl.querySelectorAll("button[data-sim]");
+      for (i = 0; i < simBtns.length; i++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            var kind = btn.getAttribute("data-sim");
+            if (kind === "10") {
+              st.lastSim = simulateTrunkPacket(10);
+            } else if (kind === "20") {
+              st.lastSim = simulateTrunkPacket(20);
+            } else if (kind === "mistag") {
+              st.sw1 = { mode: "trunk", allow10: true, allow20: true, pvid: 10 };
+              st.sw2 = { mode: "trunk", allow10: true, allow20: true, pvid: 1 };
+              st.lastSim = simulateTrunkPacket(10);
+            } else if (kind === "reset") {
+              var fresh = createInitialSwState();
+              st.sw1 = fresh.sw1;
+              st.sw2 = fresh.sw2;
+              st.selectedSw = "sw1";
+              st.lastSim = null;
+              st.passedVlan10 = false;
+              st.passedVlan20 = false;
+              st.reported = false;
             }
             render();
           });
-        })(sels[i]);
+        })(simBtns[i]);
       }
     }
     render();
