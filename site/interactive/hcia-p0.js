@@ -340,28 +340,89 @@
    * ======================================================================== */
   function mountVizHciaArpGateway(containerEl) {
     var steps = [
-      { badge: "第 1 步 / 共 6 步", shortLabel: "1. ARP广播喊话", pkt: "📢 谁是 192.168.1.1?", explain: "<strong>不知道网关 MAC 怎么办？</strong>小明电脑算出 <code>202.100.1.8</code> 不在同网段，于是先发 <strong>ARP 广播（全 F）</strong>：“谁是默认网关 <code>192.168.1.1</code>？告诉我你的 MAC！”" },
-      { badge: "第 2 步 / 共 6 步", shortLabel: "2. 网关单播回信", pkt: "📩 我是 BB-22!", explain: "<strong>ARP 单播响应：</strong>只有网关路由器回复“我就是 1.1，MAC 是 <code>BB-22</code>！”，小明立刻记进本地 <strong>ARP 缓存表</strong>！" },
-      { badge: "第 3 步 / 共 6 步", shortLabel: "3. 套网关信封", pkt: "MAC:AA→BB | IP:1.10→202.8", explain: "<strong>出门先找网关：</strong>外层 MAC 写 <code>AA-11 → <strong>BB-22(网关)</strong></code>，内层 IP 写终极目标 <code>192.168.1.10 → 202.100.1.8</code>！" },
-      { badge: "第 4 步 / 共 6 步", shortLabel: "4. 交换机转发", pkt: "查 MAC 表放行给 BB-22", explain: "<strong>二层交换机不拆信封：</strong>只瞄一眼外层目的 MAC <code>BB-22</code>，直接送给路由器左口！" },
-      { badge: "第 5 步 / 共 6 步", shortLabel: "5. 路由器换壳", pkt: "撕旧MAC → CC→DD!", explain: "<strong>拆旧换新：</strong>路由器撕掉旧 MAC，看内层 IP <code>202.100.1.8</code> 查路由表，<strong>重新套上新 MAC 信封</strong> <code>CC-33 → DD-44</code>，内层 IP 一字不改！" },
-      { badge: "第 6 步 / 共 6 步", shortLabel: "6. 服务器签收", pkt: "✅ 成功到达!", explain: "<strong>黄金口诀：</strong>跨网段通信中，<strong>内层 IP 锁终点全程不变，外层 MAC 每经过一台路由器拆旧换新</strong>！" }
+      { badge: "第 1 步 / 共 6 步", shortLabel: "1. ARP广播喊话", banner: "小明 ━━━▶ 交换机 ━━━▶ 网关（ARP 广播：寻找 192.168.1.1 的 MAC）", explain: "<strong>不知道网关 MAC 怎么办？</strong>小明电脑算出 <code>202.100.1.8</code> 不在同网段，于是先发 <strong>ARP 广播（全 F）</strong>：“谁是默认网关 <code>192.168.1.1</code>？告诉我你的 MAC！”" },
+      { badge: "第 2 步 / 共 6 步", shortLabel: "2. 网关单播回信", banner: "网关 ━━━▶ 交换机 ━━━▶ 小明（ARP 单播：回告 BB-22）", explain: "<strong>ARP 单播响应：</strong>只有网关路由器回复“我就是 1.1，MAC 是 <code>BB-22</code>！”，小明立刻记进本地 <strong>ARP 缓存表</strong>！" },
+      { badge: "第 3 步 / 共 6 步", shortLabel: "3. 套网关信封", banner: "小明封装双层信封（外层写网关 MAC，内层锁死终极 IP）", explain: "<strong>出门先找网关：</strong>外层 MAC 写 <code>AA-11 → <strong>BB-22(网关)</strong></code>，内层 IP 写终极目标 <code>192.168.1.10 → 202.100.1.8</code>！" },
+      { badge: "第 4 步 / 共 6 步", shortLabel: "4. 交换机转发", banner: "小明 ━━━▶ 交换机 ━━━▶ 网关（查 MAC 表直传，不拆内层 IP）", explain: "<strong>二层交换机不拆信封：</strong>只瞄一眼外层目的 MAC <code>BB-22</code>，直接送给路由器左口！" },
+      { badge: "第 5 步 / 共 6 步", shortLabel: "5. 路由器换壳", banner: "网关拆旧 MAC 换新壳 ━━━▶ 服务器（内层 IP 一字不改！）", explain: "<strong>拆旧换新：</strong>路由器撕掉旧 MAC，看内层 IP <code>202.100.1.8</code> 查路由表，<strong>重新套上新 MAC 信封</strong> <code>CC-33 → DD-44</code>，内层 IP 一字不改！" },
+      { badge: "第 6 步 / 共 6 步", shortLabel: "6. 服务器签收", banner: "服务器核对 MAC 与 IP 签收（逐层拆盒取出网页请求）", explain: "<strong>黄金口诀：</strong>跨网段通信中，<strong>内层 IP 锁终点全程不变，外层 MAC 每经过一台路由器拆旧换新</strong>！" }
     ];
     var current = 0;
 
     function render() {
       var s = steps[current];
+      var link1Active = current <= 1 || current === 3;
+      var link2Active = current <= 1 || current === 3;
+      var link3Active = current >= 4;
+      var link1Color = link1Active ? (current === 1 ? "#f59e0b" : "#38bdf8") : "#475569";
+      var link2Color = link2Active ? (current === 1 ? "#f59e0b" : "#38bdf8") : "#475569";
+      var link3Color = link3Active ? "#10b981" : "#475569";
+
+      var pcActive = current === 0 || current === 1 || current === 2 || current === 3;
+      var swActive = current === 0 || current === 1 || current === 3;
+      var gwActive = current === 0 || current === 1 || current === 3 || current === 4;
+      var svActive = current === 4 || current === 5;
+
+      var pktBox = "";
+      if (current === 0) {
+        pktBox =
+          '<rect x="28" y="152" width="704" height="84" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>' +
+          '<text x="48" y="177" fill="#7dd3fc" font-size="11.5" font-weight="700">📢 外层以太网帧头（广播寻人）</text>' +
+          '<text x="48" y="196" fill="#f8fafc" font-size="12" font-weight="700">MAC：AA-11  →  FF-FF-FF-FF-FF-FF（全屋广播）</text>' +
+          '<rect x="44" y="204" width="672" height="24" rx="6" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1"/>' +
+          '<text x="380" y="220" text-anchor="middle" fill="#fef3c7" font-size="11.5" font-weight="700">ARP 请求：谁是 192.168.1.1？请告诉 192.168.1.10</text>';
+      } else if (current === 1) {
+        pktBox =
+          '<rect x="28" y="152" width="704" height="84" rx="12" fill="#0f172a" stroke="#f59e0b" stroke-width="2"/>' +
+          '<text x="48" y="177" fill="#fde68a" font-size="11.5" font-weight="700">📩 外层以太网帧头（点对点单播回复）</text>' +
+          '<text x="48" y="196" fill="#f8fafc" font-size="12" font-weight="700">MAC：BB-22  →  AA-11（单播只回小明）</text>' +
+          '<rect x="44" y="204" width="672" height="24" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="1"/>' +
+          '<text x="380" y="220" text-anchor="middle" fill="#fef3c7" font-size="11.5" font-weight="700">ARP 响应：我是 192.168.1.1，MAC 是 BB-22</text>';
+      } else {
+        var outerStroke = current === 4 ? "#f59e0b" : current === 5 ? "#10b981" : "#38bdf8";
+        var outerTitle = current === 4 ? "🔄 外层 MAC 信封（路由器已撕旧换新！）" : current === 5 ? "✅ 外层 MAC 信封（核对是自己，准备拆掉）" : "✉️ 外层 MAC 信封（每过一台路由器就换）";
+        var outerLine =
+          current === 2 ? "AA-11  →  BB-22（默认网关）" :
+          current === 3 ? "AA-11  →  BB-22（交换机只看这里，不拆包）" :
+          current === 4 ? "CC-33  →  DD-44（已撕掉旧 AA-11→BB-22，换新壳！）" :
+          "CC-33  →  DD-44（核对是自己，拆掉外层信封）";
+        var innerTag =
+          current === 2 ? "（锁死终极目标）" :
+          current === 3 ? "（原封不动）" :
+          current === 4 ? "（一字不改）" :
+          "（核对签收）";
+        pktBox =
+          '<rect x="28" y="152" width="704" height="84" rx="12" fill="#0f172a" stroke="' + outerStroke + '" stroke-width="2.2"/>' +
+          '<text x="48" y="176" fill="' + (current === 4 ? "#fde68a" : current === 5 ? "#6ee7b7" : "#7dd3fc") + '" font-size="11.5" font-weight="700">' + outerTitle + '</text>' +
+          '<text x="380" y="176" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700">' + escapeHtml(outerLine) + '</text>' +
+          '<rect x="44" y="188" width="672" height="38" rx="8" fill="#064e3b" stroke="#10b981" stroke-width="1.8"/>' +
+          '<text x="380" y="212" text-anchor="middle" fill="#ecfdf5" font-size="12.5" font-weight="700">📦 内层 IP 地址单：192.168.1.10  →  202.100.1.8  ' + innerTag + '</text>';
+      }
+
       var svg =
-        '<svg class="viz-svg" viewBox="0 0 760 226" role="img" aria-label="ARP喊话与跨网段换信封6步图解">' +
-        '<line x1="150" y1="100" x2="215" y2="100" stroke="' + (current <= 3 ? "#38bdf8" : "#475569") + '" stroke-width="3"/>' +
-        '<line x1="345" y1="100" x2="405" y2="100" stroke="' + (current <= 3 ? "#38bdf8" : "#475569") + '" stroke-width="3"/>' +
-        '<line x1="560" y1="100" x2="615" y2="100" stroke="' + (current >= 4 ? "#10b981" : "#475569") + '" stroke-width="3"/>' +
-        '<rect x="20" y="58" width="130" height="84" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><text x="85" y="88" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">💻 小明</text><text x="85" y="108" text-anchor="middle" fill="#93c5fd" font-size="10.5">192.168.1.10</text><text x="85" y="125" text-anchor="middle" fill="#cbd5e1" font-size="10">MAC: AA-11</text>' +
-        '<rect x="215" y="64" width="130" height="72" rx="10" fill="#1e293b" stroke="#64748b" stroke-width="1.8"/><text x="280" y="96" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">🔀 交换机</text><text x="280" y="118" text-anchor="middle" fill="#94a3b8" font-size="10.5">只看 MAC 转发</text>' +
-        '<rect x="405" y="56" width="155" height="88" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/><text x="482" y="84" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">🌐 网关路由器</text><text x="482" y="105" text-anchor="middle" fill="#fde68a" font-size="10">左: 1.1 (BB-22)</text><text x="482" y="124" text-anchor="middle" fill="#6ee7b7" font-size="10">右: 202.1 (CC-33)</text>' +
-        '<rect x="615" y="58" width="125" height="84" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="2"/><text x="677" y="88" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">🖥️ 服务器</text><text x="677" y="108" text-anchor="middle" fill="#6ee7b7" font-size="10.5">202.100.1.8</text><text x="677" y="125" text-anchor="middle" fill="#cbd5e1" font-size="10">MAC: DD-44</text>' +
-        '<rect x="180" y="164" width="400" height="44" rx="22" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.8"/>' +
-        '<text x="380" y="191" text-anchor="middle" fill="#fef3c7" font-size="13" font-weight="700">' + escapeHtml(s.pkt) + "</text></svg>";
+        '<svg class="viz-svg" viewBox="0 0 760 250" role="img" aria-label="ARP喊话与跨网段换信封6步图解">' +
+        '<rect x="16" y="10" width="728" height="28" rx="8" fill="#1e3a8a"/>' +
+        '<text x="380" y="29" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="700">' + escapeHtml(s.banner) + '</text>' +
+        '<line x1="144" y1="94" x2="202" y2="94" stroke="' + link1Color + '" stroke-width="' + (link1Active ? "4" : "2.5") + '"' + (current === 0 ? ' stroke-dasharray="6 3"' : "") + '/>' +
+        '<line x1="326" y1="94" x2="384" y2="94" stroke="' + link2Color + '" stroke-width="' + (link2Active ? "4" : "2.5") + '"' + (current === 0 ? ' stroke-dasharray="6 3"' : "") + '/>' +
+        '<line x1="566" y1="94" x2="620" y2="94" stroke="' + link3Color + '" stroke-width="' + (link3Active ? "4" : "2.5") + '"/>' +
+        '<rect x="16" y="54" width="128" height="80" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="' + (pcActive ? "2.6" : "1.5") + '"/>' +
+        '<text x="80" y="82" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">💻 小明</text>' +
+        '<text x="80" y="102" text-anchor="middle" fill="#93c5fd" font-size="10.5">192.168.1.10</text>' +
+        '<text x="80" y="120" text-anchor="middle" fill="#cbd5e1" font-size="10">MAC: AA-11</text>' +
+        '<rect x="202" y="60" width="124" height="68" rx="10" fill="#1e293b" stroke="' + (swActive ? "#38bdf8" : "#64748b") + '" stroke-width="' + (swActive ? "2.4" : "1.6") + '"/>' +
+        '<text x="264" y="90" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">🔀 交换机</text>' +
+        '<text x="264" y="112" text-anchor="middle" fill="#94a3b8" font-size="10.5">只看 MAC 转发</text>' +
+        '<rect x="384" y="50" width="182" height="88" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="' + (gwActive ? "2.6" : "1.6") + '"/>' +
+        '<text x="475" y="78" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">🌐 网关路由器</text>' +
+        '<text x="475" y="100" text-anchor="middle" fill="#fde68a" font-size="10.2">左: 192.168.1.1 (BB-22)</text>' +
+        '<text x="475" y="120" text-anchor="middle" fill="#6ee7b7" font-size="10.2">右: 202.100.1.1 (CC-33)</text>' +
+        '<rect x="620" y="54" width="124" height="80" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="' + (svActive ? "2.6" : "1.6") + '"/>' +
+        '<text x="682" y="82" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">🖥️ 服务器</text>' +
+        '<text x="682" y="102" text-anchor="middle" fill="#6ee7b7" font-size="10.5">202.100.1.8</text>' +
+        '<text x="682" y="120" text-anchor="middle" fill="#cbd5e1" font-size="10">MAC: DD-44</text>' +
+        pktBox +
+        '</svg>';
       renderVizShell(containerEl, steps, current, svg, function (n) { current = n; render(); });
     }
     render();
