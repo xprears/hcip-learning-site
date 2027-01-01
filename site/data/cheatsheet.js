@@ -162,5 +162,59 @@ window.DATACOM_CHEATSHEET = [
       { cmd: "terminal monitor\nterminal debugging", note: "在远程终端实时接收系统告警日志与调试信息" },
       { cmd: "undo debugging all", note: "排查完立刻关闭全部 debug 开关，避免拖垮设备 CPU！" }
     ]
+  },
+  {
+    category: "路由策略与选路控制",
+    title: "IP-Prefix 前缀列表、Route-Policy 与 MQC 策略路由",
+    desc: "HCIP 高频选路工具：IP-Prefix 精准匹配网段与掩码范围，Route-Policy 按 node 序号逐条 if-match / apply，末尾隐含拒绝一切未匹配路由。",
+    commands: [
+      { cmd: "ip ip-prefix P1 index 10 permit 10.1.0.0 16 greater-equal 24 less-equal 24", note: "精准抓取 10.1.0.0/16 范围内且掩码长度恰好为 /24 的子网路由" },
+      { cmd: "ip ip-prefix P1 index 20 deny 0.0.0.0 0 less-equal 32", note: "显式拒绝其余所有网段（等价于默认末尾隐含拒绝）" },
+      { cmd: "route-policy RP1 permit node 10\nif-match ip-prefix P1\napply cost 100\napply tag 200\nroute-policy RP1 permit node 20", note: "命中 P1 的路由改开销与打 Tag 防环；空 node 20 用于放行其余未匹配路由" },
+      { cmd: "ospf 1\nimport-route isis 1 route-policy RP1", note: "将 IS-IS 路由引入 OSPF 时调用 Route-Policy 过滤与打标，避免双点双向环路" },
+      { cmd: "ospf 1\nfilter-policy ip-prefix P1 import", note: "仅在本地 OSPF 计算结果加进全局路由表前进行过滤（不影响向邻居泛洪 LSA）" },
+      { cmd: "display ip ip-prefix\ndisplay route-policy", note: "检查前缀列表与路由策略的节点顺序、匹配计数与动作" },
+      { cmd: "traffic classifier C1 operator or\nif-match acl 3000\ntraffic behavior B1\nredirect ip-nexthop 10.0.12.2\ntraffic policy P1\nclassifier C1 behavior B1", note: "MQC 策略路由三步积木：定义流分类、流行为、绑定为流策略再挂接口生效" }
+    ]
+  },
+  {
+    category: "路由策略与选路控制",
+    title: "BGP 进阶选路、RR 路由反射器与 Community",
+    desc: "掌控大型 BGP 骨干网的核心命令：IBGP 必改下一跳、RR 打破全互联限制、Community 团体属性配合正则灵活控制路由传播范围。",
+    commands: [
+      { cmd: "bgp 65001\npeer 2.2.2.2 next-hop-local", note: "ASBR 向 IBGP 邻居通告路由时把下一跳改为自己，解决下一跳不可达导致无 *> 问题" },
+      { cmd: "bgp 65001\nreflector cluster-id 10\npeer 2.2.2.2 reflect-client", note: "配置 BGP 路由反射器（RR）与客户机，并指定防环簇 ID（Cluster_ID）" },
+      { cmd: "bgp 65001\npeer 10.0.12.2 preferred-value 200", note: "调整华为私有首选值 PrefVal（仅本地有效、数值越大越优，选路排第 1 位）" },
+      { cmd: "bgp 65001\ndefault local-preference 200", note: "调整本 AS 默认 Local_Pref（选路排第 2 位、数值越大越优，仅在 IBGP 内传递）" },
+      { cmd: "route-policy COMM permit node 10\napply community no-export\nbgp 65001\npeer 2.2.2.2 advertise-community", note: "给路由打上 no-export 团体属性（禁止发往其他 AS），并开启向邻居传递团体属性" },
+      { cmd: "ip as-path-filter 1 permit ^65002$\nbgp 65001\npeer 10.0.12.2 as-path-filter 1 import", note: "用正则表达式 ^65002$ 精准只放行直连 AS 65002 起源的 BGP 路由" },
+      { cmd: "display bgp routing-table community\ndisplay bgp routing-table peer 10.0.12.2 advertised-routes", note: "核查携带团体属性的 BGP 路由以及实际向指定对等体通告的路由列表" }
+    ]
+  },
+  {
+    category: "MPLS VPN 与高阶交换",
+    title: "MPLS L3VPN（VRF / RD / RT / VPNv4 / Sham-Link）",
+    desc: "同一张运营商公网上隔离多租户私网的完整命令链：建 VRF → 配 RD 消撞号 → 配 RT 控互通 → 建 VPNv4 → OSPF 场景可选配 Sham-Link。",
+    commands: [
+      { cmd: "ip vpn-instance BANK_A\nipv4-family\nroute-distinguisher 100:1\nvpn-target 100:1 export-extcommunity\nvpn-target 100:1 import-extcommunity", note: "创建虚拟路由表（VRF），配置 RD 区分重名私网，配置 Export/Import RT 控制互通" },
+      { cmd: "interface GigabitEthernet 0/0/1\nip binding vpn-instance BANK_A\nip address 10.1.1.254 24", note: "将连接客户 CE 的接口绑定进对应 VRF（注意：绑定会清空接口原有 IP，需后配地址）" },
+      { cmd: "bgp 100\nipv4-family vpnv4\npeer 3.3.3.3 enable", note: "在 PE 路由器间使能 MP-BGP VPNv4 地址族，用于传递带 RD/RT 与私网标签的路由" },
+      { cmd: "bgp 100\nipv4-family vpn-instance BANK_A\nimport-route ospf 10", note: "在 PE 的 VRF 地址族下将私网 OSPF 路由引入 BGP 并自动转换成 VPNv4 路由" },
+      { cmd: "ospf 10 vpn-instance BANK_A\ndomain-id 10\narea 0\nsham-link 11.11.11.11 33.33.33.33", note: "在双 PE 之间建立 OSPF 伪链接（Sham-Link），让 1/2 类 LSA 优先走 MPLS 骨干而非低速后门链路" },
+      { cmd: "display ip vpn-instance verbose\ndisplay ip routing-table vpn-instance BANK_A", note: "排查 VRF 的 RD、Export/Import RT 是否匹配以及客户独立路由表内容" },
+      { cmd: "display bgp vpnv4 all routing-table\nping -vpn-instance BANK_A 10.2.1.1", note: "检查 PE 收到的全部 VPNv4 路由并指定 VRF 实例发起连通性测试" }
+    ]
+  },
+  {
+    category: "MPLS VPN 与高阶交换",
+    title: "高阶二层安全（Super-VLAN / Snooping / DAI / IPSG）与 IPv6 路由",
+    desc: "覆盖 HCIP-Adv 园区安全铁三角、省 IP 利器 Super-VLAN 以及 OSPFv3 / BGP4+ 双栈骨干核心命令。",
+    commands: [
+      { cmd: "vlan 100\naggregate-vlan\naccess-vlan 10 20\ninterface Vlanif 100\nip address 192.168.100.254 24\narp-proxy inter-sub-vlan-proxy enable", note: "配置 Super-VLAN 聚合多个 Sub-VLAN 共用同一网段与网关，开启子 VLAN 间 ARP 代理互通" },
+      { cmd: "dhcp snooping enable\ninterface GigabitEthernet 0/0/24\ndhcp snooping trusted", note: "全局开启 DHCP Snooping 并只将连合法 DHCP 服务器的上行口设为信任口，防私接小路由" },
+      { cmd: "interface GigabitEthernet 0/0/1\narp anti-attack check user-bind enable\nip source check user-bind enable", note: "基于 Snooping 绑定表在接入口联动开启 DAI（防 ARP 欺骗）与 IPSG（防伪造源 IP）" },
+      { cmd: "ospfv3 1\nrouter-id 1.1.1.1\ninterface GigabitEthernet 0/0/0\nospfv3 1 area 0\ndisplay ospfv3 peer", note: "启动 OSPFv3（与 IP 地址解耦，必须手动配 Router-ID）并直接在接口下加入对应区域" },
+      { cmd: "bgp 65001\nipv6-family unicast\npeer 2001:db8::2 enable\ndisplay bgp ipv6 routing-table", note: "在 BGP4+ 中使能 IPv6 单播地址族邻居并查看 IPv6 BGP 选路表" }
+    ]
   }
 ];

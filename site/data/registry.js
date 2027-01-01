@@ -16,6 +16,11 @@
     window._DATACOM_LAB_MAP && typeof window._DATACOM_LAB_MAP === "object"
       ? window._DATACOM_LAB_MAP
       : {};
+  window._DATACOM_CLI_DRILL_MAP =
+    window._DATACOM_CLI_DRILL_MAP &&
+    typeof window._DATACOM_CLI_DRILL_MAP === "object"
+      ? window._DATACOM_CLI_DRILL_MAP
+      : {};
 
   function sortLessonsByOrder(list) {
     list.sort(function (a, b) {
@@ -68,5 +73,10 @@
   window.DATACOM_REGISTER_LAB = function (labId, mountFn) {
     if (!labId || typeof mountFn !== "function") return;
     window._DATACOM_LAB_MAP[labId] = mountFn;
+  };
+
+  window.DATACOM_REGISTER_CLI_DRILL = function (lessonId, mountFn) {
+    if (!lessonId || typeof mountFn !== "function") return;
+    window._DATACOM_CLI_DRILL_MAP[lessonId] = mountFn;
   };
 })();

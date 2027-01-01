@@ -706,6 +706,106 @@ if (cheatsheet) {
 }
 
 // ---------------------------------------------------------------------------
+// 8b. Validate DATACOM_EXAM_BANK (multi / judge / CLI case questions)
+// ---------------------------------------------------------------------------
+const examBank = Array.isArray(mockWindow.DATACOM_EXAM_BANK) ? mockWindow.DATACOM_EXAM_BANK : null;
+const examBankIds = new Set();
+const examBankByType = { single: 0, multi: 0, judge: 0, case: 0 };
+if (examBank) {
+  const validTypes = new Set(["single", "multi", "judge"]);
+  for (let i = 0; i < examBank.length; i++) {
+    const item = examBank[i];
+    const label = item && item.id ? `id="${item.id}"` : `index=${i}`;
+    if (!item || typeof item !== "object") {
+      addError("exam-bank", `Entry at ${label} is not an object`);
+      continue;
+    }
+    if (!isNonEmptyString(item.id)) {
+      addError("exam-bank", `Entry at index=${i} missing non-empty id`);
+    } else if (examBankIds.has(item.id)) {
+      addError("exam-bank", `Duplicate exam-bank id: "${item.id}"`);
+    } else {
+      examBankIds.add(item.id);
+    }
+    if (!isNonEmptyString(item.stage) || !validStageIds.has(item.stage)) {
+      addError("exam-bank", `Entry ${label} has invalid stage: ${JSON.stringify(item.stage)}`);
+    }
+    if (!validTypes.has(item.type)) {
+      addError("exam-bank", `Entry ${label} has invalid type: ${JSON.stringify(item.type)}`);
+    } else {
+      examBankByType[item.type] += 1;
+    }
+    if (item.isCase) {
+      examBankByType.case += 1;
+    }
+    if (!isNonEmptyString(item.lessonId) || !lessonIds.has(item.lessonId)) {
+      addError("exam-bank", `Entry ${label} references missing lessonId: ${JSON.stringify(item.lessonId)}`);
+    }
+    if (!isNonEmptyString(item.q)) {
+      addError("exam-bank", `Entry ${label} missing non-empty q`);
+    }
+    if (!isNonEmptyString(item.explain)) {
+      addError("exam-bank", `Entry ${label} missing non-empty explain`);
+    }
+    if (item.type === "judge") {
+      if (!Array.isArray(item.options) || item.options.length !== 2 || item.options.some((o) => !isNonEmptyString(o))) {
+        addError("exam-bank", `Judge entry ${label} must have exactly 2 non-empty options`);
+      }
+      if (!Number.isInteger(item.answer) || item.answer < 0 || item.answer > 1) {
+        addError("exam-bank", `Judge entry ${label} answer must be integer 0..1`);
+      }
+    } else if (item.type === "multi") {
+      if (!Array.isArray(item.options) || item.options.length !== 4 || item.options.some((o) => !isNonEmptyString(o))) {
+        addError("exam-bank", `Multi entry ${label} must have exactly 4 non-empty options`);
+      }
+      if (!Array.isArray(item.answer) || item.answer.length < 2 || item.answer.some((a) => !Number.isInteger(a) || a < 0 || a > 3)) {
+        addError("exam-bank", `Multi entry ${label} answer must be array of >=2 integers in 0..3`);
+      }
+    } else {
+      if (!Array.isArray(item.options) || item.options.length !== 4 || item.options.some((o) => !isNonEmptyString(o))) {
+        addError("exam-bank", `Single entry ${label} must have exactly 4 non-empty options`);
+      }
+      if (!Number.isInteger(item.answer) || item.answer < 0 || item.answer > 3) {
+        addError("exam-bank", `Single entry ${label} answer must be integer 0..3`);
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 8c. Validate _DATACOM_CLI_DRILL_MAP (optional interactive CLI terminal drills)
+// ---------------------------------------------------------------------------
+const cliDrillMap =
+  mockWindow._DATACOM_CLI_DRILL_MAP && typeof mockWindow._DATACOM_CLI_DRILL_MAP === "object"
+    ? mockWindow._DATACOM_CLI_DRILL_MAP
+    : {};
+const cliDrillIds = Object.keys(cliDrillMap);
+let mountedCliDrillCount = 0;
+for (const drillLessonId of cliDrillIds) {
+  if (!lessonIds.has(drillLessonId)) {
+    addError("cli-drill", `Registered CLI drill references missing lessonId "${drillLessonId}"`);
+    continue;
+  }
+  if (!interactive || typeof interactive.mountCliDrill !== "function") {
+    addError("cli-drill", "window.DATACOM_INTERACTIVE.mountCliDrill() is missing");
+    break;
+  }
+  const container = createMockElement("div");
+  try {
+    interactive.mountCliDrill(drillLessonId, container, () => {});
+    if (container.innerHTML.includes("未找到对应的实机 CLI 练习组件")) {
+      addError("cli-drill", `CLI drill "${drillLessonId}" failed to resolve`);
+    } else if (!isNonEmptyString(container.innerHTML) && container.children.length === 0) {
+      addError("cli-drill", `CLI drill "${drillLessonId}" rendered empty output`);
+    } else {
+      mountedCliDrillCount += 1;
+    }
+  } catch (err) {
+    addError("cli-drill", `CLI drill "${drillLessonId}" threw on mount: ${err.message}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // 9. Strict full-coverage gate (Milestone 5)
 // ---------------------------------------------------------------------------
 if (STRICT_FULL) {
@@ -731,8 +831,14 @@ console.log(`Syntax Check  : ${allSiteJsFiles.length} JS file(s) under site/`);
 console.log(`Lessons       : ${lessons.length} / ${denominator} loaded (viz mounted: ${mountedVizCount}, lab mounted: ${mountedLabCount})`);
 console.log(`Modules Wired : ${wiredModules} / ${denominator}`);
 console.log(`Glossary      : ${glossary.length} unique terms (${Object.entries(glossaryByStage).map(([k, v]) => `${k}: ${v}`).join(", ") || "none"})`);
-console.log(`Quizzes       : ${totalQuizzes} total questions`);
+console.log(`Quizzes       : ${totalQuizzes} lesson questions${examBank ? ` + ${examBank.length} exam-bank (${totalQuizzes + examBank.length} total)` : ""}`);
+if (examBank) {
+  console.log(`Exam Bank     : ${examBank.length} items (single: ${examBankByType.single}, multi: ${examBankByType.multi}, judge: ${examBankByType.judge}, case: ${examBankByType.case})`);
+}
 console.log(`Cheat Sheet   : ${cheatsheet ? `${cheatGroups} groups, ${cheatCommands} commands` : "not loaded in index.html"}`);
+if (cliDrillIds.length > 0) {
+  console.log(`CLI Drills    : ${mountedCliDrillCount} core exam lessons`);
+}
 console.log("");
 console.log("Stage        | Modules | Wired | Loaded | Quizzes");
 console.log("-------------+---------+-------+--------+--------");

@@ -23,12 +23,19 @@
   };
   var examState = {
     stage: "all",
+    qType: "all",
+    mode: "practice",
     count: 10,
     questions: [],
     answers: {},
     submitted: false,
-    reviewWrongOnly: false
+    reviewWrongOnly: false,
+    timeLeftSec: 0,
+    timedTotalSec: 900,
+    autoSubmitted: false,
+    masteredInRun: 0
   };
+  var examTimerId = null;
 
   // Cached static DOM references (matched 1:1 against site/index.html)
   var dom = {
@@ -97,6 +104,10 @@
     return Array.isArray(window.DATACOM_CHEATSHEET) ? window.DATACOM_CHEATSHEET : [];
   }
 
+  function getExamBank() {
+    return Array.isArray(window.DATACOM_EXAM_BANK) ? window.DATACOM_EXAM_BANK : [];
+  }
+
   function countCheatsheetCommands() {
     var groups = getCheatsheet();
     var total = 0;
@@ -116,7 +127,7 @@
         total += lessons[i].quizzes.length;
       }
     }
-    return total;
+    return total + getExamBank().length;
   }
 
   function getTotalCurriculumModules() {
@@ -136,7 +147,9 @@
     return {
       completedLessons: {},
       completedLabs: {},
-      quizAnswers: {}
+      completedCliDrills: {},
+      quizAnswers: {},
+      wrongQuestions: {}
     };
   }
 
@@ -156,14 +169,47 @@
           parsed.completedLabs && typeof parsed.completedLabs === "object"
             ? parsed.completedLabs
             : {},
+        completedCliDrills:
+          parsed.completedCliDrills && typeof parsed.completedCliDrills === "object"
+            ? parsed.completedCliDrills
+            : {},
         quizAnswers:
           parsed.quizAnswers && typeof parsed.quizAnswers === "object"
             ? parsed.quizAnswers
+            : {},
+        wrongQuestions:
+          parsed.wrongQuestions && typeof parsed.wrongQuestions === "object"
+            ? parsed.wrongQuestions
             : {}
       };
     } catch (_err) {
       return fallback;
     }
+  }
+
+  function recordWrongQuestion(qid) {
+    if (!qid) return;
+    if (!state.wrongQuestions) state.wrongQuestions = {};
+    state.wrongQuestions[qid] = true;
+  }
+
+  function clearWrongQuestion(qid) {
+    if (!qid || !state.wrongQuestions) return false;
+    if (Object.prototype.hasOwnProperty.call(state.wrongQuestions, qid)) {
+      delete state.wrongQuestions[qid];
+      return true;
+    }
+    return false;
+  }
+
+  function getWrongQuestionCount() {
+    if (!state.wrongQuestions) return 0;
+    return Object.keys(state.wrongQuestions).length;
+  }
+
+  function clearAllWrongQuestions() {
+    state.wrongQuestions = {};
+    saveProgressState();
   }
 
   function saveProgressState() {
@@ -205,6 +251,19 @@
     var step3Num = document.getElementById("step-tab-num-3");
     if (step3Num) {
       step3Num.textContent = "STEP 3 · 零惩罚实操 ✓";
+    }
+  }
+
+  function markCliDrillDone(lessonId) {
+    if (!lessonId) return;
+    if (!state.completedCliDrills) state.completedCliDrills = {};
+    state.completedCliDrills[lessonId] = true;
+    saveProgressState();
+
+    var cliBadge = document.getElementById("lesson-cli-badge");
+    if (cliBadge) {
+      cliBadge.className = "badge badge-ready";
+      cliBadge.textContent = "⌨️ 实机 CLI 已通关";
     }
   }
 
@@ -569,6 +628,10 @@
     var route = parseHash(window.location.hash);
     currentRoute = route;
 
+    if (route.type !== "exam") {
+      stopExamTimer();
+    }
+
     if (route.type !== "roadmap") {
       activeStageNavId = null;
     } else if (route.stageDomId) {
@@ -741,11 +804,15 @@
               "</span>";
           }
 
+          var singleLesson = modIds.length === 1 ? allLessonsMap[modIds[0]] : null;
+          var singleCode = singleLesson ? lessonDisplayCode(singleLesson) : "";
           var badgeText =
             modIds.length > 1
               ? "✨ 含 " + modIds.length + " 节精讲微课"
               : hasLesson
-              ? "✨ 已有互动课"
+              ? singleCode
+                ? "✨ 第 " + singleCode + " 课 · 精讲微课"
+                : "✨ 已有互动课"
               : "📋 官方大纲解读";
 
           var subListHtml = "";
@@ -1046,9 +1113,42 @@
       "</div>" +
       "</div>";
 
+    var certGuideHtml =
+      '<section class="cert-guide-card" aria-label="HCIP-Datacom 报考速览">' +
+      '<div class="cert-guide-head">' +
+      '<div class="cert-guide-title-wrap">' +
+      "<h2>🎓 HCIP-Datacom 报考速览（纯小白必看）</h2>" +
+      "<p>先搞清规则再备考，少走弯路、不花冤枉时间</p>" +
+      "</div>" +
+      '<span class="badge badge-hcip-core">2 门笔试 · 无实验机考 · 可直考</span>' +
+      "</div>" +
+      '<div class="cert-guide-grid">' +
+      '<div class="cert-guide-item">' +
+      '<div class="cert-guide-step">01 · 报考门槛</div>' +
+      "<h3>无需先考 HCIA 证书</h3>" +
+      "<p>HCIA <strong>不是</strong>报考 HCIP 的强制前置条件。纯零基础可按本站「阶段 0 → HCIA」打牢地基后，直接报名考 HCIP。</p>" +
+      "</div>" +
+      '<div class="cert-guide-item">' +
+      '<div class="cert-guide-step">02 · 考试形式</div>' +
+      "<h3>两门笔试 · 没有实验机考</h3>" +
+      "<p>拿证需依次通过 <strong>H12-821</strong>（Core 核心）+ <strong>H12-831</strong>（Adv 高级路由交换）两门机考笔试（单选/多选/判断/填空/拖拽），无 Lab 实操考试。</p>" +
+      "</div>" +
+      '<div class="cert-guide-item">' +
+      '<div class="cert-guide-step">03 · 冲刺定位</div>' +
+      "<h3>吃透原理 + 模拟器与题库冲刺</h3>" +
+      "<p>本站帮你用大白话、图解和零惩罚实验吃透核心原理与排障；考前冲刺建议搭配 eNSP / EVE-NG 练手，并刷熟多选与回显排障题。</p>" +
+      "</div>" +
+      "</div>" +
+      '<div class="cert-guide-footer">' +
+      '<button type="button" class="btn-primary-blue" data-nav="#exam">🎯 体验 HCIP 仿真模考（含多选/判断/排障）</button>' +
+      '<button type="button" class="btn-ghost" data-action="open-cheatsheet">⌨️ 打开华为命令速查表</button>' +
+      "</div>" +
+      "</section>";
+
     dom.appMain.innerHTML =
       heroHtml +
       methodHtml +
+      certGuideHtml +
       startersSectionHtml +
       stagesSectionHead +
       toolbarHtml +
@@ -1331,6 +1431,14 @@
     var lesson = found.lesson;
     var isDone = Boolean(state.completedLessons[lesson.id]);
     var isLabDone = Boolean(state.completedLabs[lesson.labId]);
+    var hasCliDrill = Boolean(
+      window.DATACOM_INTERACTIVE &&
+        typeof window.DATACOM_INTERACTIVE.hasCliDrill === "function" &&
+        window.DATACOM_INTERACTIVE.hasCliDrill(lesson.id)
+    );
+    var isCliDone = Boolean(
+      state.completedCliDrills && state.completedCliDrills[lesson.id]
+    );
     var badgeCls = lesson.badgeClass || stageBadgeClass(lesson.stage);
 
     if (dom.breadcrumb) {
@@ -1369,6 +1477,13 @@
       '<span class="badge badge-ready" id="lesson-lab-badge"' +
       (isLabDone ? "" : " hidden") +
       ">🧪 实验已通关</span>" +
+      (hasCliDrill
+        ? '<span class="badge ' +
+          (isCliDone ? "badge-ready" : "badge-plan") +
+          '" id="lesson-cli-badge">' +
+          (isCliDone ? "⌨️ 实机 CLI 已通关" : "⌨️ 含实机 CLI 手敲") +
+          "</span>"
+        : "") +
       "</div>" +
       "<h1>" +
       escapeHtml(lesson.title) +
@@ -1455,6 +1570,16 @@
       escapeAttr(lesson.id) +
       '/2">下一步：看动态图解 →</button>' +
       "</div>";
+
+    var tables = paneEl.querySelectorAll("table.compare-table");
+    for (var t = 0; t < tables.length; t++) {
+      var tbl = tables[t];
+      if (tbl.parentElement && tbl.parentElement.classList.contains("table-scroll")) continue;
+      var wrap = document.createElement("div");
+      wrap.className = "table-scroll";
+      tbl.parentNode.insertBefore(wrap, tbl);
+      wrap.appendChild(tbl);
+    }
   }
 
   function renderLessonStep2(lesson, paneEl) {
@@ -1487,12 +1612,29 @@
   }
 
   function renderLessonStep3(lesson, paneEl) {
+    var hasCliDrill = Boolean(
+      window.DATACOM_INTERACTIVE &&
+        typeof window.DATACOM_INTERACTIVE.hasCliDrill === "function" &&
+        window.DATACOM_INTERACTIVE.hasCliDrill(lesson.id)
+    );
     paneEl.innerHTML =
       '<div class="story-block">' +
       "<h2>🧪 手把手实验 · 放心大胆试错，看懂每一步反馈</h2>" +
       formatIntroHtml(lesson.labIntro) +
       "</div>" +
       '<div id="lab-mount-target"></div>' +
+      (hasCliDrill
+        ? '<section class="cli-drill-section">' +
+          '<div class="cli-drill-head">' +
+          '<div class="cli-drill-title-row">' +
+          "<h3>⌨️ 实机 CLI 手敲加练 · Huawei YunShan OS 练习终端</h3>" +
+          '<span class="badge badge-plan">考点手敲延伸</span>' +
+          "</div>" +
+          "<p>做完上面的图形化实验后，亲手在仿真实机黑框里敲一遍本课核心命令吧！支持 <code>Tab</code> 补全、<code>↑/↓</code> 历史记录、<code>?</code> 查看帮助；故意敲错也会看到真机报错与大白话诊断。</p>" +
+          "</div>" +
+          '<div id="cli-drill-mount-target"></div>' +
+          "</section>"
+        : "") +
       '<div class="pane-footer-nav">' +
       '<button type="button" class="btn-ghost" data-nav="#lesson/' +
       escapeAttr(lesson.id) +
@@ -1514,6 +1656,23 @@
     } else if (targetDiv) {
       targetDiv.innerHTML =
         '<div class="lab-feedback warn">互动实验组件正在加载中，请刷新页面重试。</div>';
+    }
+
+    if (hasCliDrill) {
+      var cliTarget = document.getElementById("cli-drill-mount-target");
+      if (
+        cliTarget &&
+        window.DATACOM_INTERACTIVE &&
+        typeof window.DATACOM_INTERACTIVE.mountCliDrill === "function"
+      ) {
+        window.DATACOM_INTERACTIVE.mountCliDrill(
+          lesson.id,
+          cliTarget,
+          function () {
+            markCliDrillDone(lesson.id);
+          }
+        );
+      }
     }
   }
 
@@ -1757,20 +1916,108 @@
   // 5B. Mock Exam Mode (#exam)
   // ============================================================================
 
-  function collectQuizPool(stageFilter) {
+  function stopExamTimer() {
+    if (examTimerId !== null) {
+      window.clearInterval(examTimerId);
+      examTimerId = null;
+    }
+  }
+
+  function formatTimerMMSS(sec) {
+    var safe = Math.max(0, Math.floor(sec || 0));
+    var m = Math.floor(safe / 60);
+    var s = safe % 60;
+    return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function startExamTimer(seconds) {
+    stopExamTimer();
+    examState.timeLeftSec = seconds;
+    examState.autoSubmitted = false;
+    examTimerId = window.setInterval(function () {
+      if (examState.submitted || currentRoute.type !== "exam") {
+        stopExamTimer();
+        return;
+      }
+      examState.timeLeftSec -= 1;
+      var timerText = document.getElementById("exam-timer-text");
+      var timerBar = document.getElementById("exam-timer-bar");
+      if (timerText) {
+        timerText.textContent = formatTimerMMSS(examState.timeLeftSec);
+      }
+      if (timerBar) {
+        timerBar.classList.toggle("urgent", examState.timeLeftSec <= 120);
+      }
+      if (examState.timeLeftSec <= 0) {
+        stopExamTimer();
+        examState.autoSubmitted = true;
+        submitCurrentExam();
+      }
+    }, 1000);
+  }
+
+  function sortNumArray(arr) {
+    return arr.slice().sort(function (a, b) {
+      return a - b;
+    });
+  }
+
+  function hasExamAnswer(quiz, qIdx) {
+    if (!Object.prototype.hasOwnProperty.call(examState.answers, qIdx)) {
+      return false;
+    }
+    var val = examState.answers[qIdx];
+    if (quiz && quiz.type === "multi") {
+      return Array.isArray(val) && val.length > 0;
+    }
+    return typeof val === "number";
+  }
+
+  function isExamAnswerCorrect(quiz, chosen) {
+    if (!quiz) return false;
+    if (quiz.type === "multi") {
+      if (!Array.isArray(chosen) || !Array.isArray(quiz.answer)) return false;
+      var a = sortNumArray(chosen);
+      var b = sortNumArray(quiz.answer);
+      if (a.length !== b.length) return false;
+      for (var i = 0; i < a.length; i++) {
+        if (a[i] !== b[i]) return false;
+      }
+      return true;
+    }
+    return chosen === quiz.answer;
+  }
+
+  function collectQuizPool(stageFilter, typeFilter, wrongOnly) {
     var lessons = getLessons();
+    var lessonMap = {};
     var pool = [];
+    var tFilter = typeFilter || "all";
+    var wrongMap = state.wrongQuestions || {};
+
     for (var i = 0; i < lessons.length; i++) {
       var l = lessons[i];
+      var code = lessonDisplayCode(l, i);
+      lessonMap[l.id] = { title: l.title, order: code, stage: l.stage };
+
       if (stageFilter !== "all" && l.stage !== stageFilter) continue;
+      if (tFilter !== "all" && tFilter !== "single") continue;
+
       var qs = Array.isArray(l.quizzes) ? l.quizzes : [];
       for (var q = 0; q < qs.length; q++) {
         var item = qs[q];
         if (!item || !Array.isArray(item.options)) continue;
+        var qid = l.id + "::q" + q;
+        if (wrongOnly && !wrongMap[qid]) continue;
         pool.push({
+          qid: qid,
+          type: "single",
+          isCase: false,
+          codeBlock: "",
+          examCode: "",
           lessonId: l.id,
           lessonTitle: l.title,
-          lessonOrder: lessonDisplayCode(l, i),
+          lessonOrder: code,
           stage: l.stage,
           q: item.q,
           options: item.options,
@@ -1779,6 +2026,38 @@
         });
       }
     }
+
+    var bank = getExamBank();
+    for (var b = 0; b < bank.length; b++) {
+      var bk = bank[b];
+      if (!bk || !Array.isArray(bk.options)) continue;
+      if (stageFilter !== "all" && bk.stage !== stageFilter) continue;
+      var isCaseItem = Boolean(bk.isCase);
+      var bkType = bk.type || "single";
+      if (tFilter === "case") {
+        if (!isCaseItem) continue;
+      } else if (tFilter !== "all" && bkType !== tFilter) {
+        continue;
+      }
+      if (wrongOnly && !wrongMap[bk.id]) continue;
+      var ref = lessonMap[bk.lessonId];
+      pool.push({
+        qid: bk.id,
+        type: bkType,
+        isCase: isCaseItem,
+        codeBlock: bk.codeBlock || "",
+        examCode: bk.examCode || "",
+        lessonId: bk.lessonId || "",
+        lessonTitle: ref ? ref.title : "综合考点",
+        lessonOrder: ref ? ref.order : "-",
+        stage: bk.stage || (ref ? ref.stage : "HCIP-Core"),
+        q: bk.q,
+        options: bk.options,
+        answer: bk.answer,
+        explain: bk.explain || ""
+      });
+    }
+
     return pool;
   }
 
@@ -1794,13 +2073,52 @@
   }
 
   function buildNewExamSet() {
-    var pool = collectQuizPool(examState.stage);
+    stopExamTimer();
+    var isWrongMode = examState.mode === "wrongbook";
+    var isTimedMode = examState.mode === "timed";
+    var pool = collectQuizPool(examState.stage, examState.qType, isWrongMode);
     var shuffled = shuffleArray(pool);
-    var limit = examState.count === "all" ? shuffled.length : Number(examState.count) || 10;
+    var limit;
+    if (isWrongMode) {
+      limit = shuffled.length;
+    } else if (isTimedMode) {
+      limit = Math.min(20, shuffled.length);
+    } else {
+      limit = examState.count === "all" ? shuffled.length : Number(examState.count) || 10;
+    }
     examState.questions = shuffled.slice(0, Math.min(limit, shuffled.length));
     examState.answers = {};
     examState.submitted = false;
     examState.reviewWrongOnly = false;
+    examState.autoSubmitted = false;
+    examState.masteredInRun = 0;
+
+    if (isTimedMode && examState.questions.length > 0) {
+      startExamTimer(examState.timedTotalSec);
+    } else {
+      examState.timeLeftSec = 0;
+    }
+  }
+
+  function submitCurrentExam() {
+    stopExamTimer();
+    examState.submitted = true;
+    examState.reviewWrongOnly = false;
+    var mastered = 0;
+    var qs = examState.questions;
+    for (var i = 0; i < qs.length; i++) {
+      var q = qs[i];
+      var hasAns = hasExamAnswer(q, i);
+      var correct = hasAns && isExamAnswerCorrect(q, examState.answers[i]);
+      if (!correct) {
+        recordWrongQuestion(q.qid);
+      } else if (clearWrongQuestion(q.qid)) {
+        mastered += 1;
+      }
+    }
+    examState.masteredInRun = mastered;
+    saveProgressState();
+    renderExamView();
   }
 
   function renderExamView() {
@@ -1809,21 +2127,23 @@
       dom.breadcrumb.textContent = "首页 / 综合模拟自测";
     }
 
-    if (examState.questions.length === 0) {
+    if (examState.questions.length === 0 && examState.mode !== "wrongbook" && !examState.submitted) {
       buildNewExamSet();
     }
 
-    var allPoolCount = collectQuizPool("all").length;
-    var stagePoolCount = collectQuizPool(examState.stage).length;
+    var allPoolCount = collectQuizPool("all", "all", false).length;
+    var stagePoolCount = collectQuizPool(examState.stage, examState.qType, examState.mode === "wrongbook").length;
+    var wrongTotalCount = getWrongQuestionCount();
+    var bankCount = getExamBank().length;
     var qs = examState.questions;
     var answeredCount = 0;
     var correctCount = 0;
     var wrongCount = 0;
 
     for (var i = 0; i < qs.length; i++) {
-      if (Object.prototype.hasOwnProperty.call(examState.answers, i)) {
+      if (hasExamAnswer(qs[i], i)) {
         answeredCount++;
-        if (examState.answers[i] === qs[i].answer) {
+        if (isExamAnswerCorrect(qs[i], examState.answers[i])) {
           correctCount++;
         } else {
           wrongCount++;
@@ -1832,6 +2152,25 @@
         wrongCount++;
       }
     }
+
+    var modeDefs = [
+      { id: "practice", label: "📝 自由刷题" },
+      { id: "timed", label: "⏱️ 限时仿真模考（15分钟·20题）" },
+      { id: "wrongbook", label: "📕 错题本重练（" + wrongTotalCount + "）" }
+    ];
+    var modeChipsHtml = modeDefs
+      .map(function (m) {
+        return (
+          '<button type="button" class="filter-chip' +
+          (examState.mode === m.id ? " active" : "") +
+          '" data-exam-mode="' +
+          escapeAttr(m.id) +
+          '">' +
+          escapeHtml(m.label) +
+          "</button>"
+        );
+      })
+      .join("");
 
     var stageFilterDefs = [
       { id: "all", label: "全部阶段" },
@@ -1849,6 +2188,27 @@
           escapeAttr(f.id) +
           '">' +
           escapeHtml(f.label) +
+          "</button>"
+        );
+      })
+      .join("");
+
+    var typeFilterDefs = [
+      { id: "all", label: "全部题型" },
+      { id: "single", label: "单选题" },
+      { id: "multi", label: "多选题" },
+      { id: "judge", label: "判断题" },
+      { id: "case", label: "回显排障题" }
+    ];
+    var typeChipsHtml = typeFilterDefs
+      .map(function (t) {
+        return (
+          '<button type="button" class="filter-chip' +
+          (examState.qType === t.id ? " active" : "") +
+          '" data-exam-type="' +
+          escapeAttr(t.id) +
+          '">' +
+          escapeHtml(t.label) +
           "</button>"
         );
       })
@@ -1881,16 +2241,48 @@
       '<span class="badge badge-plan">总题库 ' +
       allPoolCount +
       " 题</span>" +
-      '<span class="badge badge-ready">当前阶段题库 ' +
+      '<span class="badge badge-hcip-adv">仿真专项 ' +
+      bankCount +
+      " 题（多选/判断/回显）</span>" +
+      '<span class="badge badge-ready">当前匹配 ' +
       stagePoolCount +
       " 题</span>" +
       "</div>" +
-      "<h1>随堂题库随机组卷 · 检验真实排障手感</h1>" +
-      '<p class="lesson-one-goal">从已加载的全部课程随堂测验中按阶段筛选随机抽题，交卷后自动算分并对每道错题给出大白话解析与回看入口。</p>' +
+      "<h1>随堂题库 + HCIP 仿真机考题 · 限时模考与错题本</h1>" +
+      '<p class="lesson-one-goal">支持自由刷题、15 分钟限时仿真模考和本地错题本重练；多选题遵循华为真实机考规则（少选、多选、错选均不得分）。</p>' +
       "</section>";
+
+    var countRowHtml =
+      examState.mode === "practice"
+        ? '<div class="exam-toolbar-row">' +
+          '<span class="exam-toolbar-label">抽题数量：</span>' +
+          '<div class="stage-filters">' +
+          countChipsHtml +
+          "</div>" +
+          '<button type="button" class="btn-ghost" id="btn-exam-new" style="margin-left: auto;">🎲 换一组题目</button>' +
+          "</div>"
+        : examState.mode === "timed"
+        ? '<div class="exam-toolbar-row">' +
+          '<span class="exam-toolbar-label">模考说明：</span>' +
+          '<span style="font-size: 13px; color: var(--text-secondary);">按当前筛选自动抽取最多 20 题，倒计时结束自动交卷</span>' +
+          '<button type="button" class="btn-ghost" id="btn-exam-new" style="margin-left: auto;">🔄 重新开考</button>' +
+          "</div>"
+        : '<div class="exam-toolbar-row">' +
+          '<span class="exam-toolbar-label">错题管理：</span>' +
+          '<span style="font-size: 13px; color: var(--text-secondary);">答错/未答题目自动入本，重练答对后自动移出</span>' +
+          (wrongTotalCount > 0
+            ? '<button type="button" class="btn-ghost" id="btn-exam-clear-wrong" style="margin-left: auto;">🗑️ 清空错题本</button>'
+            : "") +
+          "</div>";
 
     var controlsHtml =
       '<div class="exam-toolbar">' +
+      '<div class="exam-toolbar-row">' +
+      '<span class="exam-toolbar-label">练习模式：</span>' +
+      '<div class="stage-filters">' +
+      modeChipsHtml +
+      "</div>" +
+      "</div>" +
       '<div class="exam-toolbar-row">' +
       '<span class="exam-toolbar-label">考察阶段：</span>' +
       '<div class="stage-filters">' +
@@ -1898,23 +2290,45 @@
       "</div>" +
       "</div>" +
       '<div class="exam-toolbar-row">' +
-      '<span class="exam-toolbar-label">抽题数量：</span>' +
+      '<span class="exam-toolbar-label">题目类型：</span>' +
       '<div class="stage-filters">' +
-      countChipsHtml +
+      typeChipsHtml +
       "</div>" +
-      '<button type="button" class="btn-ghost" id="btn-exam-new" style="margin-left: auto;">🎲 换一组题目</button>' +
       "</div>" +
+      countRowHtml +
       "</div>";
+
+    var timerBarHtml = "";
+    if (examState.mode === "timed" && !examState.submitted && qs.length > 0) {
+      timerBarHtml =
+        '<div class="exam-timer-bar' +
+        (examState.timeLeftSec <= 120 ? " urgent" : "") +
+        '" id="exam-timer-bar">' +
+        '<span>⏱️ 限时仿真模考倒计时：<strong id="exam-timer-text">' +
+        formatTimerMMSS(examState.timeLeftSec) +
+        "</strong></span>" +
+        '<span>已作答 <strong id="exam-timer-answered">' +
+        answeredCount +
+        "</strong> / " +
+        qs.length +
+        " 题</span>" +
+        "</div>";
+    }
 
     var scoreBannerHtml = "";
     if (examState.submitted) {
       var pct = qs.length > 0 ? Math.round((correctCount / qs.length) * 100) : 0;
-      var verdict =
-        pct >= 90
-          ? "🏆 太稳了！你已经掌握得非常扎实！"
-          : pct >= 70
-          ? "👏 成绩不错！把下面标红的错题再看一遍就稳了。"
-          : "💪 别气馁！排障高手都是踩坑练出来的，先看看错题解析吧。";
+      var verdict = examState.autoSubmitted
+        ? "⏰ 时间到，系统已自动交卷！把标红的错题再复盘一遍吧。"
+        : pct >= 90
+        ? "🏆 太稳了！你已经掌握得非常扎实！"
+        : pct >= 70
+        ? "👏 成绩不错！把下面标红的错题再看一遍就稳了。"
+        : "💪 别气馁！排障高手都是踩坑练出来的，先看看错题解析吧。";
+      var masteredTip =
+        examState.masteredInRun > 0
+          ? " · 本次已成功攻克并移出错题本 " + examState.masteredInRun + " 题"
+          : "";
       var bannerTone = pct >= 80 ? "ok" : pct >= 60 ? "warn" : "err";
 
       scoreBannerHtml =
@@ -1935,7 +2349,9 @@
         correctCount +
         " 题 · 答错/未答 " +
         wrongCount +
-        " 题）</p>" +
+        " 题" +
+        masteredTip +
+        "）</p>" +
         "</div>" +
         '<div class="exam-score-actions">' +
         '<button type="button" class="btn-ghost" id="btn-exam-filter-wrong">' +
@@ -1944,24 +2360,41 @@
           : "只看错题 (" + wrongCount + ")") +
         "</button>" +
         '<button type="button" class="btn-ghost" id="btn-exam-retry">🔄 重做本组</button>' +
-        '<button type="button" class="btn-primary-blue" id="btn-exam-again">🎲 再抽一组</button>' +
+        '<button type="button" class="btn-primary-blue" id="btn-exam-again">' +
+        (examState.mode === "wrongbook" ? "📕 刷新错题本" : "🎲 再抽一组") +
+        "</button>" +
         "</div>" +
         "</div>";
     }
 
     var bodyHtml = "";
     if (qs.length === 0) {
+      var emptyTitle =
+        examState.mode === "wrongbook"
+          ? wrongTotalCount === 0
+            ? "🎉 错题本目前是空的，太棒了！"
+            : "当前筛选条件下没有错题"
+          : "当前筛选条件下暂时没有匹配的题目";
+      var emptyDesc =
+        examState.mode === "wrongbook"
+          ? "去「自由刷题」或「限时仿真模考」练习，答错的题目会自动收集到这里。"
+          : "试试切换上方「全部阶段」或「全部题型」。";
       bodyHtml =
         '<div class="lesson-pane" style="text-align: center; padding: 36px 24px;">' +
-        "<h3>该阶段暂时还没有可用的随堂题目</h3>" +
-        "<p style=\"color: var(--text-muted);\">切换上方「全部阶段」即可体验完整综合自测。</p>" +
+        "<h3>" +
+        emptyTitle +
+        "</h3>" +
+        '<p style="color: var(--text-muted);">' +
+        emptyDesc +
+        "</p>" +
         "</div>";
     } else {
       var cardsHtml = qs
         .map(function (quiz, idx) {
-          var hasAns = Object.prototype.hasOwnProperty.call(examState.answers, idx);
-          var chosen = hasAns ? examState.answers[idx] : -1;
-          var isCorrect = examState.submitted && hasAns && chosen === quiz.answer;
+          var isMulti = quiz.type === "multi";
+          var hasAns = hasExamAnswer(quiz, idx);
+          var chosen = hasAns ? examState.answers[idx] : isMulti ? [] : -1;
+          var isCorrect = examState.submitted && hasAns && isExamAnswerCorrect(quiz, chosen);
           var isWrong = examState.submitted && !isCorrect;
 
           if (examState.submitted && examState.reviewWrongOnly && isCorrect) {
@@ -1971,6 +2404,50 @@
           var optsHtml = quiz.options
             .map(function (optText, optIdx) {
               var cls = "quiz-opt";
+              var suffix = "";
+              if (isMulti) {
+                var selectedArr = Array.isArray(chosen) ? chosen : [];
+                var isPicked = selectedArr.indexOf(optIdx) !== -1;
+                var isKeyOpt = Array.isArray(quiz.answer) && quiz.answer.indexOf(optIdx) !== -1;
+                if (!examState.submitted) {
+                  if (isPicked) cls += " selected";
+                } else {
+                  if (isKeyOpt && isPicked) cls += " correct";
+                  else if (isKeyOpt && !isPicked) {
+                    cls += " missed";
+                    suffix = ' <span class="exam-missed-tag">漏选</span>';
+                  } else if (!isKeyOpt && isPicked) {
+                    cls += " wrong";
+                  }
+                }
+                var checkChar = examState.submitted
+                  ? isKeyOpt
+                    ? "☑"
+                    : isPicked
+                    ? "☒"
+                    : "☐"
+                  : isPicked
+                  ? "☑"
+                  : "☐";
+                return (
+                  '<button type="button" class="' +
+                  cls +
+                  '" data-exam-q="' +
+                  idx +
+                  '" data-exam-opt="' +
+                  optIdx +
+                  '" data-exam-multi="1"' +
+                  (examState.submitted ? " disabled" : "") +
+                  ">" +
+                  '<span class="exam-multi-check">' +
+                  checkChar +
+                  "</span>" +
+                  formatInlineCodeHtml(formatOptionPrefix(optText, optIdx)) +
+                  suffix +
+                  "</button>"
+                );
+              }
+
               if (!examState.submitted) {
                 if (chosen === optIdx) cls += " selected";
               } else {
@@ -1997,13 +2474,51 @@
             .replace(/^(\d+[\.\、：:]\s*|Q\d+[\.\、：:]\s*)/i, "")
             .trim();
 
+          var typeBadgeHtml = isMulti
+            ? '<span class="badge badge-type-multi">多选题</span>'
+            : quiz.type === "judge"
+            ? '<span class="badge badge-type-judge">判断题</span>'
+            : '<span class="badge badge-plan">单选题</span>';
+          var caseBadgeHtml = quiz.isCase
+            ? '<span class="badge badge-type-case">回显排障</span>'
+            : "";
+          var codeBadgeHtml = quiz.examCode
+            ? '<span class="badge badge-exam-code">' + escapeHtml(quiz.examCode) + "</span>"
+            : "";
+
+          var codeBlockHtml = quiz.codeBlock
+            ? '<pre class="exam-cli-block"><code>' + escapeHtml(quiz.codeBlock) + "</code></pre>"
+            : "";
+
           var explainHtml = "";
           if (examState.submitted) {
+            var ansLabel = "";
+            if (isMulti && Array.isArray(quiz.answer)) {
+              ansLabel =
+                "（正确答案：" +
+                sortNumArray(quiz.answer)
+                  .map(function (n) {
+                    return String.fromCharCode(65 + n);
+                  })
+                  .join("、") +
+                "）";
+            }
             var prefix = isCorrect
               ? "✅ 回答正确！"
               : hasAns
-              ? "❌ 这题选错了，看看解析："
-              : "⏰ 这题未作答，看看解析：";
+              ? "❌ 这题选错了" + ansLabel + "，看看解析："
+              : "⏰ 这题未作答" + ansLabel + "，看看解析：";
+            var sourceBtn = quiz.lessonId
+              ? '<div class="exam-source-link">' +
+                '<button type="button" class="btn-ghost" data-nav="#lesson/' +
+                escapeAttr(quiz.lessonId) +
+                '/1">↩ 回到来源课程：第 ' +
+                escapeHtml(quiz.lessonOrder) +
+                " 课 · " +
+                escapeHtml(quiz.lessonTitle) +
+                "</button>" +
+                "</div>"
+              : "";
             explainHtml =
               '<div class="quiz-explain' +
               (isWrong ? " exam-explain-wrong" : "") +
@@ -2012,21 +2527,16 @@
               prefix +
               "</strong> " +
               formatInlineCodeHtml(quiz.explain) +
-              '<div class="exam-source-link">' +
-              '<button type="button" class="btn-ghost" data-nav="#lesson/' +
-              escapeAttr(quiz.lessonId) +
-              '/1">↩ 回到来源课程：第 ' +
-              escapeHtml(quiz.lessonOrder) +
-              " 课 · " +
-              escapeHtml(quiz.lessonTitle) +
-              "</button>" +
-              "</div>" +
+              sourceBtn +
               "</div>";
           }
 
           return (
             '<div class="quiz-card">' +
             '<div class="exam-card-meta">' +
+            typeBadgeHtml +
+            caseBadgeHtml +
+            codeBadgeHtml +
             '<span class="badge ' +
             stageBadgeClass(quiz.stage) +
             '">' +
@@ -2039,7 +2549,7 @@
               ? '<span class="badge ' +
                 (isCorrect ? "badge-ready" : "badge-err") +
                 '" style="margin-left: auto;">' +
-                (isCorrect ? "✓ 正确" : "✗ 待巩固") +
+                (isCorrect ? "✓ 正确" : "✗ 已入错题本") +
                 "</span>"
               : "") +
             "</div>" +
@@ -2047,7 +2557,9 @@
             (idx + 1) +
             ". " +
             formatInlineCodeHtml(cleanQ) +
+            (isMulti ? ' <span class="exam-multi-hint">（可多选，少选/多选均不得分）</span>' : "") +
             "</div>" +
+            codeBlockHtml +
             '<div class="quiz-opts">' +
             optsHtml +
             "</div>" +
@@ -2073,7 +2585,9 @@
           "</div>"
         : '<div class="pane-footer-nav">' +
           '<button type="button" class="btn-ghost" data-nav="#roadmap">← 返回全景路线图</button>' +
-          '<button type="button" class="btn-primary-blue" id="btn-exam-again-bottom">🎲 再抽一组新题</button>' +
+          '<button type="button" class="btn-primary-blue" id="btn-exam-again-bottom">' +
+          (examState.mode === "wrongbook" ? "📕 刷新错题本" : "🎲 再抽一组新题") +
+          "</button>" +
           "</div>";
 
       bodyHtml =
@@ -2084,14 +2598,30 @@
         "</section>";
     }
 
-    dom.appMain.innerHTML = headerHtml + controlsHtml + bodyHtml;
+    dom.appMain.innerHTML = headerHtml + controlsHtml + timerBarHtml + bodyHtml;
     window.scrollTo({ top: 0, behavior: "smooth" });
 
     var examMain = dom.appMain;
+    var modeBtns = examMain.querySelectorAll("[data-exam-mode]");
+    for (var m = 0; m < modeBtns.length; m++) {
+      modeBtns[m].addEventListener("click", function () {
+        examState.mode = this.getAttribute("data-exam-mode") || "practice";
+        buildNewExamSet();
+        renderExamView();
+      });
+    }
     var stageBtns = examMain.querySelectorAll("[data-exam-stage]");
     for (var s = 0; s < stageBtns.length; s++) {
       stageBtns[s].addEventListener("click", function () {
         examState.stage = this.getAttribute("data-exam-stage") || "all";
+        buildNewExamSet();
+        renderExamView();
+      });
+    }
+    var typeBtns = examMain.querySelectorAll("[data-exam-type]");
+    for (var t = 0; t < typeBtns.length; t++) {
+      typeBtns[t].addEventListener("click", function () {
+        examState.qType = this.getAttribute("data-exam-type") || "all";
         buildNewExamSet();
         renderExamView();
       });
@@ -2112,34 +2642,64 @@
         renderExamView();
       });
     }
+    var btnClearWrong = document.getElementById("btn-exam-clear-wrong");
+    if (btnClearWrong) {
+      btnClearWrong.addEventListener("click", function () {
+        clearAllWrongQuestions();
+        buildNewExamSet();
+        renderExamView();
+      });
+    }
     var optBtns = examMain.querySelectorAll(".quiz-opt[data-exam-q]");
     for (var o = 0; o < optBtns.length; o++) {
       optBtns[o].addEventListener("click", function () {
         if (examState.submitted) return;
         var qIdx = parseInt(this.getAttribute("data-exam-q"), 10);
         var oIdx = parseInt(this.getAttribute("data-exam-opt"), 10);
-        examState.answers[qIdx] = oIdx;
-        var card = this.closest(".quiz-card");
-        if (card) {
-          var siblings = card.querySelectorAll(".quiz-opt");
-          for (var k = 0; k < siblings.length; k++) {
-            siblings[k].classList.remove("selected");
+        var isMultiOpt = this.getAttribute("data-exam-multi") === "1";
+        if (isMultiOpt) {
+          var cur = Array.isArray(examState.answers[qIdx])
+            ? examState.answers[qIdx].slice()
+            : [];
+          var pos = cur.indexOf(oIdx);
+          if (pos === -1) {
+            cur.push(oIdx);
+            this.classList.add("selected");
+          } else {
+            cur.splice(pos, 1);
+            this.classList.remove("selected");
           }
+          var chk = this.querySelector(".exam-multi-check");
+          if (chk) chk.textContent = pos === -1 ? "☑" : "☐";
+          if (cur.length > 0) {
+            examState.answers[qIdx] = sortNumArray(cur);
+          } else {
+            delete examState.answers[qIdx];
+          }
+        } else {
+          examState.answers[qIdx] = oIdx;
+          var card = this.closest(".quiz-card");
+          if (card) {
+            var siblings = card.querySelectorAll(".quiz-opt");
+            for (var k = 0; k < siblings.length; k++) {
+              siblings[k].classList.remove("selected");
+            }
+          }
+          this.classList.add("selected");
         }
-        this.classList.add("selected");
+        var totalAns = 0;
+        for (var ai = 0; ai < examState.questions.length; ai++) {
+          if (hasExamAnswer(examState.questions[ai], ai)) totalAns++;
+        }
         var ansEl = document.getElementById("exam-answered-count");
-        if (ansEl) {
-          ansEl.textContent = String(Object.keys(examState.answers).length);
-        }
+        if (ansEl) ansEl.textContent = String(totalAns);
+        var tAnsEl = document.getElementById("exam-timer-answered");
+        if (tAnsEl) tAnsEl.textContent = String(totalAns);
       });
     }
     var btnSubmit = document.getElementById("btn-exam-submit");
     if (btnSubmit) {
-      btnSubmit.addEventListener("click", function () {
-        examState.submitted = true;
-        examState.reviewWrongOnly = false;
-        renderExamView();
-      });
+      btnSubmit.addEventListener("click", submitCurrentExam);
     }
     var btnWrongToggle = document.getElementById("btn-exam-filter-wrong");
     if (btnWrongToggle) {
@@ -2151,9 +2711,15 @@
     var btnRetry = document.getElementById("btn-exam-retry");
     if (btnRetry) {
       btnRetry.addEventListener("click", function () {
+        stopExamTimer();
         examState.answers = {};
         examState.submitted = false;
         examState.reviewWrongOnly = false;
+        examState.autoSubmitted = false;
+        examState.masteredInRun = 0;
+        if (examState.mode === "timed" && examState.questions.length > 0) {
+          startExamTimer(examState.timedTotalSec);
+        }
         renderExamView();
       });
     }
@@ -2614,6 +3180,7 @@
       dom.sidebarLessons.addEventListener("click", function (e) {
         var toggleBtn = e.target.closest("[data-toggle-stage]");
         if (toggleBtn) {
+          e.stopPropagation();
           var stId = toggleBtn.getAttribute("data-toggle-stage");
           if (stId) {
             sidebarStageOpen[stId] = !sidebarStageOpen[stId];
@@ -2764,10 +3331,14 @@
         hideTermPopover();
       }
 
+      var clickInsideSidebar =
+        Boolean(e.target.closest("#sidebar")) ||
+        (typeof e.composedPath === "function" &&
+          e.composedPath().indexOf(dom.sidebar) !== -1);
       if (
         dom.sidebar &&
         dom.sidebar.classList.contains("open") &&
-        !e.target.closest("#sidebar") &&
+        !clickInsideSidebar &&
         !e.target.closest("#btn-mobile-menu")
       ) {
         closeMobileSidebar();

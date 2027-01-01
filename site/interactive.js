@@ -1983,10 +1983,32 @@
     }
   }
 
+  function hasCliDrill(lessonId) {
+    return Boolean(
+      window._DATACOM_CLI_DRILL_MAP &&
+        typeof window._DATACOM_CLI_DRILL_MAP[lessonId] === "function"
+    );
+  }
+
+  function mountCliDrill(lessonId, containerEl, onAllMissionsDone) {
+    if (!containerEl) return;
+    if (hasCliDrill(lessonId)) {
+      window._DATACOM_CLI_DRILL_MAP[lessonId](containerEl, onAllMissionsDone);
+    } else {
+      containerEl.innerHTML =
+        '<div class="lab-feedback warn">未找到对应的实机 CLI 练习组件：<code>' +
+        escapeHtml(lessonId) +
+        "</code></div>";
+    }
+  }
+
   window.DATACOM_INTERACTIVE = {
     mountVisualizer: mountVisualizer,
     mountLab: mountLab,
+    hasCliDrill: hasCliDrill,
+    mountCliDrill: mountCliDrill,
     registerVisualizer: window.DATACOM_REGISTER_VIZ,
-    registerLab: window.DATACOM_REGISTER_LAB
+    registerLab: window.DATACOM_REGISTER_LAB,
+    registerCliDrill: window.DATACOM_REGISTER_CLI_DRILL
   };
 })();

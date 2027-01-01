@@ -291,13 +291,13 @@ window.DATACOM_CURRICULUM = {
       id: "HCIP-Core",
       badgeClass: "badge-hcip-core",
       shortName: "阶段二 · HCIP-Core V1.0",
-      title: "阶段二：HCIP-Datacom Core V1.0（核心进阶篇 · 11 节大课 / 32 门官方课）",
+      title: "阶段二：HCIP-Datacom Core V1.0（核心进阶篇 · 11 大模块 · 29 节微课 / 32 门官方课）",
       subtitle: "官方教材 1,435 页 + YunShan 实验手册 231 页 · 考试代码 H12-821。本站将官方 32 门独立课程 / 13 大考点 / 15 个子实验整合为 11 节循序渐进的实战大课，难度逐级拉满。",
       sourceDoc: "官方依据：HCIP-Datacom-Core Technology V1.0 版本说明（32 门课程 / 13 大考点 / 10 大实验 · H12-821）",
       modules: [
         {
           id: "hcip-c1-device-routing",
-          title: "1. 认识高端网络设备与 IP 路由基础（✨ 已细拆 2 节微课）",
+          title: "C1. 认识高端网络设备与 IP 路由基础（✨ 已细拆 2 节微课）",
           weight: "3%",
           summary: "拆开机房半人高的框式核心交换机/路由器，看懂 MPU/LPU/SFU 三大板卡与三平面分离，吃透 RIB/FIB 选优比武与 import-route 引入前提。",
           tags: ["✨ 已细拆2课", "MPU/LPU/SFU", "三平面分离", "RIB与FIB", "import-route"],
@@ -318,7 +318,7 @@ window.DATACOM_CURRICULUM = {
         },
         {
           id: "hcip-c2-ospf-core",
-          title: "2. OSPF 核心知识：状态机、LSA、特殊区域与汇总（✨ 已细拆 3 节微课）",
+          title: "C2. OSPF 核心知识：状态机、LSA、特殊区域与汇总（✨ 已细拆 3 节微课）",
           weight: "16%",
           summary: "HCIP 核心重头戏！从 5 种报文与 7 个状态机逐帧排障，一路打通 1/2/3/4/5 类 LSA、OE1/OE2、Stub / Totally Stub / NSSA「7 转 5」与路由汇总。",
           tags: ["✨ 已细拆3课", "5种报文7状态机", "1~5类LSA与OE1/2", "Stub/NSSA 7转5", "路由汇总"],
@@ -344,7 +344,7 @@ window.DATACOM_CURRICULUM = {
         },
         {
           id: "hcip-c3-isis",
-          title: "3. IS-IS 核心原理与配置（✨ 已细拆 2 节微课）",
+          title: "C3. IS-IS 核心原理与配置（✨ 已细拆 2 节微课）",
           weight: "8%",
           summary: "认识运营商骨干网与大型金融网最偏爱的另一位链路状态猛将 IS-IS：看懂独特的 NET 地址、Level-1/Level-2 分层、DIS 抢占选举与 CSNP/PSNP 两步同步。",
           tags: ["✨ 已细拆2课", "NET三段地址", "Level-1/2分层", "DIS抢占无备胎", "CSNP/PSNP"],
@@ -365,7 +365,7 @@ window.DATACOM_CURRICULUM = {
         },
         {
           id: "hcip-c4-bgp",
-          title: "4. BGP 核心知识与 EVPN 基础（✨ 已细拆 4 节微课）",
+          title: "C4. BGP 核心知识与 EVPN 基础（✨ 已细拆 4 节微课）",
           weight: "17%",
           summary: "HCIP Core 分值第一大章！从 AS 与 TCP 179、EBGP/IBGP 差异与 next-hop-local 避坑，一路通关五大属性、路由反射器 RR、华为选路黄金顺序与 MP-BGP EVPN。",
           tags: ["✨ 已细拆4课", "最高分值17%", "next-hop-local", "路由反射器RR", "选路黄金顺序", "EVPN入门"],
@@ -396,7 +396,7 @@ window.DATACOM_CURRICULUM = {
         },
         {
           id: "hcip-c5-route-control",
-          title: "5. 路由策略与流量转发路径控制（✨ 已细拆 3 节微课）",
+          title: "C5. 路由策略与流量转发路径控制（✨ 已细拆 3 节微课）",
           weight: "10%",
           summary: "从“网络能通就行”升级到“我想让流量走哪条专线就走哪条”：掌握抓路由的筛子（IP-Prefix）、改属性的手术刀（Route-Policy）、双点双向防环和按部门指路的策略路由（PBR / MQC）。",
           tags: ["✨ 已细拆3课", "IP-Prefix前缀列表", "Route-Policy", "双点双向防环", "PBR策略路由", "MQC流控"],
@@ -422,7 +422,7 @@ window.DATACOM_CURRICULUM = {
         },
         {
           id: "hcip-c6-switching-core",
-          title: "6. 交换技术核心：RSTP、MSTP 与堆叠集群（✨ 已细拆 3 节微课）",
+          title: "C6. 交换技术核心：RSTP、MSTP 与堆叠集群（✨ 已细拆 3 节微课）",
           weight: "7%",
           summary: "解决老版 STP 断线要傻等 30~50 秒的痛点：用 RSTP 实现秒级自愈，用 MSTP 让不同部门流量分走不同备线不闲置，再用 iStack/CSS 堆叠把多台交换机合体成一台。",
           tags: ["✨ 已细拆3课", "RSTP秒级收敛", "MSTP多实例负载", "边缘端口EP", "iStack/CSS堆叠", "MAD防脑裂"],
@@ -448,7 +448,7 @@ window.DATACOM_CURRICULUM = {
         },
         {
           id: "hcip-c7-multicast",
-          title: "7. IP 组播基础：IGMP 与 PIM（✨ 已细拆 3 节微课）",
+          title: "C7. IP 组播基础：IGMP 与 PIM（✨ 已细拆 3 节微课）",
           weight: "9%",
           summary: "企业开全员高清视频大会时只发 1 份数据流按需复制！从 D 类频道号、01-00-5E MAC 映射与 RPF 防环，一路打通 IGMP v1/v2/v3、二层 Snooping 和 PIM-DM / PIM-SM 集合点 RP。",
           tags: ["✨ 已细拆3课", "239私有频道号", "32:1组播MAC", "RPF逆向防环", "IGMP Snooping", "PIM-SM与RP"],
@@ -474,7 +474,7 @@ window.DATACOM_CURRICULUM = {
         },
         {
           id: "hcip-c8-ipv6",
-          title: "8. IPv6 核心知识：ICMPv6、NDP 与自动配置（✨ 已细拆 3 节微课）",
+          title: "C8. IPv6 核心知识：ICMPv6、NDP 与自动配置（✨ 已细拆 3 节微课）",
           weight: "3%",
           summary: "深入 IPv6 内脏机制：彻底扔掉广播和 ARP！吃透 GUA/ULA/FE80 全家族地址、NDP 五种核心报文（RS/RA、NS/NA、DAD、Redirect），以及 EUI-64 与 M/O 标志位联动 DHCPv6。",
           tags: ["✨ 已细拆3课", "GUA/ULA/FE80", "请求节点组播", "NDP替代ARP", "EUI-64算例", "SLAAC与DHCPv6"],
@@ -500,7 +500,7 @@ window.DATACOM_CURRICULUM = {
         },
         {
           id: "hcip-c9-security-vpn",
-          title: "9. 网络安全、华为防火墙、VPN 与 VRF（✨ 已细拆 2 节微课）",
+          title: "C9. 网络安全、华为防火墙、VPN 与 VRF（✨ 已细拆 2 节微课）",
           weight: "9%",
           summary: "把企业边界防守升级到专业级：掌握华为防火墙安全区域（Zone）与状态检测、设备防攻击加固（CPCAR）、跨公网加密 VPN 隧道，以及一台路由器切多张表的 VRF。",
           tags: ["✨ 已细拆2课", "防火墙安全域Zone", "状态检测", "CPCAR限速", "GRE/IPsec VPN", "VRF虚拟路由表"],
@@ -521,7 +521,7 @@ window.DATACOM_CURRICULUM = {
         },
         {
           id: "hcip-c10-reliability",
-          title: "10. 网络高可靠性：VRRP 双网关与 BFD 毫秒级检测（✨ 已细拆 2 节微课）",
+          title: "C10. 网络高可靠性：VRRP 双网关与 BFD 毫秒级检测（✨ 已细拆 2 节微课）",
           weight: "8%",
           summary: "企业核心网绝不允许“一台网关坏了全公司断网半天”！学会用 VRRP 搭双机热备虚拟网关，再配上 BFD 心电监护仪把故障切换压缩到几十毫秒。",
           tags: ["✨ 已细拆2课", "VRRP虚拟网关", "Track防黑洞", "双组负载分担", "BFD毫秒检测"],
@@ -542,7 +542,7 @@ window.DATACOM_CURRICULUM = {
         },
         {
           id: "hcip-c11-wlan-solutions",
-          title: "11. 网络服务、大型园区 WLAN 与企业数通方案（✨ 已细拆 2 节微课）",
+          title: "C11. 网络服务、大型园区 WLAN 与企业数通方案（✨ 已细拆 2 节微课）",
           weight: "10%",
           summary: "站在架构师视角俯瞰万人园区网：搞定跨网段 DHCP 中继与 FCAPS/Telemetry 网管进化、边走边打视频不掉线的大型无线漫游与 NAC 准入，以及园区、数据中心与 SD-WAN 全景方案。",
           tags: ["✨ 已细拆2课", "DHCP Relay中继", "FCAPS与Telemetry", "VLAN Pool与漫游", "NAC准入", "三大全景方案"],
@@ -567,13 +567,13 @@ window.DATACOM_CURRICULUM = {
       id: "HCIP-Adv",
       badgeClass: "badge-hcip-adv",
       shortName: "阶段三 · HCIP-Adv V1.0",
-      title: "阶段三：HCIP-Datacom Advanced R&S V1.0（高阶实战篇 · 6 节大课 / 12 门官方课）",
+      title: "阶段三：HCIP-Datacom Advanced R&S V1.0（高阶实战篇 · 6 大模块 · 15 节微课 / 12 门官方课）",
       subtitle: "官方教材 733 页 + YunShan 实验手册 100 页 · 考试代码 H12-831。本站将官方 12 门独立课程 / 8 大考点 / 6 大综合实验整合为 6 节高阶排障与架构大课。",
       sourceDoc: "官方依据：HCIP-Datacom-Advanced Routing & Switching Technology V1.0 版本说明（12 门课程 / 8 大考点 / 6 大实验 · H12-831）",
       modules: [
         {
           id: "hcip-a1-igp-adv",
-          title: "1. IGP 高级特性：快速收敛与 FRR 逃生路（✨ 已细拆 2 节微课）",
+          title: "A1. IGP 高级特性：快速收敛与 FRR 逃生路（✨ 已细拆 2 节微课）",
           weight: "17%",
           summary: "把 OSPF 和 IS-IS 调校到金融级毫秒响应：不用全网推倒重算地图（PRC），平时提前备好无环逃生辅路（Auto FRR），再用 FA 转发地址与 L2→L1 路由渗透消除次优绕远路。",
           tags: ["✨ 已细拆2课", "PRC部分重算", "智能定时器", "LFA Auto FRR", "FA转发地址", "IS-IS路由渗透"],
@@ -594,7 +594,7 @@ window.DATACOM_CURRICULUM = {
         },
         {
           id: "hcip-a2-bgp-adv",
-          title: "2. BGP 高级特性与大规模反射器组网（✨ 已细拆 1 节微课）",
+          title: "A2. BGP 高级特性与大规模反射器组网（✨ 已细拆 1 节微课）",
           weight: "10%",
           summary: "驾驭 90 万条路由的省心利器：用正则表达式精准筛选途经某运营商的路由，用 Community、Peer Group 和 ORF 省配置省带宽，搭高可靠双路由反射器集群。",
           tags: ["✨ 已细拆1课", "AS_Path正则", "Community团体", "ORF按需收路由", "双RR防环"],
@@ -610,7 +610,7 @@ window.DATACOM_CURRICULUM = {
         },
         {
           id: "hcip-a3-ipv6-routing",
-          title: "3. IPv6 路由全景：静态、OSPFv3、IS-IS(IPv6) 与 BGP4+（✨ 已细拆 2 节微课）",
+          title: "A3. IPv6 路由全景：静态、OSPFv3、IS-IS(IPv6) 与 BGP4+（✨ 已细拆 2 节微课）",
           weight: "20%",
           summary: "高阶考试占比并列最高（20%）的现代必修课！全面打通 IPv6 静态路由避坑以及 IPv4 + IPv6 双栈企业网与骨干网的三大动态路由协议。",
           tags: ["✨ 已细拆2课", "高分重点20%", "FE80必带出接口", "OSPFv3 8/9类LSA", "IS-IS多拓扑MT", "BGP4+"],
@@ -631,7 +631,7 @@ window.DATACOM_CURRICULUM = {
         },
         {
           id: "hcip-a4-eth-adv",
-          title: "4. 以太网高级技术与接入层交换安全（✨ 已细拆 4 节微课）",
+          title: "A4. 以太网高级技术与接入层交换安全（✨ 已细拆 4 节微课）",
           weight: "10%",
           summary: "把接入层交换机武装到牙齿：用 Super-VLAN 省 IP、MUX VLAN 管访客权限、QinQ 双层标签跨城透传，再用 DHCP Snooping + DAI + IPSG 与 6 件二层装甲彻底封杀私接小路由与仿冒攻击。",
           tags: ["✨ 已细拆4课", "Super-VLAN省IP", "MUX VLAN精细隔离", "QinQ双层标签", "DHCP Snooping", "二层安全装甲"],
@@ -662,7 +662,7 @@ window.DATACOM_CURRICULUM = {
         },
         {
           id: "hcip-a5-mpls-vpn",
-          title: "5. MPLS 标签交换与 BGP/MPLS IP VPN 专网架构（✨ 已细拆 4 节微课）",
+          title: "A5. MPLS 标签交换与 BGP/MPLS IP VPN 专网架构（✨ 已细拆 4 节微课）",
           weight: "19%",
           summary: "揭秘电信/联通怎么给银行、政企客户开通全国分支互联专线：从 4 字节标签与静态 LSP、LDP/PHP 标签 3，一路打通 VRF + RD/RT 双层标签与 OSPF Sham-Link 防环。",
           tags: ["✨ 已细拆4课", "核心大题19%", "静态LSP", "LDP与PHP标签3", "VRF+RD+RT", "OSPF防环与Sham-Link"],
@@ -693,7 +693,7 @@ window.DATACOM_CURRICULUM = {
         },
         {
           id: "hcip-a6-ops-cutover",
-          title: "6. 网络日常运维、结构化故障排除与生产网割接（✨ 已细拆 2 节微课）",
+          title: "A6. 网络日常运维、结构化故障排除与生产网割接（✨ 已细拆 2 节微课）",
           weight: "24%",
           summary: "高阶考试占比第一（合计 24%）的真功夫！从考证做题跨越到真实生产一线：学会日常健康巡检、端口镜像无损抓包、六步结构化排障，以及零事故深夜生产网络割接。",
           tags: ["✨ 已细拆2课", "最高占比24%", "光衰/CRC巡检", "端口镜像抓包", "结构化排障六步法", "割接基线与回退"],
