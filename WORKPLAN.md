@@ -13,16 +13,16 @@
 | **WP-00** | ✅ | 架构 + 阶段 0（`0-1~0-4`）+ HCIA 第 1 章（`1-1~1-4`） | **8** | `lessons-zero.js`、`interactive/zero.js`、`lessons-hcia-p0.js`、`interactive/hcia-p0.js` | 已退役 `lessons.js` 中的 `hcia-net-basics` | 已完成（样板） |
 | **WP-01** | ✅ | HCIA 第 3 章（以太交换全套 · **顺带前移解决课序倒挂**） | **4** | `lessons-hcia-w1.js`、`interactive/hcia-w1.js` | 替换 `hcia-switching`（保留 `hcia-ip-interconnect` 给 WP-02） | 1 对话 |
 | **WP-02** | ✅ | HCIA 第 2A/2B 章（VLAN 间路由、DHCP、IPv6、路由表与 OSPF） | **5** | `lessons-hcia-w2.js`、`interactive/hcia-w2.js` | 退役 `lessons-hcia-p1.js`、`interactive/hcia-p1.js`；移除 `lessons.js` 中 `hcia-ospf-intro` | 1 对话 |
-| **WP-03** | `[ ]` | HCIA 第 4/5/6 章（ACL、NAT、AAA、SSH/STelnet、WLAN） | **6** | `lessons-hcia-w3.js`、`interactive/hcia-w3.js` | 退役 `lessons-hcia-p2.js`、`interactive/hcia-p2.js` | 1 对话 |
-| **WP-04** | `[ ]` | HCIA 第 7/8 章（网管自动化、Paramiko、园区三层、Spine-Leaf） | **4** | `lessons-hcia-w4.js`、`interactive/hcia-w4.js` | 退役 `lessons-hcia-p3.js`、`interactive/hcia-p3.js`（**HCIA 23 课全满**） | 1 对话 |
-| **WP-05** | `[ ]` | HCIP-Core 第 1/2 章（框式硬件/RIB-FIB + OSPF 核心全家桶） | **5** | `lessons-core-w5.js`、`interactive/core-w5.js` | 替换 `hcip-device-routing`（`lessons-core-p1.js` 暂留 `hcip-isis`）+ 移除 `lessons.js` 中 `hcip-ospf-areas` | 1 对话 |
-| **WP-06** | `[ ]` | HCIP-Core 第 3/4 章（IS-IS 全套 + BGP 全家桶与 EVPN） | **6** | `lessons-core-w6.js`、`interactive/core-w6.js` | 退役 `lessons-core-p1.js`、`interactive/core-p1.js`；替换 `hcip-bgp`（`core-p2` 暂留 `hcip-route-control`） | 1 对话 |
-| **WP-07** | `[ ]` | HCIP-Core 第 5/6 章（路由策略/PBR/MQC + RSTP/MSTP/堆叠） | **6** | `lessons-core-w7.js`、`interactive/core-w7.js` | 退役 `lessons-core-p2.js`、`interactive/core-p2.js`、`lessons-core-p3.js`、`interactive/core-p3.js` | 1 对话 |
-| **WP-08** | `[ ]` | HCIP-Core 第 7/8 章（组播全家桶 + IPv6 核心全家桶） | **6** | `lessons-core-w8.js`、`interactive/core-w8.js` | 退役 `lessons-core-p4.js`、`interactive/core-p4.js` | 1 对话 |
-| **WP-09** | `[ ]` | HCIP-Core 第 9/10/11 章（防火墙/VPN/VRF、VRRP/BFD、WLAN/方案） | **6** | `lessons-core-w9.js`、`interactive/core-w9.js` | 退役 `lessons-core-p5.js`、`interactive/core-p5.js`、`lessons-core-p6.js`、`interactive/core-p6.js`（**HCIP-Core 29 课全满**） | 1 对话 |
-| **WP-10** | `[ ]` | HCIP-Adv 第 1/2/3 章（IGP 高阶 + BGP 高阶 + IPv6 路由全景） | **5** | `lessons-adv-w10.js`、`interactive/adv-w10.js` | 退役 `lessons-adv-p1.js`、`interactive/adv-p1.js`；替换 `hcip-ipv6-routing`（`adv-p2` 暂留 `hcip-eth-adv`） | 1 对话 |
-| **WP-11** | `[ ]` | HCIP-Adv 第 4 章（Super-VLAN、MUX VLAN、QinQ、交换安全） | **4** | `lessons-adv-w11.js`、`interactive/adv-w11.js` | 退役 `lessons-adv-p2.js`、`interactive/adv-p2.js` | 1 对话 |
-| **WP-12** | `[ ]` | HCIP-Adv 第 5/6 章（MPLS VPN 全家桶 + 运维/排障/割接） | **6** | `lessons-adv-w12.js`、`interactive/adv-w12.js` | 退役 `lessons-adv-p3.js`、`interactive/adv-p3.js`（**全站 71 课圆满收官**） | 1 对话 |
+| **WP-03** | ✅ | HCIA 第 4/5/6 章（ACL、NAT、AAA、SSH/STelnet、WLAN） | **6** | `lessons-hcia-w3.js`、`interactive/hcia-w3.js` | 退役 `lessons-hcia-p2.js`、`interactive/hcia-p2.js` | 1 对话 |
+| **WP-04** | ✅ | HCIA 第 7/8 章（网管自动化、Paramiko、园区三层、Spine-Leaf） | **4** | `lessons-hcia-w4.js`、`interactive/hcia-w4.js` | 退役 `lessons-hcia-p3.js`、`interactive/hcia-p3.js`（**HCIA 23 课全满**） | 1 对话 |
+| **WP-05** | ✅ | HCIP-Core 第 1/2 章（框式硬件/RIB-FIB + OSPF 核心全家桶） | **5** | `lessons-core-w5.js`、`interactive/core-w5.js` | 替换 `hcip-device-routing`（`lessons-core-p1.js` 暂留 `hcip-isis`）+ 移除 `lessons.js` 中 `hcip-ospf-areas` | 1 对话 |
+| **WP-06** | ✅ | HCIP-Core 第 3/4 章（IS-IS 全套 + BGP 全家桶与 EVPN） | **6** | `lessons-core-w6.js`、`interactive/core-w6.js` | 退役 `lessons-core-p1.js`、`interactive/core-p1.js`；替换 `hcip-bgp`（`core-p2` 暂留 `hcip-route-control`） | 1 对话 |
+| **WP-07** | ✅ | HCIP-Core 第 5/6 章（路由策略/PBR/MQC + RSTP/MSTP/堆叠） | **6** | `lessons-core-w7.js`、`interactive/core-w7.js` | 退役 `lessons-core-p2.js`、`interactive/core-p2.js`、`lessons-core-p3.js`、`interactive/core-p3.js` | 1 对话 |
+| **WP-08** | ✅ | HCIP-Core 第 7/8 章（组播全家桶 + IPv6 核心全家桶） | **6** | `lessons-core-w8.js`、`interactive/core-w8.js` | 退役 `lessons-core-p4.js`、`interactive/core-p4.js` | 1 对话 |
+| **WP-09** | ✅ | HCIP-Core 第 9/10/11 章（防火墙/VPN/VRF、VRRP/BFD、WLAN/方案） | **6** | `lessons-core-w9.js`、`interactive/core-w9.js` | 退役 `lessons-core-p5.js`、`interactive/core-p5.js`、`lessons-core-p6.js`、`interactive/core-p6.js`（**HCIP-Core 29 课全满**） | 1 对话 |
+| **WP-10** | ✅ | HCIP-Adv 第 1/2/3 章（IGP 高阶 + BGP 高阶 + IPv6 路由全景） | **5** | `lessons-adv-w10.js`、`interactive/adv-w10.js` | 退役 `lessons-adv-p1.js`、`interactive/adv-p1.js`；替换 `hcip-ipv6-routing`（`adv-p2` 暂留 `hcip-eth-adv`） | 1 对话 |
+| **WP-11** | ✅ | HCIP-Adv 第 4 章（Super-VLAN、MUX VLAN、QinQ、交换安全） | **4** | `lessons-adv-w11.js`、`interactive/adv-w11.js` | 退役 `lessons-adv-p2.js`、`interactive/adv-p2.js` | 1 对话 |
+| **WP-12** | ✅ | HCIP-Adv 第 5/6 章（MPLS VPN 全家桶 + 运维/排障/割接） | **6** | `lessons-adv-w12.js`、`interactive/adv-w12.js` | 退役 `lessons-adv-p3.js`、`interactive/adv-p3.js`（**全站 71 课圆满收官**） | 1 对话 |
 
 > 合计核对：`8 + 4 + 5 + 6 + 4 + 5 + 6 + 6 + 6 + 6 + 5 + 4 + 6 = 71` 节保姆微课（`ZERO: 4` · `HCIA: 23` · `HCIP-Core: 29` · `HCIP-Adv: 15`）。
 

@@ -182,115 +182,106 @@ window.DATACOM_CURRICULUM = {
         },
         {
           id: "hcia-m4-security",
-          title: "4. 网络安全基础与网络接入",
+          title: "4. 网络安全基础与网络接入（✨ 已细拆 3 节微课）",
           weight: "12%",
-          summary: "给园区网装上大门保安与总机号码：用 ACL 黑白名单拦截违规访问，用 NAT 让全公司私网电脑共享公网 IP 安全上网，并用 AAA 管好账号权限。",
-          tags: ["ACL过滤", "NAT地址转换", "AAA认证授权"],
-          lessonId: "hcia-security",
+          summary: "给园区网装上大门保安与总机号码：用 ACL 黑白名单拦截违规访问（含通配符掩码），用 NAT 让全公司私网电脑共享公网 IP 安全上网，并用 AAA 管好账号权限。",
+          tags: ["✨ 已细拆3课", "ACL与通配符掩码", "Easy IP与NAT Server", "AAA认证授权计费"],
+          lessonIds: [
+            "hcia-4-1-acl",
+            "hcia-4-2-nat",
+            "hcia-4-3-aaa"
+          ],
           points: [
             {
-              title: "ACL 访问控制列表（门卫黑白名单）",
-              desc: "掌握基本 ACL（只看谁发来的）与高级 ACL（看谁发给谁、访问什么端口），实现诸如“访客区禁止访问财务服务器”的精准管控。"
+              title: "4-1 基本 ACL、高级 ACL 与通配符掩码",
+              desc: "掌握 2000–2999 / 3000–3999 区别、通配符 0 严查 / 1 任意口诀，以及自上而下先拦后放铁律。"
             },
             {
-              title: "NAT 私网转公网与端口映射",
-              desc: "吃透静态 NAT、动态 NAT、NAPT 与最省公网 IP 的 Easy IP，以及怎么把内网 Web 服务器安全映射到公网供外部访问。"
+              title: "4-2 静态 NAT、NAPT、Easy IP 与 NAT Server",
+              desc: "对比五种 NAT 选型，吃透 Easy IP 端口复用会话表和 NAT Server 80 端口映射发布官网。"
             },
             {
-              title: "AAA 网络接入安全（你是谁？能干嘛？）",
-              desc: "理解认证（Authentication）、授权（Authorization）、计费（Accounting）三步曲，管住谁能登录设备、谁能连入公司内网。"
+              title: "4-3 AAA 认证、授权与计费",
+              desc: "一人一号区分 level 1 只读巡检与 level 15 最高权限，配齐 service-type ssh 与 VTY 绑定 AAA。"
             }
           ]
         },
         {
           id: "hcia-m5-services",
-          title: "5. 网络服务与应用",
+          title: "5. 网络服务与应用（✨ 已细拆 1 节微课）",
           weight: "3%",
-          summary: "告别明文裸奔的危险远程连接！学会管理网络设备的配置文件与系统固件，并用加密的 SSH / STelnet 安全远程运维机房。",
-          tags: ["SSH安全登录", "STelnet", "设备文件管理"],
-          lessonId: "hcia-services",
+          summary: "告别明文裸奔的危险远程连接！分清内存配置与闪存 save 防丢，用加密的 SSH / STelnet（TCP 22）和 SFTP 安全远程运维机房。",
+          tags: ["✨ 已细拆1课", "RAM与Flash save", "SSH/STelnet加密", "SFTP安全传文件"],
+          lessonIds: [
+            "hcia-5-1-files-ssh"
+          ],
           points: [
             {
-              title: "设备文件系统与配置备份恢复",
-              desc: "分清当前运行内存里的配置与断电不丢的保存文件，养成改配置前先备份、升级系统前先核查空间的工程好习惯。"
-            },
-            {
-              title: "SSH / STelnet 加密远程登录（替代老旧 Telnet）",
-              desc: "V2.0 重点更新：传统 Telnet 输密码在网线上是明文裸奔，学会配置更安全的 SSH / STelnet 远程管理机房交换机和路由器。"
-            },
-            {
-              title: "远程文件安全传输维护",
-              desc: "掌握通过安全通道上传系统补丁包、导出配置存档的日常远程运维基本操作。"
+              title: "5-1 设备文件系统、save 与 SSH / STelnet / SFTP",
+              desc: "掌握 dir/compare/save 防断电丢失，用 TCP 22 STelnet + protocol inbound ssh 封杀明文 Telnet，并启用 SFTP 安全传固件。"
             }
           ]
         },
         {
           id: "hcia-m6-wlan",
-          title: "6. WLAN 无线局域网基础",
+          title: "6. WLAN 无线局域网基础（✨ 已细拆 2 节微课）",
           weight: "14%",
-          summary: "公司几百个 Wi-Fi 吸顶盒子为什么走一圈不掉线？从家用单个无线路由，跨越到企业级「AC 控制器 + 瘦 AP」统一管控架构。",
-          tags: ["Wi-Fi射频基础", "AC+瘦AP架构", "CAPWAP隧道", "无线配置上线"],
-          lessonId: "hcia-wlan",
+          summary: "公司几百个 Wi-Fi 吸顶盒子为什么走一圈不掉线？从 2.4G/5G 信道规划与 AC+瘦 AP 架构，一路掌握 CAPWAP 隧道自动上线与转发模式选型。",
+          tags: ["✨ 已细拆2课", "1/6/11黄金信道", "AC+瘦AP架构", "CAPWAP与Option43", "直接vs隧道转发"],
+          lessonIds: [
+            "hcia-6-1-wlan-arch",
+            "hcia-6-2-capwap-forwarding"
+          ],
           points: [
             {
-              title: "Wi-Fi 频段、信道与 802.11 演进",
-              desc: "搞懂 2.4GHz（穿墙好但易堵车）和 5GHz/6GHz（车道宽网速快）的区别，明白相邻吸顶 AP 为什么要错开信道防互相干扰。"
+              title: "6-1 2.4G/5G 射频信道与「AC + 瘦 AP」架构",
+              desc: "牢记 2.4GHz 互不重叠黄金信道 1/6/11、高密办公优先 5GHz，对比胖 AP 与 AC + 瘦 AP 集中管控。"
             },
             {
-              title: "家用胖 AP vs 企业「AC + 瘦 AP」架构",
-              desc: "家里改个 Wi-Fi 密码只登一台路由，商场 300 个吸顶 AP 怎么改？看懂无线控制器（AC）集中下发配置的省心秘诀。"
-            },
-            {
-              title: "CAPWAP 隧道与 AP 自动上线流程",
-              desc: "追踪一个新吸顶 AP 插上网线 PoE 供电后，怎么领 IP、找到 AC 大脑、建好 CAPWAP 管理隧道并自动放出公司 Wi-Fi 信号。"
-            },
-            {
-              title: "直接转发与隧道转发选型",
-              desc: "分清员工刷视频流量是直接在楼层交换机就近卸货（直接转发），还是先打包送回核心机房 AC 统一安检（隧道转发）。"
+              title: "6-2 CAPWAP 隧道上线与直接/隧道转发",
+              desc: "追踪 PoE 供电 → DHCP Option 43 → UDP 5246 控制隧道 → normal 全流程，选对直接转发与隧道转发。"
             }
           ]
         },
         {
           id: "hcia-m7-ops",
-          title: "7. 网络管理、自动化运维与故障排除",
+          title: "7. 网络管理、自动化运维与故障排除（✨ 已细拆 2 节微课）",
           weight: "10%",
-          summary: "紧跟现代数通自动化趋势：不仅会用 SNMP 和新一代 NETCONF/RESTCONF 监控全网，还能写 Python Paramiko 脚本批量下发配置并系统排障。",
-          tags: ["SNMP与NETCONF", "Python Paramiko", "网络自动化", "基础排障"],
-          lessonId: "hcia-ops",
+          summary: "紧跟现代数通自动化趋势：不仅会用 SNMPv3 和新一代 YANG + NETCONF/RESTCONF 监控与安全下发配置，还能写 Python Paramiko 脚本批量巡检并用五步法系统排障。",
+          tags: ["✨ 已细拆2课", "SNMPv3与Trap", "NETCONF/RESTCONF", "Python Paramiko", "五步排障法"],
+          lessonIds: [
+            "hcia-7-1-snmp-netconf",
+            "hcia-7-2-paramiko-troubleshoot"
+          ],
           points: [
             {
-              title: "从传统 SNMP 到新一代 NETCONF / RESTCONF",
-              desc: "了解网管大屏怎么实时采集设备 CPU 和端口流量，以及 V2.0 新增的基于 YANG 模型的结构化自动配置接口。"
+              title: "7-1 SNMPv3、YANG 与新一代 NETCONF / RESTCONF",
+              desc: "分清 SNMP（UDP 161/162 盯状态报警）、YANG 标准模型图纸、NETCONF（SSH 830 事务回滚）与 RESTCONF（HTTPS 443 JSON 接口）。"
             },
             {
-              title: "Python + Paramiko 自动化批量运维",
-              desc: "V2.0 由老旧 Telnetlib 全面升级为加密 SSH 库 Paramiko：用几十行 Python 代码替你凌晨自动巡检 100 台交换机。"
-            },
-            {
-              title: "新手必备的网络故障排除套路",
-              desc: "遇到“上不了网”不再瞎猜乱重启：掌握从网线指示灯→本机 IP/网关→分段 Ping/Tracert 的科学定位步骤。"
+              title: "7-2 Python Paramiko 自动化与新手五步排障法",
+              desc: "用 SSH 加密库 Paramiko 替代明文 telnetlib 批量巡检 50 台设备；掌握「链路双 UP → IP/网关 → 分段 Ping → Tracert → 策略/DNS」五步定位法。"
             }
           ]
         },
         {
           id: "hcia-m8-campus-dc",
-          title: "8. 数据中心网络基础与园区典型组网",
+          title: "8. 数据中心网络基础与园区典型组网（✨ 已细拆 2 节微课）",
           weight: "8%",
-          summary: "把前面学的零散积木拼成真实工程蓝图：看懂经典企业园区的「接入-汇聚-核心」三层大楼组网，以及 V2.0 全新加入的云数据中心脊叶（Spine-Leaf）架构。",
-          tags: ["V2.0新增数据中心", "Spine-Leaf脊叶", "园区三层架构", "综合实战"],
-          lessonId: "hcia-campus-dc",
+          summary: "把前面学的零散积木拼成真实工程蓝图：看懂经典企业园区的「接入-汇聚-核心」三层大楼组网与四站接力，以及 V2.0 全新加入的云数据中心脊叶（Spine-Leaf）全互联架构。",
+          tags: ["✨ 已细拆2课", "园区三层架构", "四站接力复盘", "V2.0新增Spine-Leaf", "ECMP等价多路径"],
+          lessonIds: [
+            "hcia-8-1-campus-3tier",
+            "hcia-8-2-dc-spine-leaf"
+          ],
           points: [
             {
-              title: "中大型园区网三层经典架构",
-              desc: "看懂一栋总部大楼为什么分成接入层（插员工电脑与 AP）、汇聚层（做部门网关与策略）、核心层（高速转发去外网与服务器）。"
+              title: "8-1 园区网三层经典架构与四站接力全串联",
+              desc: "分清接入（终端/VLAN）、汇聚（VLANIF 网关/ACL）、核心（极速转发）三层职责，串通 DHCP → VLAN/网关 → OSPF → ACL/NAT 端到端旅程。"
             },
             {
-              title: "数据中心网络基础与 Spine-Leaf 脊叶拓扑（V2.0 新增）",
-              desc: "云时代的服务器之间东西向流量暴增，认识扁平无阻塞的「脊（Spine）- 叶（Leaf）」两层高速数据中心网络长什么样。"
-            },
-            {
-              title: "园区网端到端全流程串联复盘",
-              desc: "从员工打开笔记本自动领 DHCP 地址、跨 VLAN 找网关、过 OSPF 路由、经 ACL/NAT 出公网，完整串起整套 HCIA 知识闭环。"
+              title: "8-2 数据中心 Spine-Leaf 脊叶架构与 ECMP（V2.0 新增）",
+              desc: "对比南北向与东西向流量，牢记全互联 3 条铁律、三层 ECMP 全线并行（跨叶固定 1 跳 Spine）与水平扩容法则。"
             }
           ]
         }
@@ -306,255 +297,267 @@ window.DATACOM_CURRICULUM = {
       modules: [
         {
           id: "hcip-c1-device-routing",
-          title: "1. 认识高端网络设备与 IP 路由基础",
+          title: "1. 认识高端网络设备与 IP 路由基础（✨ 已细拆 2 节微课）",
           weight: "3%",
-          summary: "拆开机房半人高的框式核心交换机/路由器，看懂大脑（控制平面）与手脚芯片（转发平面）为什么必须分离，以及 RIB 与 FIB 两张表的配合。",
-          tags: ["框式设备架构", "三平面分离", "RIB与FIB", "路由引入基础"],
-          lessonId: "hcip-device-routing",
+          summary: "拆开机房半人高的框式核心交换机/路由器，看懂 MPU/LPU/SFU 三大板卡与三平面分离，吃透 RIB/FIB 选优比武与 import-route 引入前提。",
+          tags: ["✨ 已细拆2课", "MPU/LPU/SFU", "三平面分离", "RIB与FIB", "import-route"],
+          lessonIds: [
+            "core-1-1-chassis-planes",
+            "core-1-2-rib-fib-import"
+          ],
           points: [
             {
-              title: "框式核心设备的三大硬件模块",
-              desc: "认识主控板（MPU 大脑）、业务线卡（LPU 插网线干活的手脚）和交换网板（SFU 内部立交桥）各司其职的高可靠设计。"
+              title: "C1-1 框式核心三大板卡与三平面分离",
+              desc: "认识主控板（MPU 大脑）、业务线卡（LPU 手脚）和交换网板（SFU 内部立交桥），吃透管理/控制/转发三平面分离。"
             },
             {
-              title: "管理平面、控制平面与转发平面分离",
-              desc: "为什么路由器 CPU 正在满负荷算几万条路由时，已经建好的视频会议依然丝滑不卡？揭秘硬件芯片独立线速转发的奥秘。"
-            },
-            {
-              title: "RIB 路由表与 FIB 转发表 + 路由引入初识",
-              desc: "搞懂各路路由协议怎么在 RIB 里比武选优再下发给硬件 FIB，以及不同路由协议交界处怎么做路由引入（Import-Route）。"
+              title: "C1-2 RIB、FIB、路由优先级比武与 import-route",
+              desc: "掌握最长匹配 > 优先级（0/10/15/60/150/255）> Cost 顺序，理解 RIB 选优下发 FIB 与 Active 引入前提。"
             }
           ]
         },
         {
           id: "hcip-c2-ospf-core",
-          title: "2. OSPF 核心知识：多区域、特殊区域与汇总",
+          title: "2. OSPF 核心知识：状态机、LSA、特殊区域与汇总（✨ 已细拆 3 节微课）",
           weight: "16%",
-          summary: "HCIP 核心重头戏！彻底攻克 1/2/3/4/5/7 类 LSA 纸条分工，学会用多区域划分、Stub / Totally Stub / NSSA 特区和路由汇总拯救分部小路由器内存。",
-          tags: ["多区域Area0", "6种核心LSA", "Stub/Totally Stub", "NSSA 7转5", "路由汇总"],
-          lessonId: "hcip-ospf-areas",
+          summary: "HCIP 核心重头戏！从 5 种报文与 7 个状态机逐帧排障，一路打通 1/2/3/4/5 类 LSA、OE1/OE2、Stub / Totally Stub / NSSA「7 转 5」与路由汇总。",
+          tags: ["✨ 已细拆3课", "5种报文7状态机", "1~5类LSA与OE1/2", "Stub/NSSA 7转5", "路由汇总"],
+          lessonIds: [
+            "core-2-1-ospf-fsm-packets",
+            "core-2-2-ospf-lsa-calc",
+            "core-2-3-ospf-special-summary"
+          ],
           points: [
             {
-              title: "多区域分层架构（Area 0 骨干、ABR 与 ASBR）",
-              desc: "为什么几百台路由器不能塞进同一个群？理解骨干区 Area 0 中转防环铁律，分清跨区联络官 ABR 与外网引进官 ASBR。"
+              title: "C2-1 OSPF 五种报文与七个状态机",
+              desc: "理清 Hello/DD/LSR/LSU/LSAck 分工与 Down→Full 全流程，秒查 Init 参数不匹配、ExStart MTU 冲突与 2-Way 停驻。"
             },
             {
-              title: "区域内、区域间与外部路由计算（LSA 家族全解）",
-              desc: "不再死记硬背编号：用“区内原始拼图（1/2 类）、跨区摘要清单（3 类）、外网海关通行证（4/5 类）”一眼看穿算路全过程。"
+              title: "C2-2 1/2/3/4/5 类 LSA 与多区域防环铁律",
+              desc: "掌握 Area 0 骨干铁律、ABR/ASBR 分工、1~5 类 LSA 泛洪范围与外部路由 OE1 vs OE2 算账法。"
             },
             {
-              title: "Stub 与 Totally Stub 省流末节区域",
-              desc: "给边缘门店小路由器瘦身：拦住外部 4/5 类甚至跨区 3 类消息，改发一条默认出路，牢记同区 E-bit 暗号必须一致的实战铁律。"
-            },
-            {
-              title: "NSSA 非完全末节区域与「7 转 5」机制",
-              desc: "分部既想省内存拒收总部海量外网，自己又拉了一条本地专线怎么办？看懂 7 类特批条在 ABR 自动换成 5 类全国通行证的妙招。"
-            },
-            {
-              title: "ABR 区域间汇总与 ASBR 外部路由汇总",
-              desc: "把几十条零散小网段折叠打包成 1 条大网段发出去，既大幅缩减路由表，又防止单根网线闪断惊动全网重算地图。"
+              title: "C2-3 Stub、Totally Stub、NSSA「7 转 5」与汇总",
+              desc: "拯救小门店路由器内存，牢记 E-bit/N-bit 暗号一致、Area 0 禁配特区，以及 abr-summary / asbr-summary 分工。"
             }
           ]
         },
         {
           id: "hcip-c3-isis",
-          title: "3. IS-IS 核心原理与配置",
+          title: "3. IS-IS 核心原理与配置（✨ 已细拆 2 节微课）",
           weight: "8%",
-          summary: "认识运营商骨干网与大型金融网最偏爱的另一位链路状态猛将 IS-IS：看懂独特的 NET 地址、Level-1/Level-2 分层与积木式 TLV 扩展优势。",
-          tags: ["运营商骨干首选", "NET地址", "Level-1/Level-2", "对比OSPF"],
-          lessonId: "hcip-isis",
+          summary: "认识运营商骨干网与大型金融网最偏爱的另一位链路状态猛将 IS-IS：看懂独特的 NET 地址、Level-1/Level-2 分层、DIS 抢占选举与 CSNP/PSNP 两步同步。",
+          tags: ["✨ 已细拆2课", "NET三段地址", "Level-1/2分层", "DIS抢占无备胎", "CSNP/PSNP"],
+          lessonIds: [
+            "core-3-1-isis-net-levels",
+            "core-3-2-isis-dis-sync"
+          ],
           points: [
             {
-              title: "IS-IS 基本概念与奇特的 NET 地址",
-              desc: "别被一长串十六进制吓到！把 NET 地址拆成「区域号 + 系统身份证号（System ID） + 固定结尾 00」三段，十秒就能读懂。"
+              title: "C3-1 TLV 积木、NET 三段地址与 Level-1/2/1-2 建邻铁律",
+              desc: "十秒拆穿 NET（Area + 6 字节 System ID + 00），掌握 Loopback 改写技巧与 ATT=1 自动下发默认路由。"
             },
             {
-              title: "Level-1 / Level-2 与 Level-1-2 角色分工",
-              desc: "对比 OSPF 的 Area 0 与 ABR，看懂 IS-IS 怎么把边界画在路由器身上（而不是接口上），实现更灵活的骨干网平滑扩容。"
-            },
-            {
-              title: "DIS 选举与两步高效同步（CSNP / PSNP）",
-              desc: "为什么 IS-IS 的班长（DIS）跟 OSPF 的 DR 相反——支持高优先级随时抢占且没有副班长？弄清这两种协议的核心脾气差异。"
+              title: "C3-2 DIS 抢占无备胎、CSNP/PSNP 两步同步与全对比",
+              desc: "牢记 DIS 默认 64、可抢占、无 BDIS（设 0 仍参选），掌握 CSNP 总目录 + PSNP 补缺页及 OSPF vs IS-IS 全对比。"
             }
           ]
         },
         {
           id: "hcip-c4-bgp",
-          title: "4. BGP 核心知识与 EVPN 基础",
+          title: "4. BGP 核心知识与 EVPN 基础（✨ 已细拆 4 节微课）",
           weight: "17%",
-          summary: "HCIP Core 分值第一大章！掌握连接各大运营商、云数据中心与跨国总部的「互联网外交官」BGP，吃透十余条选路黄金法则与路由反射器。",
-          tags: ["最高分值17%", "EBGP与IBGP", "BGP选路规则", "路由反射器RR", "EVPN入门"],
-          lessonId: "hcip-bgp",
+          summary: "HCIP Core 分值第一大章！从 AS 与 TCP 179、EBGP/IBGP 差异与 next-hop-local 避坑，一路通关五大属性、路由反射器 RR、华为选路黄金顺序与 MP-BGP EVPN。",
+          tags: ["✨ 已细拆4课", "最高分值17%", "next-hop-local", "路由反射器RR", "选路黄金顺序", "EVPN入门"],
+          lessonIds: [
+            "core-4-1-bgp-basics-peers",
+            "core-4-2-bgp-attr-rr",
+            "core-4-3-bgp-selection",
+            "core-4-4-mpbgp-evpn"
+          ],
           points: [
             {
-              title: "自治系统（AS）与 EBGP / IBGP 邻居建立",
-              desc: "理解为什么 BGP 直接坐着可靠的 TCP 专车建邻居（甚至不用物理直连），以及跨国界（EBGP）与国内互传（IBGP）的不同防环规矩。"
+              title: "C4-1 AS 自治系统、TCP 179、EBGP/IBGP 差异与 next-hop-local",
+              desc: "理解隔空建邻与水平分割防环规则，用 next-hop-local 消灭内部路由器下一跳不可达黑洞。"
             },
             {
-              title: "BGP 丰富路径属性与选路黄金法则",
-              desc: "当去往同一个目的地收到三条不同运营商发来的路线时，怎么用 PrefVal、Local_Pref、AS_Path、MED 等属性精准指挥走哪家。"
+              title: "C4-2 五大路径属性与路由反射器 RR",
+              desc: "吃透 PrefVal/Local_Pref/AS_Path/Origin/MED 范围与优劣，用 RR 与 Originator_ID/Cluster_List 破解全互联爆炸。"
             },
             {
-              title: "路由反射器（RR）破解 IBGP 全互联难题",
-              desc: "内部有 50 台路由器难道要两两手拉手建 1225 对邻居？引入一台“传声筒群主（路由反射器 RR）”，瞬间把连线复杂度降到极简。"
+              title: "C4-3 华为 BGP 选路黄金顺序逐条 PK 推演",
+              desc: "背熟「偏·本·手·路·起·中·外·近」口诀，看懂 * 与 > 标记及 maximum load-balancing。"
             },
             {
-              title: "MP-BGP 与 BGP EVPN 现代云网基础",
-              desc: "初识多协议扩展 MP-BGP 怎么不止传 IPv4，还能帮现代云数据中心传递二层 MAC 与虚拟网络路由（EVPN）。"
+              title: "C4-4 MP-BGP 多协议扩展与 BGP EVPN 典型路由入门",
+              desc: "理解地址族车厢扩展，掌握云数据中心 Type-2（MAC/IP）、Type-3（IMET）、Type-5（IP Prefix）三类路由。"
             }
           ]
         },
         {
           id: "hcip-c5-route-control",
-          title: "5. 路由策略与流量转发路径控制",
+          title: "5. 路由策略与流量转发路径控制（✨ 已细拆 3 节微课）",
           weight: "10%",
-          summary: "从“网络能通就行”升级到“我想让流量走哪条专线就走哪条”：掌握抓路由的筛子（IP-Prefix）、改属性的手术刀（Route-Policy）和按需指路的策略路由（PBR）。",
-          tags: ["IP-Prefix前缀列表", "Route-Policy", "双点双向防环", "PBR策略路由", "MQC流控"],
-          lessonId: "hcip-route-control",
+          summary: "从“网络能通就行”升级到“我想让流量走哪条专线就走哪条”：掌握抓路由的筛子（IP-Prefix）、改属性的手术刀（Route-Policy）、双点双向防环和按部门指路的策略路由（PBR / MQC）。",
+          tags: ["✨ 已细拆3课", "IP-Prefix前缀列表", "Route-Policy", "双点双向防环", "PBR策略路由", "MQC流控"],
+          lessonIds: [
+            "core-5-1-prefix-policy",
+            "core-5-2-import-loop",
+            "core-5-3-pbr-mqc"
+          ],
           points: [
             {
-              title: "路由匹配筛子（ACL vs IP-Prefix 地址前缀列表）",
-              desc: "为什么抓路由时老手都爱用 IP-Prefix 而不是普通 ACL？因为它不仅能卡网段数字，还能精准卡死掩码长度范围！"
+              title: "C5-1 IP-Prefix 前缀列表与 Route-Policy",
+              desc: "吃透 greater-equal / less-equal 掩码长度匹配、Route-Policy 节点顺序与末尾隐式拒绝兜底，以及 filter-policy 过滤策略。"
             },
             {
-              title: "Route-Policy 路由策略与路由引入防环",
-              desc: "在 OSPF 和 IS-IS/BGP 互相倒腾路由的交界口，用标签（Tag）和优先级调整严防“左边导给右边、右边又导回左边”的路由次优与环路。"
+              title: "C5-2 双点双向路由引入次优与环路（Tag + 优先级双保险）",
+              desc: "完整推演 OSPF（10/150）与 IS-IS（15）双向引入回灌死循环，学会 apply tag 拒回灌 + preference ase 纠次优。"
             },
             {
-              title: "PBR 策略路由与 MQC 模块化流量控制",
-              desc: "传统路由表只看“去哪儿”；PBR 和 MQC 能看“是谁发来的”——让研发部走电信高速专线、访客 Wi-Fi 走便宜宽带。"
+              title: "C5-3 PBR 策略路由与 MQC 模块化流控",
+              desc: "区分控制平面路由策略与转发平面策略路由，掌握 traffic classifier → behavior → policy 三步积木按部门分流。"
             }
           ]
         },
         {
           id: "hcip-c6-switching-core",
-          title: "6. 交换技术核心：RSTP、MSTP 与堆叠集群",
+          title: "6. 交换技术核心：RSTP、MSTP 与堆叠集群（✨ 已细拆 3 节微课）",
           weight: "7%",
-          summary: "解决老版 STP 断线要傻等 30~50 秒的痛点：用 RSTP 实现秒级自愈，用 MSTP 让不同部门流量分走不同备线不闲置，再用堆叠把多台交换机合体成一台。",
-          tags: ["RSTP秒级收敛", "MSTP多实例负载", "边缘端口EP", "iStack/CSS堆叠"],
-          lessonId: "hcip-switching-core",
+          summary: "解决老版 STP 断线要傻等 30~50 秒的痛点：用 RSTP 实现秒级自愈，用 MSTP 让不同部门流量分走不同备线不闲置，再用 iStack/CSS 堆叠把多台交换机合体成一台。",
+          tags: ["✨ 已细拆3课", "RSTP秒级收敛", "MSTP多实例负载", "边缘端口EP", "iStack/CSS堆叠", "MAD防脑裂"],
+          lessonIds: [
+            "core-6-1-rstp",
+            "core-6-2-mstp",
+            "core-6-3-istack-css"
+          ],
           points: [
             {
-              title: "RSTP 快速生成树：从苦等 50 秒到 1 秒自愈",
-              desc: "看懂 P/A 握手协商机制与接电脑的「边缘端口（Edge Port）」，让员工开机插网线立刻秒通、主干断线瞬间切换。"
+              title: "C6-1 RSTP 快速生成树、P/A 握手与边缘端口 EP",
+              desc: "掌握 3 状态 4 角色（Alternate/Backup）、P/A 同步秒级转发、边缘端口秒通及 BPDU 保护 / 根保护。"
             },
             {
-              title: "MSTP 多生成树：拒绝备用网线常年闲置吃灰",
-              desc: "把 VLAN 10 绑定实例 1 走左路、VLAN 20 绑定实例 2 走右路，两根上行光纤平时一起干活分担流量，断了一根再互相兜底。"
+              title: "C6-2 MSTP 多生成树实例绑定与双上行负载分担",
+              desc: "将 VLAN 10/20 绑进不同 Instance 分走左右双核心，牢记同 MST 域三要素一致与 active region-configuration。"
             },
             {
-              title: "交换机堆叠（iStack）与集群（CSS）虚拟化",
-              desc: "用专用堆叠线把两台物理核心交换机“合体”变成逻辑上的一台大交换机，跨设备捆绑网线直接消除环路，无需再靠 STP 堵端口！"
+              title: "C6-3 iStack 堆叠、CSS 集群与跨设备聚合免 STP",
+              desc: "物理双机逻辑合一 + 跨设备 Eth-Trunk 彻底消除二层环路，掌握 MAD 多主检测防止堆叠线断裂双主脑裂。"
             }
           ]
         },
         {
           id: "hcip-c7-multicast",
-          title: "7. IP 组播基础：IGMP 与 PIM",
+          title: "7. IP 组播基础：IGMP 与 PIM（✨ 已细拆 3 节微课）",
           weight: "9%",
-          summary: "企业开全员高清视频大会时，服务器要是给 1000 个人单发 1000 份视频流早就瘫痪了！组播只发 1 份数据流，沿途路由器在分叉路口按需复制派送。",
-          tags: ["组播省带宽", "IGMP加群点播", "PIM分发树", "RPF逆向防环"],
-          lessonId: "hcip-multicast",
+          summary: "企业开全员高清视频大会时只发 1 份数据流按需复制！从 D 类频道号、01-00-5E MAC 映射与 RPF 防环，一路打通 IGMP v1/v2/v3、二层 Snooping 和 PIM-DM / PIM-SM 集合点 RP。",
+          tags: ["✨ 已细拆3课", "239私有频道号", "32:1组播MAC", "RPF逆向防环", "IGMP Snooping", "PIM-SM与RP"],
+          lessonIds: [
+            "core-7-1-multicast-rpf",
+            "core-7-2-igmp-snooping",
+            "core-7-3-pim-dm-sm"
+          ],
           points: [
             {
-              title: "单播、广播与组播的带宽账本",
-              desc: "算清为什么全网直播绝不能用单播（服务器累死）或广播（不想看的人也被强塞垃圾流量），认识 224.0.0.0~239.255.255.255 专属频道号。"
+              title: "C7-1 组播 D 类频道号、01-00-5E MAC 与 RPF 防环",
+              desc: "算清千人直播带宽账本，掌握 224.0.0.x 与 239.x.x.x 分段、32:1 组播 MAC 映射与 RPF 查单播表逆向防环。"
             },
             {
-              title: "IGMP 协议：局域网电脑怎么举手“我要看这个频道”",
-              desc: "掌握电脑和最后一跳网关路由器之间的报名加群、定期点名与静默退群机制（IGMPv1/v2/v3 与交换机 IGMP Snooping）。"
+              title: "C7-2 IGMP v1/v2/v3 加退群与二层 IGMP Snooping",
+              desc: "分清 v1 静默超时、v2 主动 Leave 与小 IP 选查询器、v3 指定源 SSM，掌握交换机全局 + VLAN 双开 Snooping。"
             },
             {
-              title: "PIM 组播路由与 RPF 逆向路径防环检查",
-              desc: "沿途路由器怎么拼出一棵从直播源通往所有观众的无环水管树？弄懂适合观众密集的推流模式（PIM-DM）与观众分散的集合点拉流模式（PIM-SM）。"
+              title: "C7-3 PIM-DM 推流扩散与 PIM-SM 集合点 RP 拉流",
+              desc: "对比 PIM-DM（扩散-剪枝-嫁接）与 PIM-SM（RP 集合点、Register 注册、(*,G) RPT 切换 (S,G) SPT），区分 DR 大 IP 选举。"
             }
           ]
         },
         {
           id: "hcip-c8-ipv6",
-          title: "8. IPv6 核心知识：ICMPv6、NDP 与自动配置",
+          title: "8. IPv6 核心知识：ICMPv6、NDP 与自动配置（✨ 已细拆 3 节微课）",
           weight: "3%",
-          summary: "深入 IPv6 的内脏机制：为什么 IPv6 彻底取消了广播和 ARP？看懂全能管家 NDP 邻居发现协议，以及插网线秒获全球地址的 SLAAC 无状态自动配置。",
-          tags: ["IPv6地址分类", "ICMPv6与NDP", "替代ARP", "SLAAC与DHCPv6"],
-          lessonId: "hcip-ipv6",
+          summary: "深入 IPv6 内脏机制：彻底扔掉广播和 ARP！吃透 GUA/ULA/FE80 全家族地址、NDP 五种核心报文（RS/RA、NS/NA、DAD、Redirect），以及 EUI-64 与 M/O 标志位联动 DHCPv6。",
+          tags: ["✨ 已细拆3课", "GUA/ULA/FE80", "请求节点组播", "NDP替代ARP", "EUI-64算例", "SLAAC与DHCPv6"],
+          lessonIds: [
+            "core-8-1-ipv6-types",
+            "core-8-2-icmpv6-ndp",
+            "core-8-3-slaac-dhcpv6"
+          ],
           points: [
             {
-              title: "IPv6 单播、组播与任播地址精细拆解",
-              desc: "分清全球单播地址（GUA 公网号）、唯一本地地址（ULA 私网号）和每个接口自带的链路本地地址（FE80 开头的面对面私聊号）。"
+              title: "C8-1 IPv6 地址全家族：GUA、ULA、FE80 与组播任播",
+              desc: "掌握无广播铁律，分清全球单播、私网 ULA、绝不过路由器的 FE80，以及 FF02::1/::2 与请求节点组播。"
             },
             {
-              title: "ICMPv6 与 NDP 邻居发现协议（告别 ARP 广播风暴）",
-              desc: "看懂 RS/RA 找网关、NS/NA 查邻居 MAC 地址以及 DAD 重复地址自检，如何用优雅的组播彻底取代吵闹的 IPv4 ARP 广播。"
+              title: "C8-2 ICMPv6 与 NDP（RS/RA、NS/NA、DAD、重定向）",
+              desc: "看懂 NS/NA 基于请求节点组播替代 ARP 广播、DAD 用未指定源 :: 查撞号，以及华为接口 undo ipv6 nd ra halt。"
             },
             {
-              title: "SLAAC 无状态自动配置与 DHCPv6 协同",
-              desc: "路由器喊一声“咱们小区前缀是啥（RA 报文）”，电脑自己拼出完整 IPv6 地址就能上网；需要精细发 DNS 时再配合有状态/无状态 DHCPv6。"
+              title: "C8-3 EUI-64、SLAAC 无状态自动配置与 DHCPv6",
+              desc: "手把手算通插 FFFE + 第 7 位翻转，用 RA 的 M/O 标志位精准切换纯 SLAAC、无状态与有状态 DHCPv6（SARR 四步）。"
             }
           ]
         },
         {
           id: "hcip-c9-security-vpn",
-          title: "9. 网络安全、华为防火墙、VPN 与 VRF",
+          title: "9. 网络安全、华为防火墙、VPN 与 VRF（✨ 已细拆 2 节微课）",
           weight: "9%",
-          summary: "把企业边界防守升级到专业级：掌握华为防火墙安全区域（Zone）与状态检测、设备防攻击加固、跨公网加密 VPN 隧道，以及一台路由器切多张表的 VRF。",
-          tags: ["防火墙安全域Zone", "状态检测", "设备安全加固", "GRE/IPsec VPN", "VRF虚拟路由表"],
-          lessonId: "hcip-security-vpn",
+          summary: "把企业边界防守升级到专业级：掌握华为防火墙安全区域（Zone）与状态检测、设备防攻击加固（CPCAR）、跨公网加密 VPN 隧道，以及一台路由器切多张表的 VRF。",
+          tags: ["✨ 已细拆2课", "防火墙安全域Zone", "状态检测", "CPCAR限速", "GRE/IPsec VPN", "VRF虚拟路由表"],
+          lessonIds: [
+            "core-9-1-firewall-hardening",
+            "core-9-2-vpn-vrf"
+          ],
           points: [
             {
-              title: "华为防火墙安全区域（Trust / Untrust / DMZ）与状态检测",
-              desc: "为什么防火墙比路由器 ACL 聪明得多？内网员工主动访问外网网页时，防火墙会自动记住会话状态，让回程数据包顺畅放行而拦截外部偷袭。"
+              title: "C9-1 华为防火墙安全区域、状态检测与 CPCAR 加固",
+              desc: "吃透 Local(100)/Trust(85)/DMZ(50)/Untrust(5) 与默认全拒绝，掌握首包建会话表放行回程、CPCAR 限速与协议认证。"
             },
             {
-              title: "网络设备自身安全加固策略",
-              desc: "保护管理入口、控制平面限速防刷（CPCAR）与路由协议密码认证，防止黑客先把路由器大脑打瘫。"
-            },
-            {
-              title: "VPN 加密隧道与 VRF 多租户路由隔离",
-              desc: "弄清怎么在公共互联网上挖一条加密私密地道（GRE / IPsec VPN），以及怎么用 VRF 把一台物理路由器切成办公网、生产网两套完全隔离的路由表。"
+              title: "C9-2 GRE / IPsec VPN 加密隧道与 VRF 多租户隔离",
+              desc: "分清 GRE 明文袋与 IPsec ESP/AH，掌握企业黄金组合 GRE over IPsec 与 VRF（ip vpn-instance）重叠网段隔离。"
             }
           ]
         },
         {
           id: "hcip-c10-reliability",
-          title: "10. 网络高可靠性：VRRP 双网关与 BFD 毫秒级检测",
+          title: "10. 网络高可靠性：VRRP 双网关与 BFD 毫秒级检测（✨ 已细拆 2 节微课）",
           weight: "8%",
           summary: "企业核心网绝不允许“一台网关坏了全公司断网半天”！学会用 VRRP 搭双机热备虚拟网关，再配上 BFD 心电监护仪把故障切换压缩到几十毫秒。",
-          tags: ["VRRP虚拟网关", "主备自动顶班", "BFD毫秒检测", "BFD联动切换"],
-          lessonId: "hcip-reliability",
+          tags: ["✨ 已细拆2课", "VRRP虚拟网关", "Track防黑洞", "双组负载分担", "BFD毫秒检测"],
+          lessonIds: [
+            "core-10-1-vrrp",
+            "core-10-2-bfd"
+          ],
           points: [
             {
-              title: "VRRP 虚拟网关：两台路由器共用一个替身 IP",
-              desc: "员工电脑网关填虚拟 IP，平时 Master 主机转发，主机一挂 Backup 备机立刻接过替身 IP 继续服务，终端全程零改动。"
+              title: "C10-1 VRRP 虚拟替身 IP、Track 追踪与负载分担",
+              desc: "掌握虚拟网关 VIP 与 224.0.0.18 心跳、track interface reduced 消灭上行断纤黑洞，以及多备份组互为主备负载分担。"
             },
             {
-              title: "VRRP 上行链路追踪与负载分担",
-              desc: "如果主机自己没断电、但它背后的外网光纤断了怎么办？配置上行接口监视自动自降优先级，主动把主位让给外网完好的备机。"
-            },
-            {
-              title: "BFD 双向转发检测与协议联动",
-              desc: "把默认 3~40 秒的迟钝超时检测，提速到 30~50 毫秒的极速脉搏监控，联动 VRRP / OSPF / BGP / 静态路由实现用户无感知的秒切。"
+              title: "C10-2 BFD 双向转发检测原理与全协议联动",
+              desc: "牢记 local/remote 交叉对应与 commit，算准间隔×倍数检测时间，将 BFD 外挂至 VRRP/OSPF/BGP/静态路由。"
             }
           ]
         },
         {
           id: "hcip-c11-wlan-solutions",
-          title: "11. 网络服务、大型园区 WLAN 与企业数通方案",
+          title: "11. 网络服务、大型园区 WLAN 与企业数通方案（✨ 已细拆 2 节微课）",
           weight: "10%",
-          summary: "站在架构师视角俯瞰万人园区网：搞定跨网段 DHCP 中继、边走边打视频不掉线的大型无线漫游架构，以及园区、数据中心与 SD-WAN 全景方案。",
-          tags: ["DHCP Relay中继", "大型WLAN漫游", "VLAN Pool", "园区/DC/SD-WAN方案"],
-          lessonId: "hcip-wlan-solutions",
+          summary: "站在架构师视角俯瞰万人园区网：搞定跨网段 DHCP 中继与 FCAPS/Telemetry 网管进化、边走边打视频不掉线的大型无线漫游与 NAC 准入，以及园区、数据中心与 SD-WAN 全景方案。",
+          tags: ["✨ 已细拆2课", "DHCP Relay中继", "FCAPS与Telemetry", "VLAN Pool与漫游", "NAC准入", "三大全景方案"],
+          lessonIds: [
+            "core-11-1-dhcp-relay-nms",
+            "core-11-2-large-wlan-solutions"
+          ],
           points: [
             {
-              title: "DHCP Relay 跨网段中继与安全网管演进",
-              desc: "全公司 50 个部门不用摆 50 台 DHCP 服务器！网关开启 DHCP Relay 把员工的领号广播打包转给机房唯一那台中心服务器即可。"
+              title: "C11-1 DHCP Relay 中继与网管演进（FCAPS/SNMP/NETCONF/Telemetry）",
+              desc: "吃透网关填入 giaddr 转单播让 1 台服务器管 50 个部门，分清 SNMP 轮询/Trap、NETCONF 事务下发与 Telemetry 主动推送。"
             },
             {
-              title: "大型 WLAN 部署：VLAN Pool、无缝漫游与双机高可靠",
-              desc: "几千人同时连同一个公司 Wi-Fi 名怎么防一个网段挤爆（VLAN Pool）？拿着手机从 1 楼走到 8 楼开视频会怎么做到二三层漫游不掉线？"
-            },
-            {
-              title: "企业数通三大全景解决方案（园区 / 数据中心 / SD-WAN）",
-              desc: "建立宏观视野：认识华为 CloudCampus 云园区、CloudFabric 云数据中心以及多分支智能选路的 SD-WAN 广域互联架构。"
+              title: "C11-2 万人园区 Wi-Fi（VLAN Pool/漫游/双 AC/NAC）与三大架构全景",
+              desc: "掌握 VLAN Pool 哈希扩容、二/三层漫游保 IP 不断流、MAC/Portal/802.1X 准入，以及 CloudCampus/CloudFabric/SD-WAN。"
             }
           ]
         }
@@ -570,145 +573,142 @@ window.DATACOM_CURRICULUM = {
       modules: [
         {
           id: "hcip-a1-igp-adv",
-          title: "1. IGP 高级特性：快速收敛与 FRR 逃生路",
+          title: "1. IGP 高级特性：快速收敛与 FRR 逃生路（✨ 已细拆 2 节微课）",
           weight: "17%",
-          summary: "把 OSPF 和 IS-IS 调校到金融级毫秒响应：不用全网推倒重算地图（PRC），平时提前备好无环逃生辅路（Auto FRR），主路一断 50ms 瞬切。",
-          tags: ["PRC部分重算", "智能定时器", "IP FRR毫秒自愈", "IS-IS路由渗透"],
-          lessonId: "hcip-igp-adv",
+          summary: "把 OSPF 和 IS-IS 调校到金融级毫秒响应：不用全网推倒重算地图（PRC），平时提前备好无环逃生辅路（Auto FRR），再用 FA 转发地址与 L2→L1 路由渗透消除次优绕远路。",
+          tags: ["✨ 已细拆2课", "PRC部分重算", "智能定时器", "LFA Auto FRR", "FA转发地址", "IS-IS路由渗透"],
+          lessonIds: [
+            "adv-1-1-igp-convergence-frr",
+            "adv-1-2-ospf-fa-isis-leak"
+          ],
           points: [
             {
-              title: "OSPF / IS-IS 亚秒级快速收敛组合拳",
-              desc: "联动 BFD + 智能定时器 + PRC（只重算变动的树叶而不重画整棵大树），把大型网络断线恢复时间从几秒压进百毫秒内。"
+              title: "A1-1 智能定时器、PRC 部分重算与 LFA IP Auto FRR",
+              desc: "联动 BFD + 智能定时器（初次毫秒响应/震荡退避）+ PRC 只算树叶，用数字验算 LFA 不等式把无环备胎提前写入 FIB 实现 50ms 瞬切。"
             },
             {
-              title: "IP Auto FRR 快速重路由（提前备好逃生备胎）",
-              desc: "利用 LFA 无环备选算法提前在硬件转发表里写好备用下一跳，主链路光模块一灭，无需等大脑重算就直接切去备线。"
-            },
-            {
-              title: "OSPF 多进程控制、Forwarding Address 与缺省路由精调",
-              desc: "吃透高阶工程里常见的多进程互导、5/7 类 LSA 里的 FA 转发地址防次优路径机制，以及按条件动态下发缺省路由。"
-            },
-            {
-              title: "IS-IS 分片扩展与 Level-2 向 Level-1 路由渗透",
-              desc: "解决大规模网络 LSP 装不下的分片扩容，以及怎么把骨干区明细路由渗透给分部区域以消除“就近出门却绕远路”的次优路径。"
+              title: "A1-2 OSPF 多进程、FA 转发地址、条件缺省与 IS-IS 路由渗透",
+              desc: "消除广播网绕行 ASBR（非零 FA 三条件），去掉 always 防出口黑洞，用 L2→L1 渗透及 Up/Down bit 解决双出口绕远路。"
             }
           ]
         },
         {
           id: "hcip-a2-bgp-adv",
-          title: "2. BGP 高级特性与大规模反射器组网",
+          title: "2. BGP 高级特性与大规模反射器组网（✨ 已细拆 1 节微课）",
           weight: "10%",
-          summary: "驾驭几十万条路由的省心利器：用正则表达式精准筛选途经某运营商的路由，用 Peer Group 和 ORF 省配置省带宽，搭高可靠双路由反射器集群。",
-          tags: ["AS_Path正则过滤", "Community团体属性", "ORF按需收路由", "双RR防环组网"],
-          lessonId: "hcip-bgp-adv",
+          summary: "驾驭 90 万条路由的省心利器：用正则表达式精准筛选途经某运营商的路由，用 Community、Peer Group 和 ORF 省配置省带宽，搭高可靠双路由反射器集群。",
+          tags: ["✨ 已细拆1课", "AS_Path正则", "Community团体", "ORF按需收路由", "双RR防环"],
+          lessonIds: [
+            "adv-2-1-bgp-regex-comm-orf-rr"
+          ],
           points: [
             {
-              title: "AS_Path Filter 正则表达式与 Community 团体属性标签",
-              desc: "不用死记成百上千个 IP 网段！直接给路由贴上“来自华东分部 / 禁止传出公网（No-Export）”的团体贴纸，或按途经的 AS 号批量筛选。"
-            },
-            {
-              title: "Peer Group 对等体组、ORF 按需推送与 BGP 安全性",
-              desc: "把只想要的那几条前缀清单反向推给上游运营商（ORF），让人家从源头就别把无关垃圾路由发过来，省下宝贵跨城带宽与 CPU。"
-            },
-            {
-              title: "同集群/多集群双路由反射器（RR）高可用组网",
-              desc: "单台反射器挂了全网 BGP 就瘫了；学会部署主备双 RR，并用 Cluster_List 与 Originator_ID 两道保险锁死反射环路。"
+              title: "A2-1 AS_Path 正则、Community、Peer Group、ORF 与双 RR 防环",
+              desc: "牢记 ^$/^100_/_200$/_300_ 正则与 advertise-community，用 ORF 反向推清单源头瘦身，掌握 Originator_ID + Cluster_List 双防环锁。"
             }
           ]
         },
         {
           id: "hcip-a3-ipv6-routing",
-          title: "3. IPv6 路由全景：OSPFv3、IS-IS(IPv6) 与 BGP4+",
+          title: "3. IPv6 路由全景：静态、OSPFv3、IS-IS(IPv6) 与 BGP4+（✨ 已细拆 2 节微课）",
           weight: "20%",
-          summary: "高阶考试占比并列最高（20%）的现代必修课！全面打通 IPv4 + IPv6 双栈企业网与骨干网的三大动态路由协议。",
-          tags: ["高分重点20%", "OSPFv3重构", "IS-IS IPv6双栈", "BGP4+跨网", "双栈综合实验"],
-          lessonId: "hcip-ipv6-routing",
+          summary: "高阶考试占比并列最高（20%）的现代必修课！全面打通 IPv6 静态路由避坑以及 IPv4 + IPv6 双栈企业网与骨干网的三大动态路由协议。",
+          tags: ["✨ 已细拆2课", "高分重点20%", "FE80必带出接口", "OSPFv3 8/9类LSA", "IS-IS多拓扑MT", "BGP4+"],
+          lessonIds: [
+            "adv-3-1-ipv6-static-ospfv3",
+            "adv-3-2-isisv6-bgp4plus"
+          ],
           points: [
             {
-              title: "OSPFv3 核心重构：拓扑与地址彻底解耦",
-              desc: "看懂新增的 8 类（Link LSA）和 9 类（Intra-Area-Prefix LSA）：换门牌前缀不再触发全区重算 SPF 拓扑树，设计优雅度大幅跃升。"
+              title: "A3-1 IPv6 静态路由避坑与 OSPFv3 8/9 类 LSA 解耦重构",
+              desc: "掌握 FE80:: 下一跳必带出接口铁律，纯 IPv6 设备手配 32 位 router-id，理解 8 类 Link-LSA 与 9 类 Intra-Area-Prefix-LSA 解耦。"
             },
             {
-              title: "IS-IS（IPv6）：新增两个 TLV 轻松兼容双栈",
-              desc: "领略 IS-IS 积木式 TLV 的威力——无需像 OSPF 那样重写第三版协议，只需加挂 IPv6 可达性积木块并开启多拓扑（MT）即可平滑支持 IPv6。"
-            },
-            {
-              title: "BGP4+ 跨自治系统传递 IPv6 路由",
-              desc: "通过 MP_REACH_NLRI 与 MP_UNREACH_NLRI 扩展属性，在跨运营商与大型园区边界顺畅传递全球 IPv6 路由与下一跳信息。"
+              title: "A3-2 IS-IS（IPv6）TLV/多拓扑 MT 与 BGP4+ 跨网传递",
+              desc: "掌握 TLV 232/236 与 MT 多拓扑防纯 IPv4 链路黑洞，吃透 MP_REACH_NLRI / UNREACH 与 ipv6-family unicast 激活邻居铁律。"
             }
           ]
         },
         {
           id: "hcip-a4-eth-adv",
-          title: "4. 以太网高级技术与接入层交换安全",
+          title: "4. 以太网高级技术与接入层交换安全（✨ 已细拆 4 节微课）",
           weight: "10%",
-          summary: "把接入层交换机武装到牙齿：用 Super-VLAN 省 IP、MUX VLAN 管访客权限、QinQ 双层标签跨城透传，再用 DHCP Snooping + IPSG 彻底封杀私接小路由与仿冒攻击。",
-          tags: ["Super-VLAN省IP", "MUX VLAN精细隔离", "QinQ双层标签", "DHCP Snooping", "IPSG防仿冒"],
-          lessonId: "hcip-eth-adv",
+          summary: "把接入层交换机武装到牙齿：用 Super-VLAN 省 IP、MUX VLAN 管访客权限、QinQ 双层标签跨城透传，再用 DHCP Snooping + DAI + IPSG 与 6 件二层装甲彻底封杀私接小路由与仿冒攻击。",
+          tags: ["✨ 已细拆4课", "Super-VLAN省IP", "MUX VLAN精细隔离", "QinQ双层标签", "DHCP Snooping", "二层安全装甲"],
+          lessonIds: [
+            "adv-4-1-super-mux-vlan",
+            "adv-4-2-qinq",
+            "adv-4-3-snooping-dai-ipsg",
+            "adv-4-4-l2-hardening"
+          ],
           points: [
             {
-              title: "VLAN 聚合（Super-VLAN）与 MUX VLAN 精细隔离",
-              desc: "既想把不同部门隔开广播，又不想每个几人的小部门都浪费一整个子网网段？Super-VLAN 共享同一网关 + Proxy ARP 完美破局；MUX VLAN 则一键搞定“员工都能找服务器、访客之间不许私聊”。"
+              title: "A4-1 Super-VLAN + Proxy ARP 聚合与 MUX VLAN 三角色精细隔离",
+              desc: "算清传统子网固定 IP 浪费账本，掌握 Super-VLAN/Sub-VLAN 相反配置铁律、inter-sub-vlan-proxy，以及 MUX VLAN 主/互通/隔离三角色与 port mux-vlan enable。"
             },
             {
-              title: "QinQ 双层标签穿越运营商城域网",
-              desc: "给企业原有的 VLAN 标签外面再套一层运营商专属公网标签，花一条专线的钱就能把总部分部的几十个内部 VLAN 原样打通。"
+              title: "A4-2 QinQ（802.1Q-in-802.1Q）外层 S-VLAN 与内层 C-VLAN 透传",
+              desc: "看懂 8 字节双层标签与 1526B MTU 算例，分清基本 QinQ（dot1q-tunnel）与灵活 QinQ（port vlan-stacking），掌握 TPID 对齐。"
             },
             {
-              title: "DHCP Snooping、DAI 与 IPSG 接入安全铁三角",
-              desc: "谁在工位私插了一个家用无线路由导致全楼领到假网关断网？开启 DHCP Snooping 信任口机制，自动生成绑定表拦截假服务器与 IP/MAC 盗用。"
+              title: "A4-3 接入层安全铁三角：DHCP Snooping → DAI → IPSG",
+              desc: "用信任口 + 绑定表拦截工位私接家用小路由、ARP 中间人欺骗与私改静态 IP，别忘给固定 IP 设备补配 user-bind static。"
             },
             {
-              title: "端口隔离、端口安全与 MAC 地址漂移检测",
-              desc: "限制单个工位网口最多允许接入的电脑 MAC 数量，实时揪出引发环路或黑客伪造的 MAC 地址疯狂跳变端口。"
+              title: "A4-4 二层交换全方位装甲（隔离/MAC表/端口安全/漂移/MACsec/风暴）",
+              desc: "分清端口隔离 L2 vs ALL、静态/黑洞 MAC、端口安全 max-mac-num 1 + restrict、MAC 漂移查环路、MACsec 加密与风暴抑制。"
             }
           ]
         },
         {
           id: "hcip-a5-mpls-vpn",
-          title: "5. MPLS 标签交换与 BGP/MPLS IP VPN 专网架构",
+          title: "5. MPLS 标签交换与 BGP/MPLS IP VPN 专网架构（✨ 已细拆 4 节微课）",
           weight: "19%",
-          summary: "揭秘电信/联通怎么给银行、政企客户开通全国分支互联专线：看懂 MPLS 标签转发、LDP 自动发标签，以及用 VRF + RD/RT + 双层标签实现多客户共享公网却绝对隔离。",
-          tags: ["核心大题19%", "MPLS标签交换", "LDP建隧道", "VRF+RD+RT", "双层标签转发"],
-          lessonId: "hcip-mpls-vpn",
+          summary: "揭秘电信/联通怎么给银行、政企客户开通全国分支互联专线：从 4 字节标签与静态 LSP、LDP/PHP 标签 3，一路打通 VRF + RD/RT 双层标签与 OSPF Sham-Link 防环。",
+          tags: ["✨ 已细拆4课", "核心大题19%", "静态LSP", "LDP与PHP标签3", "VRF+RD+RT", "OSPF防环与Sham-Link"],
+          lessonIds: [
+            "adv-5-1-mpls-static-lsp",
+            "adv-5-2-ldp-php",
+            "adv-5-3-mpls-vpn-core",
+            "adv-5-4-mpls-vpn-ospf"
+          ],
           points: [
             {
-              title: "MPLS 标签结构与 LDP 自动建立标签通道（LSP）",
-              desc: "搞懂 Push（贴签）、Swap（换签）、Pop（撕签）与倒数第二跳弹出（PHP），看懂数据包怎么贴着短标签在运营商核心网一路绿灯飞奔。"
+              title: "A5-1 MPLS 4 字节标签结构、Push/Swap/Pop 与静态 LSP 手工衔接",
+              desc: "掌握 20 位 Label / 3 位 EXP / 1 位 S 栈底 / 8 位 TTL，记牢静态标签 16~1023 与「上游 out-label === 下游 in-label」铁律。"
             },
             {
-              title: "为什么需要 RD 与 RT？（解决两家客户都用 192.168.1.0 的撞号难题）",
-              desc: "在运营商 PE 路由器上：用 VRF 分开客户抽屉，用 RD 给撞号的私网 IP 加上客户专属前缀变成唯一 VPNv4 地址，再用 RT 收发贴纸精准控制哪几个分部能互通。"
+              title: "A5-2 LDP 建邻与标签分发及倒数第二跳弹出 PHP（标签 3）",
+              desc: "分清 UDP/TCP 646 发现与会话两阶段、华为默认 DU+Ordered+Liberal，以及标签 3（隐式空）vs 标签 0（显式空保 QoS）。"
             },
             {
-              title: "BGP/MPLS IP VPN 控制面传路由 vs 转发面双层标签穿越",
-              desc: "把整套魔术串成闭环：控制面靠 MP-IBGP 从右往左传路由贴内层私网标签，转发面数据包从左往右套上「外层公网隧道签 + 内层客户私网签」精准直达对端分部（P 路由器甚至根本不用知道任何客户私网路由！）。"
+              title: "A5-3 VRF + RD 消撞号 + RT 控互通 + 双层标签穿越",
+              desc: "吃透控制面 MP-IBGP 从右往左传 VPNv4/RT/内层签，转发面从左往右套「外公内私」双层标签，核心 P 路由器零客户路由。"
             },
             {
-              title: "OSPF 在 MPLS VPN 场景下的防环与 Sham-Link 拓展",
-              desc: "当银行客户分部与运营商之间也跑 OSPF 时，怎么保留原有的区域内/区域间路由级别并防止双出口倒灌环路。"
+              title: "A5-4 MPLS VPN 场景 OSPF 拓展防环（DN/Tag + Sham-Link）",
+              desc: "用 DN 比特置 1 与 Route Tag（AS 号）阻断双归属回灌环路，借 domain-id 与 Sham-Link 伪连接夺回高速 MPLS 专线。"
             }
           ]
         },
         {
           id: "hcip-a6-ops-cutover",
-          title: "6. 网络日常运维、结构化故障排除与生产网割接",
+          title: "6. 网络日常运维、结构化故障排除与生产网割接（✨ 已细拆 2 节微课）",
           weight: "24%",
-          summary: "高阶考试占比第一（合计 24%）的真功夫！从考证做题跨越到真实生产一线：学会日常健康巡检、像老中医一样分层结构化排障，以及零事故完成深夜生产网络割接。",
-          tags: ["最高占比24%", "日常巡检与抓包", "结构化排障思维", "生产网深夜割接", "回退预案"],
-          lessonId: "hcip-ops-cutover",
+          summary: "高阶考试占比第一（合计 24%）的真功夫！从考证做题跨越到真实生产一线：学会日常健康巡检、端口镜像无损抓包、六步结构化排障，以及零事故深夜生产网络割接。",
+          tags: ["✨ 已细拆2课", "最高占比24%", "光衰/CRC巡检", "端口镜像抓包", "结构化排障六步法", "割接基线与回退"],
+          lessonIds: [
+            "adv-6-1-ops-troubleshoot",
+            "adv-6-2-cutover"
+          ],
           points: [
             {
-              title: "日常例行维护、日志告警与镜像抓包工具",
-              desc: "掌握设备健康度巡检清单（CPU/内存/光衰/错包）、Syslog 日志中心与端口镜像抓包（Port Mirroring），把隐患消灭在断网报警之前。"
+              title: "A6-1 例行巡检（CPU/光衰/CRC）、Syslog、端口镜像抓包与排障六步法",
+              desc: "盯紧光模块收光功率与 CRC 错包预警，用 observe-port + port-mirroring 无损抓包，严格执行单变量六步闭环与三大战术。"
             },
             {
-              title: "结构化故障排除流程（分块定位 + 分层排查）",
-              desc: "面对几十台设备的复杂故障绝不手忙脚乱：遵循“报告故障→收集确认→列可能原因→逐一排错→验证恢复→复盘归档”的科学闭环，灵活运用自底向上、分治折半与对比配置法。"
-            },
-            {
-              title: "真实生产网络割接全流程（准备 → 实施 → 测试 → 回退）",
-              desc: "给正在跑业务的医院或银行换核心交换机，为什么必须写《割接方案》与《一键回退脚本》？掌握割接前拍快照基线、割接窗口期分步操作、业务冒烟验证与超时果断回退的铁血工程纪律！"
+              title: "A6-2 生产网割接四阶段（基线快照 → 窗口实施 → 冒烟验证 → 一键回退）",
+              desc: "掌握 save 与路由/邻居基线快照、深夜双人复核、真实业务冒烟测试，严守回退时间红线绝不恋战硬扛。"
             }
           ]
         }
