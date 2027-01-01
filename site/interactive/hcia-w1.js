@@ -295,24 +295,45 @@
     function simulate(targetKey) {
       var p1 = st.p1;
       var dst = st[targetKey];
+      var dstPort = targetKey === "p2" ? "G0/0/2" : "G0/0/3";
       var dstName = targetKey === "p2" ? "PC2(财务)" : "PC3(研发)";
+      var inVid = p1.mode === "trunk" ? 1 : p1.vlan;
       var hops = [{ label: "PC1(财务) 发裸帧", cls: "" }];
       st.runId += 1;
 
-      if (p1.mode !== "access") {
-        hops.push({ label: "G0/0/1 错配 Trunk → 拒收/不匹配", cls: "err" });
-        return {
-          target: targetKey, ok: false, pathType: "err-p1", tone: "err", hops: hops,
-          reason: "❌ <strong>卡在入口 G0/0/1：</strong>连接普通电脑的端口误配成了 <code>trunk</code>！电脑网卡不认识 802.1Q 标签，请把 <code>G0/0/1</code> 改回 <strong>Access</strong> 模式。"
-        };
+      if (p1.mode === "trunk") {
+        hops.push({ label: "G0/0/1(Trunk默认PVID=1) 收裸帧并贴 VID=1", cls: "warn" });
+      } else {
+        hops.push({ label: "G0/0/1 贴标 VID=" + p1.vlan, cls: p1.vlan === 10 ? "tag10" : "warn" });
       }
-      hops.push({ label: "G0/0/1 贴标 VID=" + p1.vlan, cls: p1.vlan === 10 ? "tag10" : "warn" });
 
-      if (dst.mode !== "access") {
-        hops.push({ label: (targetKey === "p2" ? "G0/0/2" : "G0/0/3") + " 错配 Trunk → 丢弃", cls: "err" });
+      if (dst.mode === "trunk") {
+        if (inVid === 1) {
+          hops.push({ label: dstPort + "(Trunk默认PVID=1放行VLAN 1) 撕标送达 " + dstName, cls: "warn" });
+          return {
+            target: targetKey, ok: false, pathType: targetKey === "p3" ? "leak-p3" : "warn-p2", tone: "warn", hops: hops,
+            reason: "⚠️ <strong>默认 VLAN 1 竟能双向通，但这是高危错配！</strong>真实华为交换机 Trunk 口默认 <code>PVID=1</code> 且放行 <code>VLAN 1</code>：入向会收裸帧打 <code>VID=1</code>，出向因 <code>VID=PVID(1)</code> 撕标发给电脑。<strong>一旦业务改到 VLAN 10/20，Trunk 接电脑就会断网或把带标帧发给不认标签的网卡丢弃！</strong>请把两端都改回 <strong>Access</strong>。"
+          };
+        }
+        hops.push({ label: dstPort + "(Trunk默认仅放行VLAN 1) 拦截 VID=" + inVid, cls: "err" });
         return {
           target: targetKey, ok: false, pathType: targetKey === "p2" ? "err-p2" : "err-p3", tone: "err", hops: hops,
-          reason: "❌ <strong>卡在出口 " + (targetKey === "p2" ? "G0/0/2" : "G0/0/3") + "：</strong>接电脑的端口不能配成 <code>trunk</code>！请把它改回 <strong>Access</strong> 模式。"
+          reason: "❌ <strong>卡在出口 " + dstPort + "：</strong>该口误配成了 <code>trunk</code>（默认仅放行 VLAN 1 且 PVID=1），<code>VID=" + inVid + "</code> 无法正常裸发给电脑（就算放行也会带标发送，普通网卡不认 802.1Q 标签会直接丢弃）！请把 <code>" + dstPort + "</code> 改回 <strong>Access</strong> 模式。"
+        };
+      }
+
+      if (p1.mode === "trunk") {
+        if (dst.vlan === 1) {
+          hops.push({ label: "同在默认 VLAN 1 → " + dstPort + " 撕标送达 " + dstName, cls: "warn" });
+          return {
+            target: targetKey, ok: false, pathType: targetKey === "p3" ? "leak-p3" : "warn-p2", tone: "warn", hops: hops,
+            reason: "⚠️ <strong>虽然双向通了，但这是 Trunk 接电脑的隐蔽错配！</strong><code>G0/0/1</code> 配成 Trunk 后默认 <code>PVID=1</code> 且放行 <code>VLAN 1</code>，与同样在 VLAN 1 的 <code>" + dstPort + "</code> 竟然能去回程裸帧互通！但财务不能待在默认 VLAN 1，请把 <code>G0/0/1</code> 改为 <strong>Access VLAN 10</strong>。"
+          };
+        }
+        hops.push({ label: "VID=1 ≠ " + dst.vlan + " → 隔音墙阻断", cls: "err" });
+        return {
+          target: targetKey, ok: false, pathType: "err-p1", tone: "err", hops: hops,
+          reason: "❌ <strong>PC1 被困在默认 VLAN 1！</strong><code>G0/0/1</code> 误配成了 <code>trunk</code>，真实交换机入向<strong>不会</strong>拒收裸帧，而是按默认 <code>PVID=1</code> 贴上 <code>VID=1</code>，导致它和 <code>" + dstPort + " (VLAN " + dst.vlan + ")</code> 不在同一个房间！请把 <code>G0/0/1</code> 改回 <strong>Access VLAN 10</strong>。"
         };
       }
 
@@ -353,13 +374,15 @@
 
     function buildCli(portNum, cfg) {
       var lines = [];
-      if (cfg.vlan !== 1) lines.push("[SW1] vlan " + cfg.vlan);
-      lines.push("[SW1] interface G0/0/" + portNum);
-      lines.push("[SW1-G0/0/" + portNum + "] port link-type " + cfg.mode);
       if (cfg.mode === "access") {
+        if (cfg.vlan !== 1) lines.push("[SW1] vlan " + cfg.vlan);
+        lines.push("[SW1] interface G0/0/" + portNum);
+        lines.push("[SW1-G0/0/" + portNum + "] port link-type access");
         lines.push("[SW1-G0/0/" + portNum + "] port default vlan " + cfg.vlan);
       } else {
-        lines.push("# ⚠️ 接电脑不该用 trunk!");
+        lines.push("[SW1] interface G0/0/" + portNum);
+        lines.push("[SW1-G0/0/" + portNum + "] port link-type trunk");
+        lines.push("# 默认 PVID=1 且仅放行 VLAN 1（接电脑请改为 access！）");
       }
       return lines.join("\n");
     }
@@ -410,17 +433,17 @@
         '<g class="trunk-sw-clickable" data-select-port="p1">' +
         '<rect x="28" y="72" width="128" height="48" rx="9" fill="#0f172a" stroke="' + (st.selectedPort === "p1" ? "#38bdf8" : portColor(st.p1)) + '" stroke-width="' + (st.selectedPort === "p1" ? "3" : "2") + '" />' +
         '<text x="92" y="92" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">💻 财务 PC1</text>' +
-        '<text x="92" y="109" text-anchor="middle" fill="' + portColor(st.p1) + '" font-size="9.6" font-weight="700">G0/0/1 · ' + st.p1.mode.toUpperCase() + " V" + st.p1.vlan + "</text>" +
+        '<text x="92" y="109" text-anchor="middle" fill="' + portColor(st.p1) + '" font-size="9.6" font-weight="700">G0/0/1 · ' + (st.p1.mode === "trunk" ? "TRUNK (PVID 1)" : "ACCESS V" + st.p1.vlan) + "</text>" +
         "</g>" +
         '<g class="trunk-sw-clickable" data-select-port="p2">' +
         '<rect x="28" y="140" width="128" height="48" rx="9" fill="#0f172a" stroke="' + (st.selectedPort === "p2" ? "#38bdf8" : portColor(st.p2)) + '" stroke-width="' + (st.selectedPort === "p2" ? "3" : "2") + '" />' +
         '<text x="92" y="160" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">💻 财务 PC2</text>' +
-        '<text x="92" y="177" text-anchor="middle" fill="' + portColor(st.p2) + '" font-size="9.6" font-weight="700">G0/0/2 · ' + st.p2.mode.toUpperCase() + " V" + st.p2.vlan + "</text>" +
+        '<text x="92" y="177" text-anchor="middle" fill="' + portColor(st.p2) + '" font-size="9.6" font-weight="700">G0/0/2 · ' + (st.p2.mode === "trunk" ? "TRUNK (PVID 1)" : "ACCESS V" + st.p2.vlan) + "</text>" +
         "</g>" +
         '<g class="trunk-sw-clickable" data-select-port="p3">' +
         '<rect x="604" y="102" width="128" height="48" rx="9" fill="#0f172a" stroke="' + (st.selectedPort === "p3" ? "#38bdf8" : portColor(st.p3)) + '" stroke-width="' + (st.selectedPort === "p3" ? "3" : "2") + '" />' +
         '<text x="668" y="122" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">💻 研发 PC3</text>' +
-        '<text x="668" y="139" text-anchor="middle" fill="' + portColor(st.p3) + '" font-size="9.6" font-weight="700">G0/0/3 · ' + st.p3.mode.toUpperCase() + " V" + st.p3.vlan + "</text>" +
+        '<text x="668" y="139" text-anchor="middle" fill="' + portColor(st.p3) + '" font-size="9.6" font-weight="700">G0/0/3 · ' + (st.p3.mode === "trunk" ? "TRUNK (PVID 1)" : "ACCESS V" + st.p3.vlan) + "</text>" +
         "</g>" +
         '<rect x="306" y="78" width="148" height="98" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2" />' +
         '<text x="380" y="108" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">🔀 SW1</text>' +
@@ -478,7 +501,7 @@
       var allDone = ms[0].done && ms[1].done && ms[2].done;
       if (allDone && !st.reported) { st.reported = true; if (typeof onDone === "function") onDone(); }
       var tone = st.lastSim ? st.lastSim.tone : "info";
-      var msg = st.lastSim ? st.lastSim.reason : "👉 <strong>故障现场已就绪！</strong>先点一下「📡 测跨部门：财务 PC1 → 研发 PC3」体验泄密现场，再逐口修复配置吧！";
+      var msg = st.lastSim ? st.lastSim.reason : "👉 <strong>故障现场已就绪！</strong>当前 <code>G0/0/1</code> 误配成 <strong>Trunk（默认 PVID=1）</strong>、<code>PC2</code> 在 VLAN 1、<code>PC3</code> 在 VLAN 10！先点「测同部门 / 测跨部门」或「🧪 一键体验混房泄密」观察现象，再逐口修复吧！";
       containerEl.innerHTML =
         renderMissionListHtml(ms) +
         '<div class="lab-box">' +
@@ -954,14 +977,32 @@
         };
       }
 
+      if (sw2.pvid === vlan && sw1.pvid !== vlan) {
+        hops.push({ label: dstPc + " 回包 → SW2 撕标(=" + sw2.pvid + ")", cls: "warn" });
+        hops.push({ label: "SW1 收到裸帧误贴 TAG=" + sw1.pvid + " (回包串台!)", cls: "warn" });
+        return {
+          vlan: vlan, ok: false, failAt: "mistag-return", pathType: "mistag-sw1", tone: "warn", runId: st.runId,
+          hops: hops,
+          reason: "⚠️ <strong>去程到了，但回程发生 PVID 不一致串台！</strong>" + srcPc + " 的请求带 <code>TAG=" + vlan + "</code> 成功抵达 " + dstPc + "；但回包从 SW2 发出时，因 <code>VID " + vlan + " = SW2 PVID " + sw2.pvid + "</code> 被撕标裸发，SW1 收到裸帧后按自己 <code>PVID=" + sw1.pvid + "</code> 贴错成 <strong>VLAN " + sw1.pvid + "</strong>，导致 Ping 有去无回！快把两端 PVID 改成一致（推荐都是 <code>1</code>）。"
+        };
+      }
+
       hops.push({ label: "SW2 撕标交 " + dstPc, cls: "ok" });
       if (vlan === 10) st.passedVlan10 = true;
       if (vlan === 20) st.passedVlan20 = true;
 
+      var otherVlan = vlan === 10 ? 20 : 10;
+      var affectedHint = (sw1.pvid === otherVlan || sw2.pvid === otherVlan)
+        ? "试试点击测 <strong>VLAN " + otherVlan + "</strong> 就会立刻触发 PVID 串台！记得把两端 PVID 统一为 <code>1</code>。"
+        : "但属于 VLAN " + sw1.pvid + " / VLAN " + sw2.pvid + " 的帧仍会串台，建议把两端 PVID 统一为 <code>1</code>。";
+      var okReason = sw1.pvid !== sw2.pvid
+        ? "🎉 <strong>VLAN " + vlan + " 跨楼层互通成功（0% 丢包）！</strong>💡 <strong>为什么两端 PVID 不一致它还能通？</strong>因为 <code>VLAN " + vlan + " ≠ SW1 PVID(" + sw1.pvid + ")</code> 且 <code>≠ SW2 PVID(" + sw2.pvid + ")</code>，去回程都<strong>全程带 TAG=" + vlan + " 透传</strong>，根本不会触发 PVID 撕标/重贴！" + affectedHint
+        : "🎉 <strong>跨楼层互通成功（0% 丢包）！</strong>" + srcPc + " 的数据帧经过 <code>SW1 → Trunk G0/0/24 → SW2</code> 准确送达 " + dstPc + "！";
+
       return {
         vlan: vlan, ok: true, failAt: "", pathType: vlan === 10 ? "ok-10" : "ok-20", tone: "ok", runId: st.runId,
         hops: hops,
-        reason: "🎉 <strong>跨楼层互通成功（0% 丢包）！</strong>" + srcPc + " 的数据帧经过 <code>SW1 → Trunk G0/0/24 → SW2</code> 准确送达 " + dstPc + "！" + (sw1.pvid !== sw2.pvid ? "（提醒：当前两端 PVID 仍不一致，记得顺手统一哦！）" : "")
+        reason: okReason
       };
     }
 
@@ -977,10 +1018,15 @@
       if (sim) {
         if (sim.ok) {
           bannerBg = "#064e3b";
-          banner = "✅ VLAN " + sim.vlan + " 跨楼层往返畅通！帧已安全送达 2 楼 " + (sim.vlan === 10 ? "PC2 财务" : "PC4 研发") + "。";
+          banner = pvidMismatch
+            ? "✅ VLAN " + sim.vlan + " 畅通（因 ≠ 两端 PVID " + sw1.pvid + "/" + sw2.pvid + "，全程带 TAG=" + sim.vlan + " 透传不受串台影响）"
+            : "✅ VLAN " + sim.vlan + " 跨楼层往返畅通！帧已安全送达 2 楼 " + (sim.vlan === 10 ? "PC2 财务" : "PC4 研发") + "。";
         } else if (sim.pathType === "mistag-sw2") {
           bannerBg = "#78350f";
           banner = "⚠️ 串台事故！SW1 撕标裸发 → SW2 误贴成 VLAN " + sw2.pvid + " → 掉进黑洞！";
+        } else if (sim.pathType === "mistag-sw1") {
+          bannerBg = "#78350f";
+          banner = "⚠️ 回程串台！去程带标到达，但回包被 SW2 撕标裸发 → SW1 误贴成 VLAN " + sw1.pvid + "！";
         } else if (sim.pathType === "drop-sw1") {
           bannerBg = "#4c0519";
           banner = "❌ VLAN " + sim.vlan + " 帧被拦在 1 楼 SW1 G0/0/24！检查模式与 allow-pass。";
@@ -1010,11 +1056,20 @@
             '<rect x="466" y="196" width="130" height="36" rx="8" fill="#451a03" stroke="#f43f5e" stroke-width="2" />' +
             '<text x="531" y="212" text-anchor="middle" fill="#fecdd3" font-size="9.8" font-weight="800">🕳️ VLAN ' + sw2.pvid + ' 串台黑洞</text>' +
             '<text x="531" y="225" text-anchor="middle" fill="#fde68a" font-size="8.9">误贴标签导致断网!</text>';
+        } else if (sim.pathType === "mistag-sw1") {
+          anim = buildAnimatedPacket("M 674 " + startY + " L 580 " + startY + " L 464 128 L 296 128 L 229 214", "2.9s", "0s", "回包裸帧→贴" + sw1.pvid + "!", "#b45309", "#fbbf24", "#fff");
+          overlay =
+            '<rect x="308" y="98" width="144" height="21" rx="10" fill="#451a03" stroke="#f59e0b" />' +
+            '<text x="380" y="112" text-anchor="middle" fill="#fde68a" font-size="9.6" font-weight="700">✂️ 回程撕标裸发</text>' +
+            '<rect x="164" y="196" width="130" height="36" rx="8" fill="#451a03" stroke="#f43f5e" stroke-width="2" />' +
+            '<text x="229" y="212" text-anchor="middle" fill="#fecdd3" font-size="9.8" font-weight="800">🕳️ VLAN ' + sw1.pvid + ' 回包黑洞</text>' +
+            '<text x="229" y="225" text-anchor="middle" fill="#fde68a" font-size="8.9">有去无回导致断网!</text>';
         } else {
           anim = buildAnimatedPacket("M 86 " + startY + " L 180 " + startY + " L 296 128 L 464 128 L 580 " + startY + " L 674 " + startY, "2.8s", "0s", "TAG=" + sim.vlan + " ✓", colorBg, colorStroke, "#fff");
           overlay =
             '<rect x="320" y="96" width="120" height="22" rx="11" fill="#064e3b" stroke="#10b981" stroke-width="1.5" />' +
-            '<text x="380" y="111" text-anchor="middle" fill="#d1fae5" font-size="9.9" font-weight="700">✅ 0% 丢包透传</text>';
+            '<text x="380" y="111" text-anchor="middle" fill="#d1fae5" font-size="9.9" font-weight="700">' +
+            (pvidMismatch ? "✅ 带 TAG=" + sim.vlan + " 透传" : "✅ 0% 丢包透传") + "</text>";
         }
       }
 
@@ -1286,7 +1341,7 @@
       } else {
         body =
           '<rect x="28" y="242" width="704" height="36" rx="6" fill="#064e3b" stroke="#10b981" stroke-width="1.8" />' +
-          '<text x="380" y="264" text-anchor="middle" fill="#d1fae5" font-size="10.8" font-weight="700">传统 STP 收敛：Max Age (20s 确认失联) → Listening (15s) → Learning (15s) → Forwarding ✅</text>';
+          '<text x="380" y="264" text-anchor="middle" fill="#d1fae5" font-size="10.4" font-weight="700">直连故障跳过 Max Age → Listening (15s) → Learning (15s) → Forwarding（约 30s；间接故障才需 +20s Max Age）✅</text>';
         note = "AP 平时默默听 BPDU 心跳，主线一断就会自动解锁接管，业务绕行 SW2 恢复！";
         noteColor = "#6ee7b7";
       }
@@ -1456,17 +1511,23 @@
       return res;
     }
 
+    function edgeName(e) {
+      return e === "l12" ? "SW1↔SW2" : e === "l13" ? "SW1↔SW3" : e === "l23" ? "SW2↔SW3" : "无";
+    }
+
     function runSendPacket() {
       var stp = computeStp();
       st.runId += 1;
       if (stp.root !== "sw1") {
+        var viaSw2 = stp.path31 === "via-sw2";
         return {
-          stp: stp, tone: "warn", pathType: "wrong-root",
+          stp: stp, tone: "warn", pathType: viaSw2 ? "wrong-root-via-sw2" : "wrong-root-direct",
           hops: [
             { label: "当前根桥: " + stp.root.toUpperCase() + " (篡位!)", cls: "err" },
-            { label: "阻塞位置: " + (stp.blockedEdge || "无"), cls: "warn" }
+            { label: "阻塞位置: " + edgeName(stp.blockedEdge), cls: "warn" },
+            { label: viaSw2 ? "SW3→SW2→SW1 (次优绕路)" : "SW3→SW1 (非核心根)", cls: "warn" }
           ],
-          reason: "⚠️ <strong>老接入 " + stp.root.toUpperCase() + " 正在篡位当根桥！</strong>因为全网默认 32768 时比 MAC 地址（<code>" + MACS[stp.root] + "</code> 最小）。快把核心 <strong>SW1 优先级设为 0</strong>（并把 SW2 设为 4096 备胎）！"
+          reason: "⚠️ <strong>老接入 " + stp.root.toUpperCase() + " 正在篡位当根桥！</strong>因为全网默认 32768 时比 MAC 地址（<code>" + MACS[stp.root] + "</code> 最小）。虽然业务仍能按当前生成树" + (viaSw2 ? "绕行 <code>SW3 → SW2 → SW1</code> " : "经 <code>SW3 → SW1</code> ") + "通行，但核心不是根桥会导致次优路径甚至流量绕路！快把核心 <strong>SW1 优先级设为 0</strong>（并把 SW2 设为 4096 备胎）！"
         };
       }
       if (st.link13Up) {
@@ -1474,9 +1535,9 @@
         return {
           stp: stp, tone: "ok", pathType: "direct",
           hops: [
-            { label: "根桥: SW1 (0)", cls: "ok" },
+            { label: "根桥: SW1 (" + st.sw1Pri + ")", cls: "ok" },
             { label: "SW3 → 主线 RP", cls: "tag10" },
-            { label: "SW3 底边口🔒 AP 阻塞", cls: "warn" },
+            { label: stp.blockedNode.toUpperCase() + " 底边口🔒 AP 阻塞", cls: "warn" },
             { label: "直达核心 SW1 ✓", cls: "ok" }
           ],
           reason: "🎉 <strong>稳健防环！</strong>核心 <code>SW1</code> 稳坐根桥，<code>" + stp.blockedNode.toUpperCase() + "</code> 底边口被精准锁成 <code>AP</code> 防环，业务经主线直达核心！" + (!st.verifiedFailover ? "（下一步：点「剪断 SW1↔SW3 主线」再发包试试自愈！）" : "")
@@ -1516,6 +1577,10 @@
       if (st.lastSim) {
         if (st.lastSim.pathType === "via-sw2") {
           anim = buildAnimatedPacket("M 510 180 L 184 180 L 330 88", "2.7s", "0s", "绕行 SW2 ✓", "#059669", "#6ee7b7", "#fff");
+        } else if (st.lastSim.pathType === "wrong-root-via-sw2") {
+          anim = buildAnimatedPacket("M 510 180 L 184 180 L 330 88", "2.7s", "0s", "次优绕行 SW2", "#b45309", "#fbbf24", "#fff");
+        } else if (st.lastSim.pathType === "wrong-root-direct") {
+          anim = buildAnimatedPacket("M 550 162 L 420 96", "1.9s", "0s", "次优(非核心根)", "#b45309", "#fbbf24", "#fff");
         } else {
           anim = buildAnimatedPacket("M 550 162 L 420 96", "1.9s", "0s", "直达核心 ✓", "#0284c7", "#38bdf8", "#fff");
         }
@@ -1531,8 +1596,8 @@
         '<line x1="430" y1="98" x2="550" y2="162" stroke="' + l13Color + '" stroke-width="4" ' + (!st.link13Up || stp.blockedEdge === "l13" ? 'stroke-dasharray="7 6"' : "") + " />" +
         '<line x1="250" y1="180" x2="510" y2="180" stroke="' + l23Color + '" stroke-width="4" ' + (stp.blockedEdge === "l23" ? 'stroke-dasharray="7 5"' : (!st.link13Up ? 'class="pkt-link-march"' : "")) + " />" +
         (!st.link13Up ? '<g class="pkt-node-pulse"><text x="498" y="130" fill="#f43f5e" font-size="22" font-weight="900">✕</text></g>' : "") +
-        '<text x="234" y="122" fill="#a7f3d0" font-size="10" font-weight="700">' + stp.roles.l12.sw1 + "↔" + stp.roles.l12.sw2 + "</text>" +
-        (st.link13Up ? '<text x="470" y="122" fill="#a7f3d0" font-size="10" font-weight="700">' + stp.roles.l13.sw1 + "↔" + stp.roles.l13.sw3 + "</text>" : "") +
+        '<text x="234" y="122" fill="' + (stp.blockedEdge === "l12" ? "#fde68a" : "#a7f3d0") + '" font-size="10" font-weight="700">' + stp.roles.l12.sw1 + "↔" + stp.roles.l12.sw2 + (stp.blockedEdge === "l12" ? " (🔒已破环)" : "") + "</text>" +
+        (st.link13Up ? '<text x="470" y="122" fill="' + (stp.blockedEdge === "l13" ? "#fde68a" : "#a7f3d0") + '" font-size="10" font-weight="700">' + stp.roles.l13.sw1 + "↔" + stp.roles.l13.sw3 + (stp.blockedEdge === "l13" ? " (🔒已破环)" : "") + "</text>" : "") +
         '<text x="380" y="170" text-anchor="middle" fill="' + (stp.blockedEdge === "l23" ? "#fde68a" : "#6ee7b7") + '" font-size="10" font-weight="700">' + stp.roles.l23.sw2 + " ↔ " + stp.roles.l23.sw3 + (stp.blockedEdge === "l23" ? " (🔒已破环)" : "") + "</text>" +
         '<g class="trunk-sw-clickable" data-select-sw="sw1">' +
         '<rect x="304" y="54" width="152" height="54" rx="11" fill="' + (stp.root === "sw1" ? "#064e3b" : "#0f172a") + '" stroke="' + (st.selectedSw === "sw1" ? "#38bdf8" : stp.root === "sw1" ? "#10b981" : "#475569") + '" stroke-width="' + (st.selectedSw === "sw1" ? "3" : "2") + '" />' +
@@ -1842,6 +1907,13 @@
           reason: "⚠️ <strong>VLAN 放行位置不对！</strong>物理口加入 Eth-Trunk 后不能各自单独配 VLAN/Trunk，请统一改到 <strong>Eth-Trunk 1 逻辑口</strong> 上！"
         };
       }
+      if (!st.line1Up && st.oneWayFault) {
+        return {
+          ev: ev, tone: "err", pathType: "blackout",
+          hops: [{ label: "G0/0/1 断纤 ✕", cls: "err" }, { label: "G0/0/2 单通故障 ✕", cls: "err" }, { label: "有效带宽 0Gbps (全断)", cls: "err" }],
+          reason: "💥 <strong>双线全挂（0Gbps 中断）！</strong><code>G0/0/1</code> 已拔纤，<code>G0/0/2</code> 又存在单向故障！请先插回 <code>G0/0/1</code> 或点击「🔧 修复 G0/0/2 单通光纤」！"
+        };
+      }
       if (st.oneWayFault && !ev.isLacp) {
         return {
           ev: ev, tone: "warn", pathType: "silent-drop",
@@ -1849,20 +1921,34 @@
           reason: "🚨 <strong>典型生产惨案：手工模式静默丢包！</strong>G0/0/2 出现单向光纤故障，但手工模式没有监工发现不了，PC-B 的流量被源源不断往黑洞里送！快把两端切回 <strong>LACP 静态模式</strong>！"
         };
       }
-      if (ev.isLacp && st.line1Up && !st.oneWayFault) {
+      if (st.oneWayFault && ev.isLacp) {
+        return {
+          ev: ev, tone: "ok", pathType: "lacp-kick-g2",
+          hops: [{ label: "LACPDU 探测到 G0/0/2 单通", cls: "tag10" }, { label: "G0/0/2 踢为 Unselected", cls: "warn" }, { label: "G0/0/1 接管双流 (1G · 0%丢包)", cls: "ok" }],
+          reason: "✅ <strong>LACP 救命成功！</strong>切回 <code>lacp-static</code> 后，LACPDU 立刻发现 <code>G0/0/2</code> 单通故障并将其踢为 <code>Unselected</code>，两条业务流全部切到 <code>G0/0/1</code>（有效带宽 1Gbps，0% 丢包）！点击「🔧 修复 G0/0/2 单通光纤」可恢复 2Gbps。"
+        };
+      }
+      if (!st.line1Up) {
+        if (ev.isLacp) {
+          st.passedFailover = true;
+          return {
+            ev: ev, tone: "ok", pathType: "ok-failover",
+            hops: [{ label: "G0/0/1 断纤 ✕", cls: "err" }, { label: "G0/0/2 全量接管 (1G)", cls: "ok" }, { label: "业务 0 中断 ✓", cls: "ok" }],
+            reason: "🎉 <strong>拔纤容灾验证成功！</strong><code>G0/0/1</code> 断开后，<code>G0/0/2</code> 毫秒级接管全部两条流，业务不断网！"
+          };
+        }
+        return {
+          ev: ev, tone: "warn", pathType: "manual-failover",
+          hops: [{ label: "G0/0/1 物理断纤 ✕", cls: "err" }, { label: "手工模式由 G0/0/2 接管 (1G)", cls: "warn" }],
+          reason: "⚠️ 物理断纤时手工模式确实能由 <code>G0/0/2</code> 接管（1Gbps），但没有 LACPDU 保护无法防单向故障！请把两端升级为 <strong>mode lacp-static</strong>！"
+        };
+      }
+      if (ev.isLacp) {
         st.passed2G = true;
         return {
           ev: ev, tone: "ok", pathType: "ok-2g",
           hops: [{ label: "PC-A → G0/0/1 (1G)", cls: "tag10" }, { label: "PC-B → G0/0/2 (1G)", cls: "tag20" }, { label: "总吞吐 2Gbps ✓", cls: "ok" }],
           reason: "🎉 <strong>双流压测满速 2Gbps！</strong>两口全部 <code>Selected</code>，LACPDU 实时监护中！" + (!st.passedFailover ? "（下一步：点「拔掉 G0/0/1 光纤」再测一次容灾！）" : "")
-        };
-      }
-      if (ev.isLacp && !st.line1Up) {
-        st.passedFailover = true;
-        return {
-          ev: ev, tone: "ok", pathType: "ok-failover",
-          hops: [{ label: "G0/0/1 断纤 ✕", cls: "err" }, { label: "G0/0/2 全量接管 (1G)", cls: "ok" }, { label: "业务 0 中断 ✓", cls: "ok" }],
-          reason: "🎉 <strong>拔纤容灾验证成功！</strong><code>G0/0/1</code> 断开后，<code>G0/0/2</code> 毫秒级接管全部两条流，业务不断网！"
         };
       }
       return {
@@ -1876,9 +1962,11 @@
       var lines = [
         "[" + name + "] interface Eth-Trunk 1",
         "[" + name + "-Eth-Trunk1] mode " + (cfg.mode === "lacp" ? "lacp-static" : "manual load-balance"),
-        "[" + name + "-Eth-Trunk1] trunkport G0/0/1 to 0/0/2 # G2=" + cfg.g2Speed
+        "[" + name + "-Eth-Trunk1] trunkport G0/0/1 to 0/0/2",
+        "# G0/0/2 速率: " + cfg.g2Speed
       ];
       if (cfg.vlanWhere === "trunk-if") {
+        lines.push("[" + name + "-Eth-Trunk1] port link-type trunk");
         lines.push("[" + name + "-Eth-Trunk1] port trunk allow-pass vlan 10 20");
       } else {
         lines.push("# ⚠️ VLAN 错配在物理口下!");
@@ -1890,7 +1978,7 @@
       var bannerBg = ev.bw === 2 && ev.isLacp && ev.vlanOk ? "#064e3b" : "#78350f";
       var banner = ev.bw === 2 && ev.isLacp && ev.vlanOk
         ? "✅ Eth-Trunk 1 协商成功：双口 Selected · 有效带宽 2Gbps"
-        : !st.line1Up && ev.g2 === "Selected"
+        : ev.modeMatch && ev.speedOk && ev.vlanOk && !st.line1Up && ev.g2 === "Selected" && !st.oneWayFault
           ? "🔄 G0/0/1 断纤！G0/0/2 毫秒级全量接管 · 业务不断网"
           : "⚠️ 聚合存在故障（当前有效带宽: " + ev.bw + "Gbps），请对照两端配置修复！";
       var anim = "";
@@ -1902,6 +1990,14 @@
         } else if (st.lastSim.pathType === "ok-failover") {
           anim =
             buildAnimatedPacket("M 176 156 L 584 156", "2.2s", "0s", "接管 PC-A+B", "#059669", "#6ee7b7", "#fff");
+        } else if (st.lastSim.pathType === "manual-failover") {
+          anim =
+            buildAnimatedPacket("M 176 156 L 584 156", "2.2s", "0s", "手工接管 1G", "#b45309", "#fbbf24", "#fff");
+        } else if (st.lastSim.pathType === "lacp-kick-g2") {
+          anim =
+            buildAnimatedPacket("M 176 106 L 584 106", "2.2s", "0s", "LACP接管 G1 ✓", "#059669", "#6ee7b7", "#fff");
+        } else if (st.lastSim.pathType === "blackout") {
+          anim = buildAnimatedPacket("M 176 130 L 300 130 L 300 196", "1.9s", "0s", "全网中断 ✕", "#be123c", "#fb7185", "#fff");
         } else if (st.lastSim.pathType === "silent-drop") {
           anim =
             buildAnimatedPacket("M 176 106 L 584 106", "2.2s", "0s", "PC-A ✓", "#0284c7", "#38bdf8", "#fff") +
@@ -1991,7 +2087,7 @@
         '<div class="trunk-sim-bar">' +
         '<button type="button" class="trunk-sim-btn primary" data-sim="test">📡 双流压测（PC-A + PC-B）</button>' +
         '<button type="button" class="trunk-sim-btn purple" data-sim="pull">' + (st.line1Up ? "✂️ 拔掉 G0/0/1 光纤" : "🔗 插回 G0/0/1 光纤") + "</button>" +
-        '<button type="button" class="trunk-sim-btn warn" data-sim="oneway">🧪 体验手工模式单通坑</button>' +
+        '<button type="button" class="trunk-sim-btn warn" data-sim="oneway">' + (st.oneWayFault ? "🔧 修复 G0/0/2 单通光纤" : "🧪 体验手工模式单通坑") + "</button>" +
         '<button type="button" class="trunk-sim-btn ghost" data-sim="reset">↺ 还原初始故障</button>' +
         "</div>" +
         trace +
@@ -2038,10 +2134,14 @@
               st.line1Up = !st.line1Up;
               st.lastSim = runTest();
             } else if (k === "oneway") {
-              st.sw1 = { mode: "manual", g2Speed: "1G", vlanWhere: "trunk-if" };
-              st.sw2 = { mode: "manual", g2Speed: "1G", vlanWhere: "trunk-if" };
-              st.line1Up = true;
-              st.oneWayFault = true;
+              if (st.oneWayFault) {
+                st.oneWayFault = false;
+              } else {
+                st.sw1 = { mode: "manual", g2Speed: "1G", vlanWhere: "trunk-if" };
+                st.sw2 = { mode: "manual", g2Speed: "1G", vlanWhere: "trunk-if" };
+                st.line1Up = true;
+                st.oneWayFault = true;
+              }
               st.lastSim = runTest();
             } else if (k === "reset") {
               var fresh = createInit();

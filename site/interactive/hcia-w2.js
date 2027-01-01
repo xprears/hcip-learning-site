@@ -296,8 +296,9 @@
       }
       st.testedOk = true;
       hops.push({ label: "ASIC 查表转 Vlanif 20", cls: "tag20" });
-      hops.push({ label: "换新 MAC → 撕标送达 PC2 ✓", cls: "ok" });
-      return { ok: true, pathType: "ok", tone: "ok", hops: hops, reason: "🎉 <strong>跨 VLAN 互通成功！</strong>PC1(10.10) → Vlanif 10(10.254) → 芯片内转 → Vlanif 20(20.254) → PC2(20.20)，0% 丢包！" };
+      hops.push({ label: "换新 MAC → 撕标送达 PC2", cls: "ok" });
+      hops.push({ label: "PC2 经 Vlanif 20→10 回包 ✓", cls: "ok" });
+      return { ok: true, pathType: "ok", tone: "ok", hops: hops, reason: "🎉 <strong>跨 VLAN 双向互通成功！</strong>PC1(10.10) → Vlanif 10(10.254) → 芯片内转 → Vlanif 20(20.254) → PC2(20.20) 并原路回包，0% 丢包！" };
     }
 
     function buildSvg() {
@@ -308,8 +309,9 @@
       if (sim) {
         if (sim.pathType === "ok") {
           bannerBg = "#064e3b";
-          banner = "✅ 实测成功：内层 IP 10.10→20.20 不变，外层 MAC 经 VLANIF 换新直达 PC2！";
-          anim = buildAnimatedPacket("M 170 132 L 330 132 L 430 132 L 590 132", "2.4s", "0s", "ICMP Echo ✓", "#059669", "#6ee7b7", "#fff");
+          banner = "✅ 实测成功：内层 IP 10.10↔20.20 不变，外层 MAC 经 VLANIF 换新双向畅通！";
+          anim = buildAnimatedPacket("M 170 124 L 590 124", "2.2s", "0s", "ICMP Echo ✓", "#0284c7", "#38bdf8", "#fff") +
+            buildAnimatedPacket("M 590 142 L 170 142", "2.2s", "1.1s", "ICMP Reply ✓", "#059669", "#6ee7b7", "#fff");
         } else if (sim.pathType === "err-pc1") {
           bannerBg = "#4c0519";
           banner = "❌ PC1 网关配置错误，数据包连交换机都出不去！";
@@ -375,7 +377,7 @@
       if (allDone && !st.reported) { st.reported = true; if (typeof onDone === "function") onDone(); }
 
       var cliPc = "PC1> ipconfig\nIP: 192.168.10.10/24\nGateway: " + (st.pc1Gw === "empty" ? "<未设置>" : "192.168." + st.pc1Gw);
-      var cliV10 = "[SW1] interface Vlanif 10\n" + (st.v10Ip === "none" ? "# 未配置 IP" : "[SW1-Vlanif10] ip address 192.168." + st.v10Ip + " 24") + "\n# Status: " + (st.v10PhysUp && st.v10Ip !== "none" ? "Up / Up" : "Down (缺Up物理口!)");
+      var cliV10 = "[SW1] interface Vlanif 10\n" + (st.v10Ip === "none" ? "# 未配置 IP" : "[SW1-Vlanif10] ip address 192.168." + st.v10Ip + " 24") + "\n# Status: " + (!st.v10PhysUp ? "Down / Down (缺Up物理口!)" : st.v10Ip === "none" ? "Up / Down (物理Up，未配IP!)" : "Up / Up");
       var cliV20 = "[SW1] interface Vlanif 20\n" + (st.v20Ip === "none" ? "# 未配置 IP" : "[SW1-Vlanif20] ip address 192.168." + st.v20Ip + " 24");
 
       containerEl.innerHTML =
@@ -615,10 +617,10 @@
         return { ok: false, pathType: "err", tone: "err", hops: hops, reason: "❌ <strong>网段不匹配：</strong><code>Vlanif 10</code> 网关是 <code>192.168.10.254</code>，但池子填成了 <code>20.0/24</code>！" };
       }
       if (!st.excluded) {
-        st.pcIp = "冲突(.254!)";
-        hops.push({ label: "Offer 发出 .254 (未排除网关!)", cls: "warn" });
-        hops.push({ label: "免费 ARP 检测冲突 → 全网网关撞车!", cls: "err" });
-        return { ok: false, pathType: "conflict", tone: "err", hops: hops, reason: "💥 <strong>严重故障：网关 IP 冲突！</strong>因为没配 <code>excluded-ip-address</code>，DHCP 把网关 <code>192.168.10.254</code> 发给了电脑！请立刻开启排除范围！" };
+        st.pcIp = "冲突(.250~.253!)";
+        hops.push({ label: "Offer 发出已占用的静态地址 (.250~.253)", cls: "warn" });
+        hops.push({ label: "免费 ARP 检测冲突 → 客户端发 DHCP Decline!", cls: "err" });
+        return { ok: false, pathType: "conflict", tone: "err", hops: hops, reason: "💥 <strong>IP 冲突隐患！</strong>未配置 <code>excluded-ip-address</code>，地址池可能把已静态分配的服务器/打印机（<code>.250~.253</code>）或外部网关地址发出去（客户端检测到冲突会回 <code>DHCP Decline</code>）。<br><em>💡 真机补充：当本机同时做 DHCP 服务器与网关时，华为设备会自动保护本机 <code>Vlanif/gateway-list</code> 的 <code>.254</code>，但仍须排除其它静态地址段！</em>" };
       }
       st.pcIp = "192.168.10.249";
       st.doraDone = true;
@@ -711,7 +713,8 @@
 
       var cliPool = (st.dhcpEnable ? "[SW1] dhcp enable\n" : "# ⚠️ 未敲 dhcp enable\n") +
         "[SW1-ip-pool-vlan10] network 192.168." + (st.poolNet === "10.0/24" ? "10.0" : "20.0") + " mask 255.255.255.0\n" +
-        (st.excluded ? "excluded-ip-address 192.168.10.250 .254" : "# ⚠️ 未排除网关 .254!");
+        "[SW1-ip-pool-vlan10] gateway-list 192.168." + (st.poolNet === "10.0/24" ? "10.254" : "20.254") + "\n" +
+        (st.excluded ? "[SW1-ip-pool-vlan10] excluded-ip-address 192.168.10.250 192.168.10.254" : "# ⚠️ 未排除静态段 .250~.254!");
       var cliIf = "[SW1] interface Vlanif 10\n" + (st.ifaceBind === "global" ? "[SW1-Vlanif10] dhcp select global" : "# ⚠️ 未绑定 dhcp select global");
       var cliPc = "PC> ipconfig /renew\nIP: " + st.pcIp + "\nGateway: " + (st.doraDone ? "192.168.10.254" : "-");
 
@@ -1261,7 +1264,7 @@
 
     function testWan() {
       st.runId += 1;
-      var hops = [{ label: "测外网 Dst: 8.8.8.8", cls: "" }];
+      var hops = [{ label: "R2 测外网 Dst: 8.8.8.8", cls: "" }];
       if (st.r2Def === "none") {
         hops.push({ label: "R2 查无缺省路由 → 丢包", cls: "err" });
         return { ok: false, pathType: "err-wan", tone: "err", hops: hops, reason: "❌ <strong>上不了外网：</strong>R2 路由表里没有 <code>0.0.0.0/0</code> 兜底缺省路由，不认识 <code>8.8.8.8</code>！" };
@@ -1272,8 +1275,9 @@
       }
       st.pingWanOk = true;
       hops.push({ label: "命中 0.0.0.0/0 兜底", cls: "tag10" });
-      hops.push({ label: "送往 ISP 202.100.1.1 ✓", cls: "ok" });
-      return { ok: true, pathType: "ok-wan", tone: "ok", hops: hops, reason: "✅ <strong>外网兜底成功！</strong>所有未知公网目的地均通过 <code>0.0.0.0/0</code> 顺利送达运营商网关 <code>202.100.1.1</code>！" };
+      hops.push({ label: "送往 ISP 202.100.1.1", cls: "tag20" });
+      hops.push({ label: "ISP 回包抵达 R2 ✓", cls: "ok" });
+      return { ok: true, pathType: "ok-wan", tone: "ok", hops: hops, reason: "✅ <strong>R2 外网兜底成功！</strong>R2 通过 <code>0.0.0.0/0</code> 将请求送达运营商网关 <code>202.100.1.1</code> 并收到回包（提示：若要 PC1 也直接上公网，还需给 R1 配缺省指向 R2 并配置 NAT）。" };
     }
 
     function buildSvg() {
@@ -1285,21 +1289,26 @@
         if (sim.pathType === "ok-pc2") {
           bannerBg = "#064e3b";
           banner = "✅ 内网双向通：PC1 ↔ R1 ↔ R2 ↔ PC2 0% 丢包！";
-          anim = buildAnimatedPacket("M 118 122 L 502 122", "1.9s", "0s", "Echo 去✓", "#0284c7", "#38bdf8", "#fff") +
-            buildAnimatedPacket("M 502 142 L 118 142", "1.9s", "0.95s", "Reply 回✓", "#059669", "#6ee7b7", "#fff");
+          anim = buildAnimatedPacket("M 118 122 L 594 122", "2.1s", "0s", "Echo 去✓", "#0284c7", "#38bdf8", "#fff") +
+            buildAnimatedPacket("M 594 142 L 118 142", "2.1s", "1.05s", "Reply 回✓", "#059669", "#6ee7b7", "#fff");
         } else if (sim.pathType === "ok-wan") {
           bannerBg = "#064e3b";
-          banner = "✅ 外网兜底通：0.0.0.0/0 → ISP 202.100.1.1！";
-          anim = buildAnimatedPacket("M 262 132 L 392 132 L 606 72", "2.1s", "0s", "8.8.8.8 ✓", "#059669", "#6ee7b7", "#fff");
+          banner = "✅ R2 外网兜底通：0.0.0.0/0 ↔ ISP 202.100.1.1！";
+          anim = buildAnimatedPacket("M 496 116 L 594 76", "1.8s", "0s", "R2→8.8.8.8", "#0284c7", "#38bdf8", "#fff") +
+            buildAnimatedPacket("M 594 84 L 496 124", "1.8s", "0.95s", "Reply ✓", "#059669", "#6ee7b7", "#fff");
         } else if (sim.pathType === "err-r2") {
           bannerBg = "#4c0519";
           banner = "❌ 卡在 R2：缺回程路由或下一跳误填自己！";
-          anim = buildAnimatedPacket("M 118 122 L 502 122", "1.8s", "0s", "去程通", "#0284c7", "#38bdf8", "#fff") +
-            buildAnimatedPacket("M 502 142 L 392 142 L 392 190", "1.9s", "0.6s", "回包丢✕", "#be123c", "#fb7185", "#fff");
+          anim = buildAnimatedPacket("M 118 122 L 594 122", "2.0s", "0s", "去程通", "#0284c7", "#38bdf8", "#fff") +
+            buildAnimatedPacket("M 594 142 L 392 142 L 392 190", "1.9s", "0.7s", "回包丢✕", "#be123c", "#fb7185", "#fff");
+        } else if (sim.pathType === "err-wan") {
+          bannerBg = "#4c0519";
+          banner = "❌ 卡在 R2：缺 0.0.0.0/0 缺省路由或掩码错误！";
+          anim = '<g class="pkt-drop-shake">' + buildAnimatedPacket("M 444 132 L 496 116 L 496 184", "1.6s", "0s", "R2 无缺省 ✕", "#be123c", "#fb7185", "#fff") + "</g>";
         } else {
           bannerBg = "#4c0519";
-          banner = "❌ 测试失败！请查看下方逐跳追踪与排障诊断！";
-          anim = '<g class="pkt-drop-shake">' + buildAnimatedPacket("M 262 132 L 392 132", "1.6s", "0s", "路由错 ✕", "#be123c", "#fb7185", "#fff") + "</g>";
+          banner = "❌ 卡在 R1：去程路由缺失或下一跳错误！";
+          anim = '<g class="pkt-drop-shake">' + buildAnimatedPacket("M 118 132 L 262 132 L 262 184", "1.6s", "0s", "R1 丢包 ✕", "#be123c", "#fb7185", "#fff") + "</g>";
         }
       }
       var r2Ok = st.r2ToPc1 === "12.1.1.1" && st.r2Def === "0.0.0.0";
@@ -1555,6 +1564,13 @@
 
     function doResetElection() {
       st.runId += 1;
+      if (st.silentGe1) {
+        return {
+          ok: false, pathType: "err", tone: "err",
+          hops: [{ label: "GE0/0/1 已设 silent-interface", cls: "err" }, { label: "Hello 被静默 → 无法建邻/重选 DR!", cls: "err" }],
+          reason: "💥 <strong>无法选举 DR！</strong>互联口 <code>GE0/0/1</code> 被误设成了 <code>silent-interface</code>，既不发也不收 Hello 报文，根本无法与 R1 建立 OSPF 邻居！请先把 <code>GE1互联</code> 改回「正常」。"
+        };
+      }
       if (st.r4Prio === 0 && st.r1Prio === 0) {
         st.currentDr = "无 (卡死 2-Way!)";
         return {
@@ -1568,15 +1584,15 @@
         st.resetDone = true;
         return {
           ok: true, pathType: "ok", tone: "ok",
-          hops: [{ label: "reset ospf process", cls: "tag10" }, { label: "对比 Pri: 255 > 100", cls: "tag20" }, { label: "核心 R4 当选新 DR ✓", cls: "ok" }],
-          reason: "✅ <strong>重选成功！</strong>重启 OSPF 进程后，最高优先级 <code>255</code> 的核心 R4 正式接任 DR 班长！"
+          hops: [{ label: "在 R1/R4 用户视图 reset ospf process", cls: "tag10" }, { label: "对比 Pri: " + st.r4Prio + " > " + st.r1Prio, cls: "tag20" }, { label: "核心 R4 当选新 DR ✓", cls: "ok" }],
+          reason: "✅ <strong>重选成功！</strong>重启 OSPF 进程后，最高优先级 <code>" + st.r4Prio + "</code> 的核心 R4 正式接任 DR 班长！<br><em>💡 真机考点：非抢占网段里<strong>只重置 R4 没用</strong>（R1 会继续当 DR），必须在用户视图 <code>&lt;R1&gt;</code>（现役 DR）或 <strong>R1/R4 两端同时</strong>执行 <code>reset ospf process</code>！</em>"
         };
       }
       st.currentDr = "R1";
       return {
         ok: false, pathType: "warn", tone: "warn",
-        hops: [{ label: "reset ospf process", cls: "tag10" }, { label: "R4 Pri=" + st.r4Prio + " < R1(100) → 仍是 R1", cls: "warn" }],
-        reason: "⚠️ 已重启选举，但 R4 优先级只有 <code>" + st.r4Prio + "</code>（低于老 R1 的 100），所以依然是 R1 当 DR！请先把 R4 调到 <code>255</code>！"
+        hops: [{ label: "reset ospf process", cls: "tag10" }, { label: "R4 Pri=" + st.r4Prio + " < R1(" + st.r1Prio + ") → 仍是 R1", cls: "warn" }],
+        reason: "⚠️ 已重启选举，但 R4 优先级只有 <code>" + st.r4Prio + "</code>（低于老 R1 的 " + st.r1Prio + "），所以依然是 R1 当 DR！请先把 R4 调到 <code>255</code>！"
       };
     }
 
@@ -1627,7 +1643,7 @@
         '<rect x="28" y="82" width="142" height="66" rx="10" fill="#0f172a" stroke="' + (st.currentDr === "R1" ? "#f59e0b" : "#64748b") + '" stroke-width="2" />' +
         '<text x="99" y="107" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">老 R1</text>' +
         '<text x="99" y="125" text-anchor="middle" fill="#fde68a" font-size="9">Pri = ' + st.r1Prio + "</text>" +
-        '<text x="99" y="140" text-anchor="middle" fill="#94a3b8" font-size="8.6">' + (st.currentDr === "R1" ? "当前班长 DR" : "DRother") + "</text>" +
+        '<text x="99" y="140" text-anchor="middle" fill="#94a3b8" font-size="8.6">' + (st.currentDr === "R1" ? "当前班长 DR" : st.r1Prio > 0 ? "副班长 BDR" : "DRother") + "</text>" +
         '<g class="trunk-sw-clickable" data-select-node="dr">' +
         '<rect x="366" y="74" width="150" height="96" rx="10" fill="#0f172a" stroke="' + (st.selectedNode === "dr" || st.selectedNode === "silent" ? "#38bdf8" : r4Dr ? "#10b981" : "#f59e0b") + '" stroke-width="' + (st.selectedNode === "dr" || st.selectedNode === "silent" ? "3" : "2") + '" />' +
         '<text x="441" y="98" text-anchor="middle" fill="#fff" font-size="11.6" font-weight="700">核心 R4</text>' +
@@ -1649,7 +1665,7 @@
     function render() {
       var ms = [
         { text: "任务 1：将核心 R4 的 `ospf dr-priority` 调到最高 `255`（观察 DR 不变）", done: st.r4Prio === 255 },
-        { text: "任务 2：执行 `reset ospf process` 触发重新选举让 R4 当选 DR", done: st.currentDr === "R4" && st.resetDone },
+        { text: "任务 2：在现役 DR(R1) 或两端执行 `reset ospf process` 重选让 R4 当选 DR", done: st.currentDr === "R4" && st.resetDone },
         { text: "任务 3：只把接财务服务器的 `GE0/0/2` 设为 `silent-interface`（勿静默 GE0/0/1）", done: st.silentGe2 && !st.silentGe1 },
         { text: "任务 4：点击「发起 OSPF 巡检」验证全网全绿通过", done: st.patrolOk }
       ];
@@ -1663,7 +1679,7 @@
         renderMissionListHtml(ms) +
         '<div class="viz-box"><div class="viz-stage">' + buildSvg() + "</div>" +
         '<div class="trunk-sim-bar">' +
-        '<button type="button" class="trunk-sim-btn purple" data-act="reset-ospf">🔄 reset ospf process (重启重选)</button>' +
+        '<button type="button" class="trunk-sim-btn purple" data-act="reset-ospf">🔄 reset ospf process (R1/R4 重启重选)</button>' +
         '<button type="button" class="trunk-sim-btn primary" data-act="patrol">📡 发起 OSPF Hello &amp; 业务巡检</button>' +
         '<button type="button" class="trunk-sim-btn warn" data-act="pit">⚡ 体验经典坑：全员 Pri=0 卡死</button>' +
         '<button type="button" class="trunk-sim-btn ghost" data-act="reset">🔄 还原初始故障</button>' +
@@ -1709,15 +1725,36 @@
             if (k === "r4Prio") {
               st.r4Prio = parseInt(v, 10);
               st.r1Prio = 100;
-              st.resetDone = false;
               st.selectedNode = "dr";
-              if (st.r4Prio === 255) {
+              if (st.currentDr.indexOf("无") === 0) {
+                if (st.r4Prio > 0 || st.r1Prio > 0) {
+                  st.currentDr = st.r4Prio > st.r1Prio ? "R4" : "R1";
+                  st.resetDone = st.currentDr === "R4";
+                  st.lastSim = {
+                    ok: st.currentDr === "R4", pathType: st.currentDr === "R4" ? "ok" : "warn", tone: st.currentDr === "R4" ? "ok" : "info",
+                    hops: [{ label: "网段原无 DR", cls: "tag10" }, { label: "直接触发选举 → " + st.currentDr + " 当选!", cls: "ok" }],
+                    reason: "💡 <strong>非抢占只针对“已有 DR”！</strong>刚才网段里没有 DR（卡死 2-Way），现在恢复非零优先级后会自动直接选出 <code>" + st.currentDr + "</code> 当 DR，无需手动重启进程！"
+                  };
+                } else {
+                  st.resetDone = false;
+                  st.lastSim = null;
+                }
+              } else if (st.currentDr === "R4" && st.r4Prio === 255) {
+                st.resetDone = true;
+                st.lastSim = {
+                  ok: true, pathType: "ok", tone: "ok",
+                  hops: [{ label: "R4 优先级 = 255", cls: "tag10" }, { label: "R4 已经是现役 DR ✓", cls: "ok" }],
+                  reason: "✅ <strong>R4 已经是现役 DR 啦！</strong>无需重复执行 <code>reset ospf process</code>。"
+                };
+              } else if (st.currentDr === "R1" && st.r4Prio === 255) {
+                st.resetDone = false;
                 st.lastSim = {
                   ok: false, pathType: "warn", tone: "warn",
-                  hops: [{ label: "R4 Pri 改为 255", cls: "tag10" }, { label: "DR 依然是 " + st.currentDr + " (非抢占!)", cls: "warn" }],
-                  reason: "⏳ <strong>见证非抢占性！</strong>虽然 R4 优先级已经改成最高 <code>255</code>，但现役 DR 依然是 <code>" + escapeHtml(st.currentDr) + "</code>！请点「reset ospf process」重启重选！"
+                  hops: [{ label: "R4 Pri 改为 255", cls: "tag10" }, { label: "DR 依然是 R1 (非抢占!)", cls: "warn" }],
+                  reason: "⏳ <strong>见证非抢占性！</strong>虽然 R4 优先级已经改成最高 <code>255</code>，但现役 DR 依然是 <code>R1</code>！请在 <code>&lt;R1&gt;</code> 或两端点「reset ospf process」重启重选！"
                 };
               } else {
+                st.resetDone = false;
                 st.lastSim = null;
               }
             } else if (k === "silentGe1") {

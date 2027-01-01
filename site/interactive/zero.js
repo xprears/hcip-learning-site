@@ -100,7 +100,7 @@
     }
     containerEl.innerHTML =
       '<div class="viz-box"><div class="viz-stage">' + svg + "</div>" +
-      '<div class="viz-caption-bar"><div class="viz-explain"><span class="viz-step-badge">' + escapeHtml(s.badge) + "</span>" + s.explain + "</div>" +
+      '<div class="viz-caption-bar"><div class="viz-explain"><span class="viz-step-badge">' + escapeHtml(s.badge) + "</span>" + (s.explain || s.note || "") + "</div>" +
       '<div class="viz-controls"><div class="viz-btn-group">' + btns + '</div><div class="viz-btn-group">' +
       (typeof onReplay === "function" ? '<button type="button" class="btn-dark" data-act="replay">↻ 重播本步动画</button>' : "") +
       '<button type="button" class="btn-dark" data-act="prev"' + (current === 0 ? " disabled" : "") + ">← 上一步</button>" +
@@ -261,26 +261,26 @@
       if (idx === 1) {
         return (
           '<line x1="168" y1="128" x2="216" y2="128" stroke="#38bdf8" stroke-width="3.6" class="pkt-link-march" />' +
-          '<line x1="358" y1="128" x2="404" y2="128" stroke="#10b981" stroke-width="3.6" class="pkt-link-march" />' +
-          '<line x1="546" y1="128" x2="594" y2="128" stroke="#f43f5e" stroke-width="3.6" class="pkt-link-march" />' +
+          '<line x1="358" y1="128" x2="404" y2="128" stroke="#a78bfa" stroke-width="3.6" class="pkt-link-march" />' +
+          '<line x1="546" y1="128" x2="594" y2="128" stroke="#10b981" stroke-width="3.6" class="pkt-link-march" />' +
           '<rect x="26" y="72" width="142" height="112" rx="12" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2" />' +
           '<text x="97" y="106" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">🔀 交换机</text>' +
           '<text x="97" y="129" text-anchor="middle" fill="#bae6fd" font-size="10.5">24/48 口接电脑</text>' +
           '<text x="97" y="150" text-anchor="middle" fill="#7dd3fc" font-size="10">型号带 S</text>' +
-          '<rect x="216" y="72" width="142" height="112" rx="12" fill="#064e3b" stroke="#10b981" stroke-width="2" />' +
-          '<text x="287" y="106" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">🌐 路由器</text>' +
-          '<text x="287" y="129" text-anchor="middle" fill="#a7f3d0" font-size="10.5">跨网选路出口</text>' +
-          '<text x="287" y="150" text-anchor="middle" fill="#6ee7b7" font-size="10">型号带 AR/NE</text>' +
-          '<rect x="404" y="72" width="142" height="112" rx="12" fill="#4c0519" stroke="#f43f5e" stroke-width="2" />' +
-          '<text x="475" y="106" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">🛡️ 防火墙</text>' +
-          '<text x="475" y="129" text-anchor="middle" fill="#fecdd3" font-size="10.5">安检拦黑客</text>' +
-          '<text x="475" y="150" text-anchor="middle" fill="#fda4af" font-size="10">型号带 USG</text>' +
-          '<rect x="594" y="72" width="142" height="112" rx="12" fill="#2e1065" stroke="#a78bfa" stroke-width="2" />' +
-          '<text x="665" y="106" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">📡 AC+AP</text>' +
-          '<text x="665" y="129" text-anchor="middle" fill="#ddd6fe" font-size="10.5">吸顶无线漫游</text>' +
-          '<text x="665" y="150" text-anchor="middle" fill="#c4b5fd" font-size="10">集中管全楼</text>' +
+          '<rect x="216" y="72" width="142" height="112" rx="12" fill="#2e1065" stroke="#a78bfa" stroke-width="2" />' +
+          '<text x="287" y="106" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">📡 AC+AP</text>' +
+          '<text x="287" y="129" text-anchor="middle" fill="#ddd6fe" font-size="10.5">吸顶无线漫游</text>' +
+          '<text x="287" y="150" text-anchor="middle" fill="#c4b5fd" font-size="10">集中管全楼</text>' +
+          '<rect x="404" y="72" width="142" height="112" rx="12" fill="#064e3b" stroke="#10b981" stroke-width="2" />' +
+          '<text x="475" y="106" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">🌐 路由器</text>' +
+          '<text x="475" y="129" text-anchor="middle" fill="#a7f3d0" font-size="10.5">跨网选路出口</text>' +
+          '<text x="475" y="150" text-anchor="middle" fill="#6ee7b7" font-size="10">型号带 AR/NE</text>' +
+          '<rect x="594" y="72" width="142" height="112" rx="12" fill="#4c0519" stroke="#f43f5e" stroke-width="2" />' +
+          '<text x="665" y="106" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">🛡️ 防火墙</text>' +
+          '<text x="665" y="129" text-anchor="middle" fill="#fecdd3" font-size="10.5">安检拦黑客</text>' +
+          '<text x="665" y="150" text-anchor="middle" fill="#fda4af" font-size="10">型号带 USG</text>' +
           buildAnimatedPacket("M 97 192 L 287 192 L 475 192 L 665 192", "2.8s", "0s", "合规流量 ✓", "#059669", "#6ee7b7", "#fff") +
-          buildAnimatedPacket("M 665 62 L 475 62", "1.9s", "0.5s", "扫描包 ✕", "#be123c", "#fb7185", "#fff")
+          buildAnimatedPacket("M 744 62 L 665 62", "1.9s", "0.5s", "扫描包 ✕", "#be123c", "#fb7185", "#fff")
         );
       }
       if (idx === 2) {
@@ -596,11 +596,11 @@
    * ======================================================================== */
   function mountVizZeroBinaryHex(containerEl) {
     var examples = [
-      { badge: "第 1 步 / 共 5 步", shortLabel: "1. 8 盏灯权重", bits: [0,0,0,0,0,0,0,0], hiNibble: "none", note: "<strong>认识 8 盏电灯：</strong>从右往左每格翻一倍（<code>1, 2, 4, 8, 16, 32, 64, 128</code>）。全灭 = <code>0</code>；以后看 IP 每一段就是看哪几盏灯亮着！" },
-      { badge: "第 2 步 / 共 5 步", shortLabel: "2. 拼出 192", bits: [1,1,0,0,0,0,0,0], hiNibble: "high", note: "<strong>点亮前 2 盏灯 → <code>11000000</code>：</strong><code>128 + 64 = <strong>192</strong></code>！熟不熟？<code>192.168.1.1</code> 和子网掩码 <code>.192</code> 就是这么诞生的！" },
-      { badge: "第 3 步 / 共 5 步", shortLabel: "3. 拼出 168", bits: [1,0,1,0,1,0,0,0], hiNibble: "both", note: "<strong>减法挑灯拼出 <code>168</code>：</strong><code>128 + 32 + 8 = <strong>168</strong></code> → 二进制写作 <code>10101000</code>！只需小学加法就能算任意 IP 段！" },
-      { badge: "第 4 步 / 共 5 步", shortLabel: "4. 全亮 255/FF", bits: [1,1,1,1,1,1,1,1], hiNibble: "both", note: "<strong>8 盏灯全亮 → 最大值 <code>255</code>：</strong><code>128+64+32+16+8+4+2+1 = 255</code>！切两半 <code>1111</code>(F) 和 <code>1111</code>(F) = 十六进制 <strong><code>0xFF</code></strong>！" },
-      { badge: "第 5 步 / 共 5 步", shortLabel: "5. 4位打包 0x1A", bits: [0,0,0,1,1,0,1,0], hiNibble: "low", note: "<strong>十六进制 4 位一打包：</strong>左 4 位 <code>0001</code> = <strong><code>1</code></strong>，右 4 位 <code>1010</code> = <code>8+2 = 10</code> = <strong><code>A</code></strong> → 写作 <strong><code>0x1A</code></strong>（十进制 <code>16+10 = 26</code>）！" }
+      { badge: "第 1 步 / 共 5 步", shortLabel: "1. 8 盏灯权重", bits: [0,0,0,0,0,0,0,0], hiNibble: "none", explain: "<strong>认识 8 盏电灯：</strong>从右往左每格翻一倍（<code>1, 2, 4, 8, 16, 32, 64, 128</code>）。全灭 = <code>0</code>；以后看 IP 每一段就是看哪几盏灯亮着！" },
+      { badge: "第 2 步 / 共 5 步", shortLabel: "2. 拼出 192", bits: [1,1,0,0,0,0,0,0], hiNibble: "high", explain: "<strong>点亮前 2 盏灯 → <code>11000000</code>：</strong><code>128 + 64 = <strong>192</strong></code>！熟不熟？<code>192.168.1.1</code> 和子网掩码 <code>.192</code> 就是这么诞生的！" },
+      { badge: "第 3 步 / 共 5 步", shortLabel: "3. 拼出 168", bits: [1,0,1,0,1,0,0,0], hiNibble: "both", explain: "<strong>减法挑灯拼出 <code>168</code>：</strong><code>128 + 32 + 8 = <strong>168</strong></code> → 二进制写作 <code>10101000</code>！只需小学加法就能算任意 IP 段！" },
+      { badge: "第 4 步 / 共 5 步", shortLabel: "4. 全亮 255/FF", bits: [1,1,1,1,1,1,1,1], hiNibble: "both", explain: "<strong>8 盏灯全亮 → 最大值 <code>255</code>：</strong><code>128+64+32+16+8+4+2+1 = 255</code>！切两半 <code>1111</code>(F) 和 <code>1111</code>(F) = 十六进制 <strong><code>0xFF</code></strong>！" },
+      { badge: "第 5 步 / 共 5 步", shortLabel: "5. 4位打包 0x1A", bits: [0,0,0,1,1,0,1,0], hiNibble: "low", explain: "<strong>十六进制 4 位一打包：</strong>左 4 位 <code>0001</code> = <strong><code>1</code></strong>，右 4 位 <code>1010</code> = <code>8+2 = 10</code> = <strong><code>A</code></strong> → 写作 <strong><code>0x1A</code></strong>（十进制 <code>16+10 = 26</code>）！" }
     ];
     var weights = [128, 64, 32, 16, 8, 4, 2, 1];
     var current = 0;
@@ -750,7 +750,11 @@
         "# 实时映射华为配置片段\n" +
         (v.dec === 192 || v.dec === 224 || v.dec === 128 || v.dec === 240 || v.dec === 248 || v.dec === 252
           ? "[R1-GE0/0/1] ip address 192.168.1.1 255.255.255." + v.dec + "  # 合法掩码尾数!\n"
-          : "[R1-GE0/0/1] ip address 192.168.1." + v.dec + " 255.255.255.0  # 当前第4段十进制=" + v.dec + "\n") +
+          : v.dec === 0
+            ? "# ⚠️ 192.168.1.0 是 /24 网络地址，不能配给主机或路由器接口!\n"
+            : v.dec === 255
+              ? "# ⚠️ 192.168.1.255 是 /24 广播地址，不能配给主机或路由器接口!\n"
+              : "[R1-GE0/0/1] ip address 192.168.1." + v.dec + " 255.255.255.0  # 当前第4段十进制=" + v.dec + "\n") +
         "# 对应十六进制字节: 0x" + v.hex + " (MAC 地址或 IPv6 每组同样按 4 位打包)";
 
       containerEl.innerHTML =
@@ -833,8 +837,8 @@
       var ipFill = idx === 2 || idx === 3 ? "#064e3b" : "#1e293b";
       var l4Fill = idx === 0 || idx === 1 || idx === 2 || idx === 4 ? "#1e3a8a" : "#1e293b";
       var dataFill = idx === 0 || idx === 4 ? "#4c1d95" : "#1e293b";
-      var l4Text = idx === 0 ? "UDP : 53" : "TCP : 443";
-      var dataText = idx === 0 ? "查域名?" : idx === 1 ? "SYN/ACK" : "HTTPS 请求";
+      var l4Text = idx === 0 ? "UDP : 53" : idx === 1 ? "TCP : 443 (SYN/ACK)" : "TCP : 443";
+      var dataText = idx === 0 ? "查域名?" : idx === 1 ? "(握手无载荷)" : "HTTPS 请求";
       var note =
         idx === 0 ? "DNS 追求快，默认走 UDP 53 端口，一问一答不啰嗦！" :
         idx === 1 ? "TCP 三次握手确保连接可靠，适合网页/下载/微信文字！" :
@@ -1127,7 +1131,7 @@
     var replayKey = 0;
 
     function buildXray(idx) {
-      var prompt = idx === 0 || idx === 4 ? "<HUAWEI>" : idx === 1 ? "[SW1]" : idx === 2 ? "[SW1-GE0/0/1]" : "<SW1>";
+      var prompt = idx === 0 ? "<HUAWEI>" : idx === 1 ? "[SW1]" : idx === 2 ? "[SW1-GE0/0/1]" : "<SW1>";
       var allow = idx === 0 || idx === 4 ? "display / ping / save / system-view" : idx === 1 ? "sysname / vlan / interface g0/0/1 / quit" : idx === 2 ? "undo shutdown / shutdown / ip address / quit" : "quit (退一层)  |  return / Ctrl+Z (直回大厅)";
       var ram = idx === 0 ? "默认出厂配置" : idx === 4 ? "新配置 (已同步到 Flash ✓)" : "新配置 (仅在内存! 断电即丢)";
       var flashColor = idx === 4 ? "#064e3b" : "#451a03";
@@ -1156,7 +1160,7 @@
       if (current === 4) anim = buildAnimatedPacket("M 130 156 L 380 194", "1.5s", "0s", "save → Flash ✓", "#059669", "#6ee7b7", "#fff");
 
       var rooms = [
-        { x: 24, title: "一楼：用户视图", prompt: "<HUAWEI>", sub: "只看 · ping · save", hi: current === 0 || current === 4, color: "#0c4a6e", stroke: "#38bdf8" },
+        { x: 24, title: "一楼：用户视图", prompt: current >= 3 ? "<SW1>" : "<HUAWEI>", sub: "只看 · ping · save", hi: current === 0 || current === 4, color: "#0c4a6e", stroke: "#38bdf8" },
         { x: 274, title: "二楼：系统视图", prompt: "[SW1]", sub: "改全局 · 建 VLAN", hi: current === 1, color: "#064e3b", stroke: "#10b981" },
         { x: 524, title: "三楼：接口视图", prompt: "[SW1-GE0/0/1]", sub: "管单个网口开关/IP", hi: current === 2, color: "#2e1065", stroke: "#a78bfa" }
       ];
@@ -1265,7 +1269,7 @@
         }
         render(); return;
       }
-      if (low === "interface g0/0/1" || low === "int g0/0/1" || low === "interface gigabitethernet 0/0/1") {
+      if (low === "interface g0/0/1" || low === "int g0/0/1" || low === "interface gigabitethernet 0/0/1" || low === "interface gigabitethernet0/0/1" || low === "int gigabitethernet0/0/1") {
         if (st.view === "user") push("cli-sim-line-err", "Error: Unrecognized command!（白话诊断：大厅不能直接进网口房间，请先敲 system-view 进总控室！）");
         else { st.view = "int"; push("cli-sim-line-ok", "已进入千兆 1 号网口小房间 [G0/0/1]！（当前端口状态：" + (st.portUp ? "UP" : "SHUTDOWN 关闭") + "）"); }
         render(); return;
@@ -1287,7 +1291,11 @@
         render(); return;
       }
       if (low === "return") {
-        st.view = "user"; push("cli-sim-line-ok", "坐电梯一键直达【用户视图大厅 <" + st.name + ">】！");
+        if (st.view === "user") {
+          push("cli-sim-line-err", "Error: Unrecognized command!（白话诊断：你已经在尖括号大厅 <" + st.name + "> 了，return 只能在系统视图/接口视图里用来退回大厅哦！）");
+        } else {
+          st.view = "user"; push("cli-sim-line-ok", "坐电梯一键直达【用户视图大厅 <" + st.name + ">】！");
+        }
         render(); return;
       }
       if (low === "save") {
@@ -1305,16 +1313,16 @@
     }
 
     function simulateReboot() {
+      var hadUnsaved = st.name !== st.savedName || st.portUp !== st.savedPortUp;
       st.view = "user";
       st.replayKey += 1;
-      if (st.saved) {
-        st.name = st.savedName;
-        st.portUp = st.savedPortUp;
-        push("cli-sim-line-ok", "⚡ 断电重启完成！因为你敲过 save，从 Flash 成功恢复设备名 " + st.name + "、G0/0/1=" + (st.portUp ? "UP" : "DOWN") + "！");
+      st.name = st.savedName;
+      st.portUp = st.savedPortUp;
+      st.saved = true;
+      st.renamed = st.savedName.toUpperCase() === "SW1";
+      if (!hadUnsaved) {
+        push("cli-sim-line-ok", "⚡ 断电重启完成！当前 RAM 与 Flash 配置一致，成功恢复设备名 " + st.name + "、G0/0/1=" + (st.portUp ? "UP" : "DOWN") + "！");
       } else {
-        st.name = st.savedName;
-        st.portUp = st.savedPortUp;
-        st.renamed = st.savedName.toUpperCase() === "SW1";
         push("cli-sim-line-err", "⚡ 断电重启完成！惨了——因为你没敲 save，内存里未保存的配置全丢了，恢复成 Flash 里的旧状态：" + st.name + " / G0/0/1=" + (st.portUp ? "UP" : "DOWN") + "！");
       }
       render();

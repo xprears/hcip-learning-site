@@ -154,24 +154,38 @@
           buildAnimatedPacket("M 150 76 L 265 118 L 150 128", "2.0s", "0s", "A↔B 单播", "#0284c7", "#7dd3fc", "#fff");
       } else if (current === 4) {
         anim =
-          buildAnimatedPacket("M 150 128 L 444 128", "1.8s", "0s", "LCP", "#0284c7", "#7dd3fc", "#fff") +
-          buildAnimatedPacket("M 444 128 L 150 128", "1.8s", "0.6s", "CHAP", "#7c3aed", "#c4b5fd", "#fff") +
-          buildAnimatedPacket("M 150 128 L 444 128", "1.8s", "1.2s", "NCP(IP)", "#059669", "#6ee7b7", "#fff");
+          buildAnimatedPacket("M 150 128 L 265 128", "1.8s", "0s", "LCP", "#0284c7", "#7dd3fc", "#fff") +
+          buildAnimatedPacket("M 265 128 L 150 128", "1.8s", "0.6s", "CHAP", "#7c3aed", "#c4b5fd", "#fff") +
+          buildAnimatedPacket("M 150 128 L 265 128", "1.8s", "1.2s", "NCP(IP)", "#059669", "#6ee7b7", "#fff");
       }
+
+      var topoSvg = current === 4
+        ? (
+          '<line x1="150" y1="128" x2="265" y2="128" stroke="#10b981" stroke-width="4" class="pkt-link-march" />' +
+          '<rect x="24" y="96" width="126" height="64" rx="11" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2" />' +
+          '<text x="87" y="124" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">🌐 R1 (总部)</text>' +
+          '<text x="87" y="144" text-anchor="middle" fill="#93c5fd" font-size="9.8">Serial 1/0/0</text>' +
+          '<rect x="265" y="96" width="142" height="64" rx="11" fill="#0f172a" stroke="#10b981" stroke-width="2.2" />' +
+          '<text x="336" y="124" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">🌐 R2 (分部)</text>' +
+          '<text x="336" y="144" text-anchor="middle" fill="#6ee7b7" font-size="9.8">PPP 串口专线</text>'
+        )
+        : (
+          '<line x1="150" y1="76" x2="265" y2="118" stroke="' + (current >= 1 && current <= 3 ? "#38bdf8" : "#475569") + '" stroke-width="3.2" class="' + (current >= 1 && current <= 3 ? "pkt-link-march" : "") + '" />' +
+          '<line x1="150" y1="128" x2="265" y2="128" stroke="' + (current >= 1 ? "#10b981" : "#475569") + '" stroke-width="3.2" class="' + (current >= 1 ? "pkt-link-march" : "") + '" />' +
+          '<line x1="150" y1="180" x2="265" y2="138" stroke="' + (current === 1 ? "#f59e0b" : "#475569") + '" stroke-width="3" class="' + (current === 1 ? "pkt-link-march" : "") + '" />' +
+          '<rect x="24" y="56" width="126" height="40" rx="8" fill="#1e293b" stroke="#38bdf8" /><text x="87" y="80" text-anchor="middle" fill="#fff" font-size="11.2" font-weight="700">💻 A (MAC-A)</text>' +
+          '<rect x="24" y="108" width="126" height="40" rx="8" fill="#1e293b" stroke="#10b981" /><text x="87" y="132" text-anchor="middle" fill="#fff" font-size="11.2" font-weight="700">💻 B (MAC-B)</text>' +
+          '<rect x="24" y="160" width="126" height="40" rx="8" fill="#1e293b" stroke="' + (current === 1 ? "#f59e0b" : "#64748b") + '" /><text x="87" y="184" text-anchor="middle" fill="#cbd5e1" font-size="11.2" font-weight="700">💻 C (MAC-C)</text>' +
+          '<rect x="265" y="84" width="142" height="88" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2" />' +
+          '<text x="336" y="118" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">🔀 SW1</text>' +
+          '<text x="336" y="142" text-anchor="middle" fill="#93c5fd" font-size="10.2">1口:A | 2口:B | 3口:C</text>'
+        );
 
       var svg =
         '<svg class="viz-svg" data-replay="' + replayKey + '" viewBox="0 0 760 318" role="img" aria-label="交换机自学习MAC地址表动画">' +
         '<rect x="16" y="10" width="728" height="30" rx="8" fill="#1e3a8a" />' +
         '<text x="380" y="29" text-anchor="middle" fill="#e0f2fe" font-size="11.5" font-weight="700">' + escapeHtml(s.banner) + "</text>" +
-        '<line x1="150" y1="76" x2="265" y2="118" stroke="' + (current >= 1 && current <= 3 ? "#38bdf8" : "#475569") + '" stroke-width="3.2" class="' + (current >= 1 && current <= 3 ? "pkt-link-march" : "") + '" />' +
-        '<line x1="150" y1="128" x2="265" y2="128" stroke="' + (current >= 1 ? "#10b981" : "#475569") + '" stroke-width="3.2" class="' + (current >= 1 ? "pkt-link-march" : "") + '" />' +
-        '<line x1="150" y1="180" x2="265" y2="138" stroke="' + (current === 1 ? "#f59e0b" : "#475569") + '" stroke-width="3" class="' + (current === 1 ? "pkt-link-march" : "") + '" />' +
-        '<rect x="24" y="56" width="126" height="40" rx="8" fill="#1e293b" stroke="#38bdf8" /><text x="87" y="80" text-anchor="middle" fill="#fff" font-size="11.2" font-weight="700">💻 A (MAC-A)</text>' +
-        '<rect x="24" y="108" width="126" height="40" rx="8" fill="#1e293b" stroke="#10b981" /><text x="87" y="132" text-anchor="middle" fill="#fff" font-size="11.2" font-weight="700">💻 B (MAC-B)</text>' +
-        '<rect x="24" y="160" width="126" height="40" rx="8" fill="#1e293b" stroke="' + (current === 1 ? "#f59e0b" : "#64748b") + '" /><text x="87" y="184" text-anchor="middle" fill="#cbd5e1" font-size="11.2" font-weight="700">💻 C (MAC-C)</text>' +
-        '<rect x="265" y="84" width="142" height="88" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2" />' +
-        '<text x="336" y="118" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">' + (current === 4 ? "🌐 R1↔R2" : "🔀 SW1") + "</text>" +
-        '<text x="336" y="142" text-anchor="middle" fill="#93c5fd" font-size="10.2">' + (current === 4 ? "PPP 串口专线" : "1口:A | 2口:B | 3口:C") + "</text>" +
+        topoSvg +
         '<rect x="444" y="76" width="294" height="104" rx="12" fill="#020617" stroke="#10b981" stroke-width="1.8" />' +
         '<text x="466" y="104" fill="#fde68a" font-size="12" font-weight="700">' + (current === 4 ? "🔗 PPP 专线三步状态" : "📒 SW1 的 MAC 地址表") + "</text>" +
         rowsSvg +
@@ -247,8 +261,10 @@
 
       var anim = "";
       if (ran) {
-        if (verified.r1) anim += buildAnimatedPacket("M 140 52 L 320 92 L 140 132", "1.9s", "0s", "R1泛洪✓", "#0284c7", "#7dd3fc", "#fff");
-        else anim += buildAnimatedPacket("M 140 52 L 260 80", "1.4s", "0s", "R1错误✕", "#be123c", "#fb7185", "#fff");
+        if (verified.r1) {
+          anim += buildAnimatedPacket("M 140 52 L 320 92 L 140 92", "1.9s", "0s", "泛洪→B", "#0284c7", "#7dd3fc", "#fff") +
+            buildAnimatedPacket("M 140 52 L 320 92 L 140 132", "1.9s", "0.2s", "泛洪→C", "#0284c7", "#7dd3fc", "#fff");
+        } else anim += buildAnimatedPacket("M 140 52 L 260 80", "1.4s", "0s", "R1错误✕", "#be123c", "#fb7185", "#fff");
         if (verified.r2) anim += buildAnimatedPacket("M 140 92 L 320 92 L 140 52", "1.9s", "0.6s", "R2单播✓", "#059669", "#6ee7b7", "#fff");
       }
 
@@ -265,7 +281,7 @@
         '<text x="358" y="110" text-anchor="middle" fill="#93c5fd" font-size="10">由你掌管转发</text>' +
         '<rect x="460" y="28" width="276" height="122" rx="11" fill="#020617" stroke="#10b981" stroke-width="1.6" />' +
         '<text x="480" y="54" fill="#fde68a" font-size="11.5" font-weight="700">📒 实时 MAC 地址表</text>' +
-        '<text x="480" y="82" fill="' + (cfg.r1Learn === "A->1" ? "#6ee7b7" : "#fb7185") + '" font-size="11" font-weight="700">① 学习: ' + (cfg.r1Learn === "A->1" ? "MAC-A → G0/0/1 ✓" : "MAC-B → G0/0/1 (错!)") + "</text>" +
+        '<text x="480" y="82" fill="' + (!ran ? "#94a3b8" : cfg.r1Learn === "A->1" ? "#6ee7b7" : "#fb7185") + '" font-size="11" font-weight="700">① 学习: ' + (!ran ? (cfg.r1Learn === "A->1" ? "MAC-A → G0/0/1 (待演练)" : "MAC-B → G0/0/1 (待演练)") : cfg.r1Learn === "A->1" ? "MAC-A → G0/0/1 ✓" : "MAC-B → G0/0/1 (错!)") + "</text>" +
         '<text x="480" y="106" fill="' + (verified.r2 ? "#6ee7b7" : "#94a3b8") + '" font-size="11" font-weight="700">② 学习: MAC-B → G0/0/2</text>' +
         '<text x="480" y="130" fill="#bae6fd" font-size="10.5">老化时间: 300s (Dynamic)</text>' +
         anim +
@@ -701,10 +717,12 @@
         { text: "专线2口: /" + cfg.p2p + " (" + (info[cfg.p2p].step - 2) + "台)", cls: ran ? (verified.p2p ? "ok" : "err") : "" }
       ];
 
+      var overlap = cfg.dept50 === 25 || cfg.dept25 === 26;
       var cliPreview =
         "[R1-GE0/0/1] ip address 192.168.10.1 255.255.255." + info[cfg.dept50].tail + "  # 财务网关\n" +
         "[R1-GE0/0/2] ip address 192.168.10.65 255.255.255." + info[cfg.dept25].tail + " # 研发网关\n" +
-        "[R1-GE0/0/0] ip address 192.168.10.97 255.255.255." + info[cfg.p2p].tail + " # R1-R2专线";
+        "[R1-GE0/0/0] ip address 192.168.10.97 255.255.255." + info[cfg.p2p].tail + " # R1-R2专线" +
+        (overlap ? "\n# ❌ Error: The specified address conflicts with another address（掩码过大导致接口网段重叠！）" : "");
 
       containerEl.innerHTML =
         renderMissionListHtml(ms) +
