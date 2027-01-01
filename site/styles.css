@@ -176,6 +176,161 @@ button, input {
   color: var(--text-muted);
   margin-top: 6px;
 }
+.progress-tip.user-sync-ok {
+  color: #059669;
+  font-weight: 600;
+}
+.progress-tip.user-sync-warn {
+  color: #d97706;
+  font-weight: 600;
+}
+.user-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--border);
+}
+.user-status-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.user-status-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.user-mini-btn {
+  border: 1px solid var(--primary);
+  background: var(--primary);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.user-mini-btn:hover {
+  filter: brightness(0.95);
+}
+.user-mini-btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border-color: var(--border);
+}
+.user-mini-btn-ghost:hover {
+  background: #e2e8f0;
+  color: var(--text);
+}
+.btn-user-pill.is-logged-in {
+  border-color: #10b981;
+  color: #047857;
+  background: #ecfdf5;
+}
+.user-modal-panel {
+  max-width: 520px;
+}
+.user-modal-body {
+  padding: 18px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.user-login-row {
+  display: flex;
+  gap: 8px;
+}
+.user-login-row input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--surface);
+}
+.user-login-row input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+.user-modal-hint {
+  margin-top: 7px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.user-modal-msg {
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text);
+}
+.user-modal-msg.err {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+.user-modal-msg.info {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+.user-existing-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+.user-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.user-chip {
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.user-chip small {
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+.user-chip:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.user-chip.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.user-chip.active small {
+  color: rgba(255, 255, 255, 0.85);
+}
+.user-empty-tip {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.user-modal-footer {
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  justify-content: flex-end;
+}
 
 .sidebar-actions {
   display: flex;
@@ -2356,6 +2511,15 @@ button, input {
   .cli-sim-bar {
     font-size: 11px;
     padding: 7px 10px;
+  }
+  .user-login-row {
+    flex-direction: column;
+  }
+  .btn-user-pill {
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .cli-sim-input-row {
     flex-wrap: wrap;

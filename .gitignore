@@ -22,3 +22,6 @@ GEMINI.md
 # 系统文件
 .DS_Store
 Thumbs.db
+
+# 运行时学习进度数据（仅保留在 NAS / 本地）
+progress-data/

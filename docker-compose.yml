@@ -1,9 +1,12 @@
 services:
   hcip-learning-site:
-    image: nginx:alpine
+    image: python:3.11-slim
     container_name: hcip-learning-site
     restart: unless-stopped
+    command: ["python", "/app/server.py"]
     ports:
       - "8088:80"
     volumes:
-      - ./site:/usr/share/nginx/html:ro
+      - ./server.py:/app/server.py:ro
+      - ./site:/app/site:ro
+      - ./progress-data:/app/progress-data:rw

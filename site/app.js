@@ -1,10 +1,14 @@
 (function () {
   "use strict";
 
-  var STORAGE_KEY = "datacom_camp_progress_v1";
+  var USER_STORAGE_KEY = "datacom_camp_user_v1";
   var SIDEBAR_COLLAPSED_KEY = "datacom_camp_sidebar_collapsed_v1";
 
-  var state = loadProgressState();
+  var currentUser = loadSavedUser();
+  var state = createDefaultState();
+  var syncStatus = currentUser ? "syncing" : "guest";
+  var lastSyncedAt = "";
+  var syncSaveTimer = null;
   var currentRoute = { type: "roadmap" };
   var lastRenderedLessonId = null;
   var pendingStageScrollId = null;
@@ -45,6 +49,18 @@
     navHome: document.getElementById("nav-home"),
     globalProgressText: document.getElementById("global-progress-text"),
     globalProgressFill: document.getElementById("global-progress-fill"),
+    sidebarUserLabel: document.getElementById("sidebar-user-label"),
+    btnSidebarUser: document.getElementById("btn-sidebar-user"),
+    btnSidebarLogout: document.getElementById("btn-sidebar-logout"),
+    progressSyncTip: document.getElementById("progress-sync-tip"),
+    btnTopUser: document.getElementById("btn-top-user"),
+    userModal: document.getElementById("user-modal"),
+    btnCloseUserModal: document.getElementById("btn-close-user-modal"),
+    userLoginForm: document.getElementById("user-login-form"),
+    userNameInput: document.getElementById("user-name-input"),
+    userModalMsg: document.getElementById("user-modal-msg"),
+    userExistingList: document.getElementById("user-existing-list"),
+    btnModalLogout: document.getElementById("btn-modal-logout"),
     btnRoadmap: document.getElementById("btn-roadmap"),
     btnExam: document.getElementById("btn-exam"),
     examQCount: document.getElementById("exam-q-count"),
@@ -153,37 +169,103 @@
     };
   }
 
-  function loadProgressState() {
-    var fallback = createDefaultState();
+  function loadSavedUser() {
     try {
-      var raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return fallback;
-      var parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object") return fallback;
-      return {
-        completedLessons:
-          parsed.completedLessons && typeof parsed.completedLessons === "object"
-            ? parsed.completedLessons
-            : {},
-        completedLabs:
-          parsed.completedLabs && typeof parsed.completedLabs === "object"
-            ? parsed.completedLabs
-            : {},
-        completedCliDrills:
-          parsed.completedCliDrills && typeof parsed.completedCliDrills === "object"
-            ? parsed.completedCliDrills
-            : {},
-        quizAnswers:
-          parsed.quizAnswers && typeof parsed.quizAnswers === "object"
-            ? parsed.quizAnswers
-            : {},
-        wrongQuestions:
-          parsed.wrongQuestions && typeof parsed.wrongQuestions === "object"
-            ? parsed.wrongQuestions
-            : {}
-      };
+      var raw = window.localStorage.getItem(USER_STORAGE_KEY);
+      if (!raw) return "";
+      var name = String(raw).trim();
+      return name.length >= 1 && name.length <= 24 ? name : "";
     } catch (_err) {
-      return fallback;
+      return "";
+    }
+  }
+
+  function saveCurrentUserName(name) {
+    try {
+      if (name) {
+        window.localStorage.setItem(USER_STORAGE_KEY, name);
+      } else {
+        window.localStorage.removeItem(USER_STORAGE_KEY);
+      }
+    } catch (_err) {
+      // Ignore storage quota or strict privacy errors
+    }
+  }
+
+  function normalizeProgressState(parsed) {
+    var fallback = createDefaultState();
+    if (!parsed || typeof parsed !== "object") return fallback;
+    return {
+      completedLessons:
+        parsed.completedLessons && typeof parsed.completedLessons === "object"
+          ? parsed.completedLessons
+          : {},
+      completedLabs:
+        parsed.completedLabs && typeof parsed.completedLabs === "object"
+          ? parsed.completedLabs
+          : {},
+      completedCliDrills:
+        parsed.completedCliDrills && typeof parsed.completedCliDrills === "object"
+          ? parsed.completedCliDrills
+          : {},
+      quizAnswers:
+        parsed.quizAnswers && typeof parsed.quizAnswers === "object"
+          ? parsed.quizAnswers
+          : {},
+      wrongQuestions:
+        parsed.wrongQuestions && typeof parsed.wrongQuestions === "object"
+          ? parsed.wrongQuestions
+          : {}
+    };
+  }
+
+  function formatSyncTimeShort(isoStr) {
+    if (!isoStr) return "";
+    var d = new Date(isoStr);
+    if (isNaN(d.getTime())) return "";
+    var hh = String(d.getHours());
+    var mm = String(d.getMinutes());
+    if (hh.length < 2) hh = "0" + hh;
+    if (mm.length < 2) mm = "0" + mm;
+    return hh + ":" + mm;
+  }
+
+  function updateUserUI() {
+    if (dom.sidebarUserLabel) {
+      dom.sidebarUserLabel.textContent = currentUser
+        ? "👤 " + currentUser
+        : "👤 未登录";
+    }
+    if (dom.btnSidebarUser) {
+      dom.btnSidebarUser.textContent = currentUser ? "切换" : "登录";
+    }
+    if (dom.btnSidebarLogout) {
+      dom.btnSidebarLogout.hidden = !currentUser;
+    }
+    if (dom.btnTopUser) {
+      dom.btnTopUser.textContent = currentUser ? "👤 " + currentUser : "👤 登录";
+      dom.btnTopUser.classList.toggle("is-logged-in", Boolean(currentUser));
+    }
+    if (dom.btnModalLogout) {
+      dom.btnModalLogout.hidden = !currentUser;
+    }
+    if (dom.progressSyncTip) {
+      if (!currentUser) {
+        dom.progressSyncTip.className = "progress-tip";
+        dom.progressSyncTip.textContent = "未登录（空进度）· 登录后进度同步至 NAS";
+      } else if (syncStatus === "syncing") {
+        dom.progressSyncTip.className = "progress-tip";
+        dom.progressSyncTip.textContent = "⏳ 正在与 NAS 同步进度…";
+      } else if (syncStatus === "error") {
+        dom.progressSyncTip.className = "progress-tip user-sync-warn";
+        dom.progressSyncTip.textContent = "⚠️ NAS 同步失败，请检查网络连接";
+      } else {
+        var t = formatSyncTimeShort(lastSyncedAt);
+        dom.progressSyncTip.className = "progress-tip user-sync-ok";
+        dom.progressSyncTip.textContent = t
+          ? "✅ 已同步至 NAS（" + t + "）"
+          : "✅ 进度自动同步至 NAS";
+      }
     }
   }
 
@@ -212,12 +294,196 @@
     saveProgressState();
   }
 
+  function flushSaveProgressToServer() {
+    if (!currentUser || typeof window.fetch !== "function") return;
+    var userSnapshot = currentUser;
+    var payload = JSON.stringify({ progress: state });
+    syncStatus = "syncing";
+    updateUserUI();
+    window
+      .fetch("api/progress?user=" + encodeURIComponent(userSnapshot), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        cache: "no-store"
+      })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (currentUser !== userSnapshot) return;
+        syncStatus = "synced";
+        lastSyncedAt = (data && data.updatedAt) || new Date().toISOString();
+        updateUserUI();
+      })
+      .catch(function () {
+        if (currentUser !== userSnapshot) return;
+        syncStatus = "error";
+        updateUserUI();
+      });
+  }
+
   function saveProgressState() {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (_err) {
-      // Ignore storage quota or strict privacy errors
+    if (!currentUser) {
+      syncStatus = "guest";
+      updateUserUI();
+      return;
     }
+    if (syncSaveTimer) {
+      window.clearTimeout(syncSaveTimer);
+    }
+    syncSaveTimer = window.setTimeout(function () {
+      syncSaveTimer = null;
+      flushSaveProgressToServer();
+    }, 120);
+  }
+
+  function syncProgressFromServer(username, onDone) {
+    if (!username || typeof window.fetch !== "function") {
+      syncStatus = username ? "error" : "guest";
+      updateUserUI();
+      if (typeof onDone === "function") onDone(false);
+      return;
+    }
+    syncStatus = "syncing";
+    updateUserUI();
+    window
+      .fetch("api/progress?user=" + encodeURIComponent(username), {
+        cache: "no-store"
+      })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (currentUser !== username) return;
+        state = normalizeProgressState(data && data.progress);
+        syncStatus = "synced";
+        lastSyncedAt = (data && data.updatedAt) || "";
+        updateUserUI();
+        updateProgressAndSidebarUI();
+        handleRouteChange();
+        if (typeof onDone === "function") onDone(true, data);
+      })
+      .catch(function () {
+        if (currentUser !== username) return;
+        syncStatus = "error";
+        updateUserUI();
+        if (typeof onDone === "function") onDone(false);
+      });
+  }
+
+  function showUserModalMsg(text, tone) {
+    if (!dom.userModalMsg) return;
+    dom.userModalMsg.hidden = false;
+    dom.userModalMsg.className = "user-modal-msg " + (tone || "");
+    dom.userModalMsg.textContent = text;
+  }
+
+  function loadExistingUsersForModal() {
+    if (!dom.userExistingList || typeof window.fetch !== "function") return;
+    dom.userExistingList.innerHTML =
+      '<span class="user-empty-tip">正在读取 NAS 用户列表…</span>';
+    window
+      .fetch("api/users", { cache: "no-store" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        var users = (data && Array.isArray(data.users) && data.users) || [];
+        if (users.length === 0) {
+          dom.userExistingList.innerHTML =
+            '<span class="user-empty-tip">暂无已保存账号，在上方输入新用户名即可创建！</span>';
+          return;
+        }
+        dom.userExistingList.innerHTML = users
+          .map(function (u) {
+            var activeCls = u.user === currentUser ? " active" : "";
+            return (
+              '<button type="button" class="user-chip' +
+              activeCls +
+              '" data-pick-user="' +
+              escapeAttr(u.user) +
+              '">' +
+              escapeHtml(u.user) +
+              " <small>(" +
+              String(u.completedCount || 0) +
+              " 课)</small></button>"
+            );
+          })
+          .join("");
+      })
+      .catch(function () {
+        dom.userExistingList.innerHTML =
+          '<span class="user-empty-tip">暂时无法读取用户列表，你仍可直接输入用户名登录。</span>';
+      });
+  }
+
+  function openUserModal() {
+    if (!dom.userModal) return;
+    hideTermPopover();
+    closeGlossaryDrawer();
+    closeCheatsheetDrawer();
+    closeMobileSidebar();
+    dom.userModal.hidden = false;
+    if (dom.userModalMsg) dom.userModalMsg.hidden = true;
+    if (dom.userNameInput) {
+      dom.userNameInput.value = currentUser || "";
+      dom.userNameInput.focus();
+    }
+    updateUserUI();
+    loadExistingUsersForModal();
+  }
+
+  function closeUserModal() {
+    if (dom.userModal) {
+      dom.userModal.hidden = true;
+    }
+  }
+
+  function loginUser(rawName) {
+    var name = String(rawName || "").trim();
+    if (name.length < 1 || name.length > 24 || /[\/\\]|\.\./.test(name)) {
+      showUserModalMsg("请输入 1~24 位合法用户名（不要包含 / 或 \\）。", "err");
+      return;
+    }
+    if (syncSaveTimer) {
+      window.clearTimeout(syncSaveTimer);
+      syncSaveTimer = null;
+    }
+    currentUser = name;
+    saveCurrentUserName(name);
+    state = createDefaultState();
+    lastSyncedAt = "";
+    syncStatus = "syncing";
+    updateUserUI();
+    updateProgressAndSidebarUI();
+    showUserModalMsg("正在登录并从 NAS 拉取 " + name + " 的进度…", "info");
+    syncProgressFromServer(name, function (ok) {
+      if (ok) {
+        closeUserModal();
+      } else {
+        showUserModalMsg("已切换为 " + name + "，但暂时连不上 NAS 同步接口，请稍后重试。", "err");
+      }
+    });
+  }
+
+  function logoutUser() {
+    if (syncSaveTimer) {
+      window.clearTimeout(syncSaveTimer);
+      syncSaveTimer = null;
+    }
+    currentUser = "";
+    saveCurrentUserName("");
+    state = createDefaultState();
+    lastSyncedAt = "";
+    syncStatus = "guest";
+    updateUserUI();
+    updateProgressAndSidebarUI();
+    closeUserModal();
+    handleRouteChange();
   }
 
   function markLessonCompleted(lessonId) {
@@ -3257,6 +3523,42 @@
     }
 
     // Cheatsheet drawer open/close/search/filter/copy
+    if (dom.btnTopUser) {
+      dom.btnTopUser.addEventListener("click", openUserModal);
+    }
+    if (dom.btnSidebarUser) {
+      dom.btnSidebarUser.addEventListener("click", openUserModal);
+    }
+    if (dom.btnSidebarLogout) {
+      dom.btnSidebarLogout.addEventListener("click", logoutUser);
+    }
+    if (dom.btnCloseUserModal) {
+      dom.btnCloseUserModal.addEventListener("click", closeUserModal);
+    }
+    if (dom.userModal) {
+      dom.userModal.addEventListener("click", function (e) {
+        if (e.target === dom.userModal) {
+          closeUserModal();
+        }
+      });
+    }
+    if (dom.userLoginForm) {
+      dom.userLoginForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        loginUser(dom.userNameInput ? dom.userNameInput.value : "");
+      });
+    }
+    if (dom.userExistingList) {
+      dom.userExistingList.addEventListener("click", function (e) {
+        var chip = e.target.closest("[data-pick-user]");
+        if (!chip) return;
+        loginUser(chip.getAttribute("data-pick-user") || "");
+      });
+    }
+    if (dom.btnModalLogout) {
+      dom.btnModalLogout.addEventListener("click", logoutUser);
+    }
+
     if (dom.btnOpenCheatsheet) {
       dom.btnOpenCheatsheet.addEventListener("click", openCheatsheetDrawer);
     }
@@ -3380,6 +3682,9 @@
         if (dom.cheatsheetDrawer && !dom.cheatsheetDrawer.hidden) {
           closeCheatsheetDrawer();
         }
+        if (dom.userModal && !dom.userModal.hidden) {
+          closeUserModal();
+        }
         closeMobileSidebar();
         return;
       }
@@ -3404,9 +3709,13 @@
     if (dom.glossaryCount) {
       dom.glossaryCount.textContent = String(getGlossary().length);
     }
+    updateUserUI();
     renderSidebarStages();
     bindGlobalEvents();
     handleRouteChange();
+    if (currentUser) {
+      syncProgressFromServer(currentUser);
+    }
   }
 
   init();
