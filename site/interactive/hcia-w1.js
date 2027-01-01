@@ -56,138 +56,6 @@
     return html;
   }
 
-  function renderVizShell(containerEl, steps, current, svg, onChange) {
-    var s = steps[current];
-    var btns = "";
-    var i;
-    for (i = 0; i < steps.length; i++) {
-      btns += '<button type="button" class="btn-dark' + (i === current ? " active" : "") + '" data-step="' + i + '">' + escapeHtml(steps[i].shortLabel) + "</button>";
-    }
-    containerEl.innerHTML =
-      '<div class="viz-box"><div class="viz-stage">' + svg + '</div>' +
-      '<div class="viz-caption-bar"><div class="viz-explain"><span class="viz-step-badge">' + escapeHtml(s.badge) + "</span>" + s.explain + "</div>" +
-      '<div class="viz-controls"><div class="viz-btn-group">' + btns + '</div><div class="viz-btn-group">' +
-      '<button type="button" class="btn-dark" data-act="prev"' + (current === 0 ? " disabled" : "") + '>← 上一步</button>' +
-      '<button type="button" class="btn-dark" data-act="next"' + (current === steps.length - 1 ? " disabled" : "") + '>下一步 →</button>' +
-      "</div></div></div></div>";
-    var stepBtns = containerEl.querySelectorAll("[data-step]");
-    for (i = 0; i < stepBtns.length; i++) {
-      (function (btn) {
-        btn.addEventListener("click", function () {
-          onChange(parseInt(btn.getAttribute("data-step"), 10));
-        });
-      })(stepBtns[i]);
-    }
-    var prev = containerEl.querySelector('[data-act="prev"]');
-    var next = containerEl.querySelector('[data-act="next"]');
-    if (prev) prev.addEventListener("click", function () { if (current > 0) onChange(current - 1); });
-    if (next) next.addEventListener("click", function () { if (current < steps.length - 1) onChange(current + 1); });
-  }
-
-  /* ========================================================================
-   * 2-1：VLAN 隔离与 Access 端口
-   * ======================================================================== */
-  function mountVizVlanAccess(containerEl) {
-    var steps = [
-      { badge: "第 1 步 / 共 5 步", shortLabel: "1. 未划VLAN", banner: "默认所有口都在 VLAN 1 → 一个广播吵醒全办公室！", explain: "<strong>广播域太大：</strong>未划分 VLAN 时，财务 PC1 发一个 ARP 广播，连 3 号口的研发电脑和访客手机全都得跟着听一遍，既浪费性能又泄密。" },
-      { badge: "第 2 步 / 共 5 步", shortLabel: "2. 切隔音房", banner: "VLAN 10（财务）vs VLAN 20（研发）逻辑隔墙立起！", explain: "<strong>用软件砌隔音墙：</strong><code>G0/0/1</code> 与 <code>G0/0/2</code> 划进 <strong>VLAN 10</strong>，<code>G0/0/3</code> 划进 <strong>VLAN 20</strong>。物理还是同一台 SW1，但广播域已经被切成两半！" },
-      { badge: "第 3 步 / 共 5 步", shortLabel: "3. 进门贴标", banner: "PC1 发无标裸帧 → G0/0/1 按 PVID=10 贴上蓝标！", explain: "<strong>Access 进门动作：</strong>普通电脑发的是不带标签的裸帧。帧钻进 <code>G0/0/1</code> 时，交换机按本口 <code>PVID=10</code> 自动给它贴上一张「VLAN 10」胸牌。" },
-      { badge: "第 4 步 / 共 5 步", shortLabel: "4. 仅同屋转", banner: "只在 VLAN 10 内转发到 G0/0/2，研发 PC3 完全安静！", explain: "<strong>隔离生效：</strong>带着「VLAN 10」标签的帧绝不会跑进 <code>VLAN 20</code> 的 3 号口，哪怕 PC1 发的是全 F 广播，PC3 也一个字都听不到！" },
-      { badge: "第 5 步 / 共 5 步", shortLabel: "5. 出门撕标", banner: "G0/0/2 核对等于 PVID=10 → 撕掉标签发给 PC2！", explain: "<strong>Access 出门动作：</strong>因为普通电脑网卡看不懂 802.1Q 标签，<code>G0/0/2</code> 出门前把「VLAN 10」胸牌撕干净，还原成普通裸帧递给 PC2。" }
-    ];
-    var current = 0;
-
-    function render() {
-      var s = steps[current];
-      var walled = current >= 1;
-      var lineColor12 = current >= 2 ? "#38bdf8" : "#f59e0b";
-      var lineColor3 = current === 0 ? "#f59e0b" : "#475569";
-      var tagText = current === 2 ? "进门贴 [VLAN 10]" : current === 3 ? "内部只转 VLAN 10" : current === 4 ? "出门撕标 → 裸帧" : "广播扩散中...";
-      var svg =
-        '<svg class="viz-svg" viewBox="0 0 760 250" role="img" aria-label="VLAN隔离与Access端口贴标撕标动画">' +
-        '<rect x="20" y="14" width="720" height="32" rx="8" fill="#1e3a8a" />' +
-        '<text x="380" y="34" text-anchor="middle" fill="#e0f2fe" font-size="12.5" font-weight="700">' + escapeHtml(s.banner) + "</text>" +
-        (walled
-          ? '<rect x="24" y="60" width="212" height="114" rx="12" fill="rgba(14,116,144,0.18)" stroke="#38bdf8" stroke-dasharray="5 3" stroke-width="1.8" />' +
-            '<text x="130" y="78" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="700">VLAN 10 · 财务广播域</text>' +
-            '<rect x="524" y="60" width="212" height="170" rx="12" fill="rgba(16,185,129,0.14)" stroke="#10b981" stroke-dasharray="5 3" stroke-width="1.8" />' +
-            '<text x="630" y="78" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">VLAN 20 · 研发广播域 (隔音!)</text>'
-          : '<rect x="24" y="60" width="712" height="170" rx="12" fill="rgba(245,158,11,0.10)" stroke="#f59e0b" stroke-dasharray="6 4" stroke-width="1.8" />' +
-            '<text x="380" y="78" text-anchor="middle" fill="#fcd34d" font-size="11.5" font-weight="700">默认 VLAN 1 · 全楼挤在同一个大广播域</text>') +
-        '<line x1="208" y1="114" x2="296" y2="128" stroke="' + lineColor12 + '" stroke-width="3.2" />' +
-        '<line x1="208" y1="154" x2="296" y2="148" stroke="' + lineColor12 + '" stroke-width="' + (current >= 3 ? "3.6" : "2.4") + '" />' +
-        '<line x1="464" y1="138" x2="548" y2="138" stroke="' + lineColor3 + '" stroke-width="3" ' + (current === 0 ? 'stroke-dasharray="6 3"' : "") + " />" +
-        '<rect x="40" y="92" width="168" height="36" rx="8" fill="#1e293b" stroke="#38bdf8" />' +
-        '<text x="124" y="114" text-anchor="middle" fill="#f8fafc" font-size="11.5">💻 财务 PC1 (1口)</text>' +
-        '<rect x="40" y="134" width="168" height="36" rx="8" fill="#1e293b" stroke="#38bdf8" />' +
-        '<text x="124" y="156" text-anchor="middle" fill="#f8fafc" font-size="11.5">💻 财务 PC2 (2口)</text>' +
-        '<rect x="548" y="118" width="168" height="44" rx="8" fill="#1e293b" stroke="' + (current === 0 ? "#f59e0b" : "#10b981") + '" />' +
-        '<text x="632" y="144" text-anchor="middle" fill="#f8fafc" font-size="11.5">💻 研发 PC3 (3口)</text>' +
-        '<rect x="296" y="96" width="168" height="90" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2" />' +
-        '<text x="380" y="128" text-anchor="middle" fill="#f8fafc" font-size="13.5" font-weight="700">🔀 SW1</text>' +
-        '<text x="380" y="150" text-anchor="middle" fill="#93c5fd" font-size="11">1/2口: PVID=10</text>' +
-        '<text x="380" y="168" text-anchor="middle" fill="#6ee7b7" font-size="11">3口: PVID=20</text>' +
-        '<rect x="196" y="198" width="368" height="30" rx="8" fill="#020617" stroke="#334155" />' +
-        '<text x="380" y="217" text-anchor="middle" fill="#fde68a" font-size="11.8" font-weight="700">' + escapeHtml(tagText) + "</text>" +
-        "</svg>";
-      renderVizShell(containerEl, steps, current, svg, function (n) { current = n; render(); });
-    }
-    render();
-  }
-
-  function mountLabVlanAccess(containerEl, onDone) {
-    var st = { p1Type: "", p1Vlan: "", p2Vlan: "", p3Vlan: "", pingCheck: "", msg: "", tone: "info", reported: false };
-    function render() {
-      var ms = [
-        { text: "任务 1：将连接财务 PC1 的 `G0/0/1` 设为 `Access` 并划入 `VLAN 10`", done: st.p1Type === "access" && st.p1Vlan === "10" },
-        { text: "任务 2：将财务 PC2（`G0/0/2`）划入 `VLAN 10`，将研发 PC3（`G0/0/3`）划入 `VLAN 20`", done: st.p2Vlan === "10" && st.p3Vlan === "20" },
-        { text: "任务 3：判断隔离结果——纯二层下财务 PC1 能直接 Ping 通研发 PC3 吗？", done: st.pingCheck === "no" }
-      ];
-      var allDone = ms[0].done && ms[1].done && ms[2].done;
-      if (allDone && !st.reported) { st.reported = true; if (typeof onDone === "function") onDone(); }
-      containerEl.innerHTML =
-        renderMissionListHtml(ms) +
-        '<div class="lab-box"><div class="lab-controls-grid">' +
-        '<div class="lab-ctrl-card"><h4>G0/0/1（财务 PC1）端口类型</h4><select data-k="p1Type"><option value="">请选择...</option><option value="access"' + (st.p1Type === "access" ? " selected" : "") + '>access（接入电脑）</option><option value="trunk"' + (st.p1Type === "trunk" ? " selected" : "") + '>trunk（交换机干道）</option></select></div>' +
-        '<div class="lab-ctrl-card"><h4>G0/0/1（财务 PC1）VLAN</h4><select data-k="p1Vlan"><option value="">请选择...</option><option value="1"' + (st.p1Vlan === "1" ? " selected" : "") + '>VLAN 1（默认）</option><option value="10"' + (st.p1Vlan === "10" ? " selected" : "") + '>VLAN 10（财务）</option><option value="20"' + (st.p1Vlan === "20" ? " selected" : "") + '>VLAN 20（研发）</option></select></div>' +
-        '<div class="lab-ctrl-card"><h4>G0/0/2（财务 PC2）VLAN</h4><select data-k="p2Vlan"><option value="">请选择...</option><option value="10"' + (st.p2Vlan === "10" ? " selected" : "") + '>VLAN 10（财务）</option><option value="20"' + (st.p2Vlan === "20" ? " selected" : "") + '>VLAN 20（研发）</option></select></div>' +
-        '<div class="lab-ctrl-card"><h4>G0/0/3（研发 PC3）VLAN</h4><select data-k="p3Vlan"><option value="">请选择...</option><option value="10"' + (st.p3Vlan === "10" ? " selected" : "") + '>VLAN 10（财务）</option><option value="20"' + (st.p3Vlan === "20" ? " selected" : "") + '>VLAN 20（研发）</option></select></div>' +
-        '<div class="lab-ctrl-card"><h4>验证：PC1 能否直接 Ping 通 PC3？</h4><select data-k="pingCheck"><option value="">请选择...</option><option value="yes"' + (st.pingCheck === "yes" ? " selected" : "") + '>能通（插同一台交换机）</option><option value="no"' + (st.pingCheck === "no" ? " selected" : "") + '>不通（二层 VLAN 已隔离）</option></select></div>' +
-        '</div><div style="padding:14px 20px; background:#0f172a; border-top:1px solid #334155;">' +
-        '<div class="lab-feedback ' + st.tone + '">' + (st.msg || "👉 请依次把 3 台电脑插进正确的 VLAN 房间并验证隔离效果！") + "</div>" +
-        (allDone ? '<div class="lab-feedback ok" style="margin-top:8px;">🎉 <strong>通关！</strong>PC1 ↔ PC2 同属 VLAN 10 丝滑互通，PC3 被稳稳隔音在 VLAN 20！</div>' : "") +
-        "</div></div>";
-      var sels = containerEl.querySelectorAll("select[data-k]");
-      var i;
-      for (i = 0; i < sels.length; i++) {
-        (function (sel) {
-          sel.addEventListener("change", function () {
-            var k = sel.getAttribute("data-k");
-            st[k] = sel.value;
-            if (k === "p1Type") {
-              st.tone = sel.value === "access" ? "ok" : "err";
-              st.msg = sel.value === "access" ? "✅ 正确！接电脑、打印机等终端用 Access 口，出门会自动撕标签！" : "❌ 接普通电脑不能用 Trunk，电脑看不懂带 802.1Q 标签的数据帧哦！";
-            } else if (k === "p1Vlan" || k === "p2Vlan") {
-              st.tone = sel.value === "10" ? "ok" : "err";
-              st.msg = sel.value === "10" ? "✅ 已把财务电脑放进 VLAN 10 财务包间！" : "❌ 这是财务电脑，要放进 VLAN 10 才不会和别的部门混在一起哦！";
-            } else if (k === "p3Vlan") {
-              st.tone = sel.value === "20" ? "ok" : "err";
-              st.msg = sel.value === "20" ? "✅ 已把研发 PC3 放进 VLAN 20 研发包间！" : "❌ 研发 PC3 要划进 VLAN 20，否则就和财务混在一个广播域了！";
-            } else if (k === "pingCheck") {
-              st.tone = sel.value === "no" ? "ok" : "err";
-              st.msg = sel.value === "no" ? "✅ 满分！没有三层网关时，VLAN 10 与 VLAN 20 在二层彻底隔音不通！" : "❌ 划了不同 VLAN 后就算插同一台交换机也不能直接通，必须经过三层网关（3-1 课学）！";
-            }
-            render();
-          });
-        })(sels[i]);
-      }
-    }
-    render();
-  }
-
-  /* ========================================================================
-   * 2-2：802.1Q 标签、PVID 与 Trunk 干道（6 步动画帧旅程 + 可操作排错沙盘）
-   * ======================================================================== */
   function buildPacketChip(x, y, text, bg, stroke, textColor) {
     var w = Math.max(58, text.length * 9 + 18);
     var x0 = -Math.round(w / 2);
@@ -205,6 +73,489 @@
       "</g>"
     );
   }
+
+  function renderVizShell(containerEl, steps, current, svg, onChange, onReplay) {
+    var s = steps[current];
+    var btns = "";
+    var i;
+    for (i = 0; i < steps.length; i++) {
+      btns += '<button type="button" class="btn-dark' + (i === current ? " active" : "") + '" data-step="' + i + '">' + escapeHtml(steps[i].shortLabel) + "</button>";
+    }
+    containerEl.innerHTML =
+      '<div class="viz-box"><div class="viz-stage">' + svg + '</div>' +
+      '<div class="viz-caption-bar"><div class="viz-explain"><span class="viz-step-badge">' + escapeHtml(s.badge) + "</span>" + s.explain + "</div>" +
+      '<div class="viz-controls"><div class="viz-btn-group">' + btns + '</div><div class="viz-btn-group">' +
+      (typeof onReplay === "function" ? '<button type="button" class="btn-dark" data-act="replay">↻ 重播本步动画</button>' : "") +
+      '<button type="button" class="btn-dark" data-act="prev"' + (current === 0 ? " disabled" : "") + '>← 上一步</button>' +
+      '<button type="button" class="btn-dark" data-act="next"' + (current === steps.length - 1 ? " disabled" : "") + '>下一步 →</button>' +
+      "</div></div></div></div>";
+    var stepBtns = containerEl.querySelectorAll("[data-step]");
+    for (i = 0; i < stepBtns.length; i++) {
+      (function (btn) {
+        btn.addEventListener("click", function () {
+          onChange(parseInt(btn.getAttribute("data-step"), 10));
+        });
+      })(stepBtns[i]);
+    }
+    var replay = containerEl.querySelector('[data-act="replay"]');
+    var prev = containerEl.querySelector('[data-act="prev"]');
+    var next = containerEl.querySelector('[data-act="next"]');
+    if (replay && typeof onReplay === "function") replay.addEventListener("click", function () { onReplay(); });
+    if (prev) prev.addEventListener("click", function () { if (current > 0) onChange(current - 1); });
+    if (next) next.addEventListener("click", function () { if (current < steps.length - 1) onChange(current + 1); });
+  }
+
+  /* ========================================================================
+   * 2-1：VLAN 隔离与 Access 端口（5 步真动画 + 可交互端口隔离排错沙盘）
+   * ======================================================================== */
+  function mountVizVlanAccess(containerEl) {
+    var steps = [
+      { badge: "第 1 步 / 共 5 步", shortLabel: "1. 广播泛洪", banner: "默认全在 VLAN 1 → PC1 喊一嗓子 ARP 广播，全楼 4 台电脑被迫一起听！", explain: "<strong>广播域太大：</strong>未划分 VLAN 时，财务 PC1 发一个 ARP 广播，连 3 号口的研发 PC3 和 4 号口的访客 PC4 都要跟着停下来处理，既浪费性能又暴露内网信息。" },
+      { badge: "第 2 步 / 共 5 步", shortLabel: "2. 砌隔音墙", banner: "VLAN 10（财务）vs VLAN 20（研发）逻辑隔音墙立起！", explain: "<strong>用软件切房间：</strong>把 <code>G0/0/1</code>、<code>G0/0/2</code> 划入 <strong>VLAN 10</strong>，<code>G0/0/3</code>、<code>G0/0/4</code> 划入 <strong>VLAN 20</strong>。物理还是 1 台 SW1，但广播域已被精准切成两半！" },
+      { badge: "第 3 步 / 共 5 步", shortLabel: "3. 进门贴标", banner: "PC1 发无标裸帧 → 进 G0/0/1 按 PVID=10 自动贴上蓝标！", explain: "<strong>Access 进门铁律：</strong>普通电脑发的是不带标签的裸帧。帧钻进 <code>G0/0/1</code> 时，交换机按本口 <code>PVID=10</code> 插入 4 字节 802.1Q 标签（<code>VID=10</code>）。" },
+      { badge: "第 4 步 / 共 5 步", shortLabel: "4. 同屋转发", banner: "仅查 VLAN 10 MAC 表转给 G0/0/2 → 研发/访客隔音拦截完全安静！", explain: "<strong>隔离生效：</strong>带着「VLAN 10」标签的帧绝不会跑进 <code>VLAN 20</code> 的 3/4 号口，哪怕发的是全 F 广播，研发 PC3 和访客 PC4 也听不到半个字！" },
+      { badge: "第 5 步 / 共 5 步", shortLabel: "5. 出门撕标", banner: "G0/0/2 核对等于 PVID=10 → 撕掉标签还原裸帧递给 PC2！", explain: "<strong>Access 出门铁律：</strong>因为普通电脑网卡看不懂 802.1Q 标签，<code>G0/0/2</code> 出门前把「VLAN 10」胸牌撕干净，还原成标准裸帧交给 PC2。" }
+    ];
+    var current = 0;
+    var replayKey = 0;
+
+    function buildXraySvg(stepIdx) {
+      var title = "🔬 交换机内部视角（broadcast domain &amp; VLAN 转发 X 光）";
+      var body = "";
+      var note = "";
+      var noteColor = "#bae6fd";
+      if (stepIdx === 0) {
+        body =
+          '<rect x="28" y="242" width="704" height="36" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="1.6" />' +
+          '<text x="380" y="264" text-anchor="middle" fill="#fde68a" font-size="11.2" font-weight="700">默认 VLAN 1 · 1 个大广播域：G0/0/1 → 泛洪到 G0/0/2 · G0/0/3 · G0/0/4（全部吵醒!）</text>';
+        note = "痛点：设备越多广播风暴越猛，访客也能抓到财务的 ARP 与广播信息！";
+        noteColor = "#fcd34d";
+      } else if (stepIdx === 1) {
+        body =
+          '<g class="pkt-tag-pop">' +
+          '<rect x="28" y="240" width="340" height="40" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.8" />' +
+          '<text x="198" y="257" text-anchor="middle" fill="#e0f2fe" font-size="10.8" font-weight="700">VLAN 10（财务部）· 端口: G0/0/1, G0/0/2</text>' +
+          '<text x="198" y="272" text-anchor="middle" fill="#7dd3fc" font-size="9.6">PVID = 10 · 独立广播域 #1</text>' +
+          '<rect x="392" y="240" width="340" height="40" rx="6" fill="#064e3b" stroke="#10b981" stroke-width="1.8" />' +
+          '<text x="562" y="257" text-anchor="middle" fill="#d1fae5" font-size="10.8" font-weight="700">VLAN 20（研发/访客）· 端口: G0/0/3, G0/0/4</text>' +
+          '<text x="562" y="272" text-anchor="middle" fill="#6ee7b7" font-size="9.6">PVID = 20 · 独立广播域 #2（硬隔音!）</text>' +
+          "</g>";
+        note = "可用 VLAN 编号：1 ~ 4094（0 和 4095 保留禁用），先 vlan batch 建房再分端口！";
+        noteColor = "#6ee7b7";
+      } else if (stepIdx === 2) {
+        body =
+          '<rect x="28" y="242" width="160" height="36" rx="5" fill="#1e293b" stroke="#64748b" />' +
+          '<text x="108" y="264" text-anchor="middle" fill="#e2e8f0" font-size="10.2">目的/源 MAC (12B)</text>' +
+          '<g class="pkt-tag-pop">' +
+          '<rect x="196" y="238" width="220" height="44" rx="7" fill="#0284c7" stroke="#7dd3fc" stroke-width="2" />' +
+          '<text x="306" y="256" text-anchor="middle" fill="#fff" font-size="10.8" font-weight="800">+ 插入 4B 标签: VID = 10</text>' +
+          '<text x="306" y="272" text-anchor="middle" fill="#e0f2fe" font-size="9.5">来源: Access 口 G0/0/1 的 PVID</text>' +
+          "</g>" +
+          '<rect x="424" y="242" width="308" height="36" rx="5" fill="#1e293b" stroke="#64748b" />' +
+          '<text x="578" y="264" text-anchor="middle" fill="#e2e8f0" font-size="10.2">类型 + 数据本体 + FCS 校验 (4B)</text>';
+        note = "进门动作：裸帧钻进 Access 口，交换机立刻按本口 PVID 贴上专属部门胸牌！";
+        noteColor = "#fde68a";
+      } else if (stepIdx === 3) {
+        body =
+          '<rect x="28" y="242" width="340" height="36" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.8" />' +
+          '<text x="198" y="264" text-anchor="middle" fill="#e0f2fe" font-size="10.8" font-weight="700">✅ 命中 VLAN 10 MAC 表 → 只转往 G0/0/2</text>' +
+          '<g class="pkt-drop-shake">' +
+          '<rect x="392" y="242" width="340" height="36" rx="6" fill="#4c0519" stroke="#f43f5e" stroke-width="1.8" />' +
+          '<text x="562" y="264" text-anchor="middle" fill="#fecdd3" font-size="10.8" font-weight="700">🚫 G0/0/3、G0/0/4 (VLAN 20) 隔音拒绝</text>' +
+          "</g>";
+        note = "就算 PC1 和 PC3 配成同一个 IP 网段，没有三层网关也绝不会跨 VLAN 互通！";
+        noteColor = "#fda4af";
+      } else {
+        body =
+          '<rect x="28" y="242" width="210" height="36" rx="5" fill="#1e293b" stroke="#64748b" />' +
+          '<text x="133" y="264" text-anchor="middle" fill="#e2e8f0" font-size="10.2">目的/源 MAC (12B)</text>' +
+          '<rect x="246" y="242" width="224" height="36" rx="6" fill="#064e3b" stroke="#10b981" stroke-width="1.8" />' +
+          '<text x="358" y="264" text-anchor="middle" fill="#d1fae5" font-size="10.6" font-weight="700">✂️ 撕掉 VID=10 → 还原裸帧</text>' +
+          '<rect x="478" y="242" width="254" height="36" rx="5" fill="#1e293b" stroke="#64748b" />' +
+          '<text x="605" y="264" text-anchor="middle" fill="#e2e8f0" font-size="10.2">类型 + 数据 + FCS (4B)</text>';
+        note = "出门动作：普通电脑网卡看不懂 802.1Q 标签，G0/0/2 核对等于 PVID=10 后撕标放行！";
+        noteColor = "#6ee7b7";
+      }
+      return (
+        '<rect x="16" y="218" width="728" height="92" rx="11" fill="#020617" stroke="#334155" stroke-width="1.5" />' +
+        '<text x="28" y="234" fill="#94a3b8" font-size="10.2" font-weight="700">' + title + "</text>" +
+        body +
+        '<text x="380" y="300" text-anchor="middle" fill="' + noteColor + '" font-size="11.1" font-weight="700">' + escapeHtml(note) + "</text>"
+      );
+    }
+
+    function render() {
+      var s = steps[current];
+      var walled = current >= 1;
+      var line1 = current === 0 ? "#f59e0b" : current >= 2 ? "#38bdf8" : "#64748b";
+      var line2 = current === 0 ? "#f59e0b" : current >= 3 ? "#10b981" : "#38bdf8";
+      var line34 = current === 0 ? "#f59e0b" : "#475569";
+      var anim = "";
+      var overlay = "";
+
+      if (current === 0) {
+        anim =
+          buildAnimatedPacket("M 156 96 L 310 128 L 156 164", "2.6s", "0s", "ARP 广播!", "#d97706", "#fcd34d", "#fff") +
+          buildAnimatedPacket("M 156 96 L 380 128 L 604 96", "2.6s", "0.2s", "ARP 广播!", "#be123c", "#fb7185", "#fff") +
+          buildAnimatedPacket("M 156 96 L 380 128 L 604 164", "2.6s", "0.4s", "ARP 广播!", "#be123c", "#fb7185", "#fff");
+      } else if (current === 2) {
+        anim =
+          buildAnimatedPacket("M 156 96 L 236 96", "1.9s", "0s", "裸帧", "#334155", "#cbd5e1", "#f8fafc") +
+          buildAnimatedPacket("M 236 96 L 340 122", "1.9s", "0.95s", "TAG=10", "#0284c7", "#38bdf8", "#fff");
+        overlay =
+          '<g class="pkt-tag-pop"><rect x="192" y="64" width="96" height="20" rx="10" fill="#0284c7" stroke="#bae6fd" />' +
+          '<text x="240" y="77" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">① 进门贴 TAG=10</text></g>';
+      } else if (current === 3) {
+        anim =
+          buildAnimatedPacket("M 156 96 L 330 122 L 156 164", "2.6s", "0s", "TAG=10 ✓", "#0284c7", "#38bdf8", "#fff") +
+          buildAnimatedPacket("M 380 128 L 456 128", "1.7s", "0s", "✕ 隔音", "#be123c", "#fb7185", "#fff");
+        overlay =
+          '<g class="pkt-node-pulse"><rect x="454" y="88" width="22" height="80" rx="6" fill="#4c0519" stroke="#f43f5e" stroke-width="2" />' +
+          '<text x="465" y="133" text-anchor="middle" fill="#fecdd3" font-size="13" font-weight="900">✕</text></g>' +
+          '<rect x="526" y="190" width="110" height="19" rx="9" fill="#064e3b" stroke="#10b981" />' +
+          '<text x="581" y="203" text-anchor="middle" fill="#a7f3d0" font-size="9.2" font-weight="700">🤫 PC3/PC4 零干扰</text>';
+      } else if (current === 4) {
+        anim =
+          buildAnimatedPacket("M 340 132 L 240 164", "1.9s", "0s", "TAG=10", "#0284c7", "#38bdf8", "#fff") +
+          buildAnimatedPacket("M 240 164 L 156 164", "1.9s", "0.95s", "裸帧 → PC2", "#059669", "#6ee7b7", "#fff");
+        overlay =
+          '<rect x="190" y="182" width="102" height="20" rx="10" fill="#059669" stroke="#a7f3d0" />' +
+          '<text x="241" y="195" text-anchor="middle" fill="#fff" font-size="9.4" font-weight="700">✂️ 出口撕标放行</text>';
+      }
+
+      var svg =
+        '<svg class="viz-svg" data-replay="' + replayKey + '" viewBox="0 0 760 318" role="img" aria-label="VLAN隔离与Access端口贴标撕标动画">' +
+        '<rect x="16" y="10" width="728" height="30" rx="8" fill="#1e3a8a" />' +
+        '<text x="380" y="29" text-anchor="middle" fill="#e0f2fe" font-size="11.6" font-weight="700">' + escapeHtml(s.banner) + "</text>" +
+        (walled
+          ? '<rect x="18" y="48" width="218" height="162" rx="11" fill="rgba(14,116,144,0.16)" stroke="#38bdf8" stroke-dasharray="5 3" stroke-width="1.8" />' +
+            '<text x="127" y="64" text-anchor="middle" fill="#7dd3fc" font-size="10.4" font-weight="700">VLAN 10 · 财务广播域</text>' +
+            '<rect x="524" y="48" width="218" height="162" rx="11" fill="rgba(16,185,129,0.14)" stroke="#10b981" stroke-dasharray="5 3" stroke-width="1.8" />' +
+            '<text x="633" y="64" text-anchor="middle" fill="#6ee7b7" font-size="10.4" font-weight="700">VLAN 20 · 研发/访客 (隔音)</text>'
+          : '<rect x="18" y="48" width="724" height="162" rx="11" fill="rgba(245,158,11,0.09)" stroke="#f59e0b" stroke-dasharray="6 4" stroke-width="1.8" />' +
+            '<text x="380" y="64" text-anchor="middle" fill="#fcd34d" font-size="10.6" font-weight="700">默认 VLAN 1 · 全楼挤在同一个大广播域里</text>') +
+        '<line x1="156" y1="96" x2="306" y2="118" stroke="' + line1 + '" stroke-width="3.6" class="' + (current === 0 || current === 2 ? "pkt-link-march" : "") + '" />' +
+        '<line x1="156" y1="164" x2="306" y2="144" stroke="' + line2 + '" stroke-width="3.6" class="' + (current === 0 || current === 3 || current === 4 ? "pkt-link-march" : "") + '" />' +
+        '<line x1="454" y1="118" x2="604" y2="96" stroke="' + line34 + '" stroke-width="3.2" class="' + (current === 0 ? "pkt-link-march" : "") + '" />' +
+        '<line x1="454" y1="144" x2="604" y2="164" stroke="' + line34 + '" stroke-width="3.2" class="' + (current === 0 ? "pkt-link-march" : "") + '" />' +
+        '<rect x="30" y="74" width="126" height="44" rx="8" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.8" />' +
+        '<text x="93" y="93" text-anchor="middle" fill="#fff" font-size="10.8" font-weight="700">💻 财务 PC1</text>' +
+        '<text x="93" y="109" text-anchor="middle" fill="#bae6fd" font-size="9.5">G0/0/1 · Access</text>' +
+        '<rect x="30" y="142" width="126" height="44" rx="8" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.8" />' +
+        '<text x="93" y="161" text-anchor="middle" fill="#fff" font-size="10.8" font-weight="700">💻 财务 PC2</text>' +
+        '<text x="93" y="177" text-anchor="middle" fill="#bae6fd" font-size="9.5">G0/0/2 · Access</text>' +
+        '<rect x="604" y="74" width="126" height="44" rx="8" fill="#1e293b" stroke="' + (current === 0 ? "#f59e0b" : "#10b981") + '" stroke-width="1.8" />' +
+        '<text x="667" y="93" text-anchor="middle" fill="#fff" font-size="10.8" font-weight="700">💻 研发 PC3</text>' +
+        '<text x="667" y="109" text-anchor="middle" fill="#6ee7b7" font-size="9.5">G0/0/3 · Access</text>' +
+        '<rect x="604" y="142" width="126" height="44" rx="8" fill="#1e293b" stroke="' + (current === 0 ? "#f59e0b" : "#10b981") + '" stroke-width="1.8" />' +
+        '<text x="667" y="161" text-anchor="middle" fill="#fff" font-size="10.8" font-weight="700">📱 访客 PC4</text>' +
+        '<text x="667" y="177" text-anchor="middle" fill="#6ee7b7" font-size="9.5">G0/0/4 · Access</text>' +
+        '<rect x="306" y="84" width="148" height="94" rx="11" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2" />' +
+        '<text x="380" y="110" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">🔀 SW1</text>' +
+        '<text x="380" y="131" text-anchor="middle" fill="#93c5fd" font-size="10">1/2口: ' + (walled ? "PVID=10" : "PVID=1") + "</text>" +
+        '<text x="380" y="148" text-anchor="middle" fill="#6ee7b7" font-size="10">3/4口: ' + (walled ? "PVID=20" : "PVID=1") + "</text>" +
+        (walled ? '<line x1="380" y1="86" x2="380" y2="176" stroke="#475569" stroke-dasharray="4 3" stroke-width="1.8" />' : "") +
+        overlay +
+        anim +
+        buildXraySvg(current) +
+        "</svg>";
+      renderVizShell(
+        containerEl,
+        steps,
+        current,
+        svg,
+        function (n) { current = n; replayKey += 1; render(); },
+        function () { replayKey += 1; render(); }
+      );
+    }
+    render();
+  }
+
+  function mountLabVlanAccess(containerEl, onDone) {
+    function createInit() {
+      return {
+        p1: { mode: "trunk", vlan: 1 },
+        p2: { mode: "access", vlan: 1 },
+        p3: { mode: "access", vlan: 10 }
+      };
+    }
+    var init = createInit();
+    var st = {
+      p1: init.p1,
+      p2: init.p2,
+      p3: init.p3,
+      selectedPort: "p1",
+      lastSim: null,
+      passedSameDept: false,
+      blockedCrossDept: false,
+      runId: 0,
+      reported: false
+    };
+
+    function simulate(targetKey) {
+      var p1 = st.p1;
+      var dst = st[targetKey];
+      var dstName = targetKey === "p2" ? "PC2(财务)" : "PC3(研发)";
+      var hops = [{ label: "PC1(财务) 发裸帧", cls: "" }];
+      st.runId += 1;
+
+      if (p1.mode !== "access") {
+        hops.push({ label: "G0/0/1 错配 Trunk → 拒收/不匹配", cls: "err" });
+        return {
+          target: targetKey, ok: false, pathType: "err-p1", tone: "err", hops: hops,
+          reason: "❌ <strong>卡在入口 G0/0/1：</strong>连接普通电脑的端口误配成了 <code>trunk</code>！电脑网卡不认识 802.1Q 标签，请把 <code>G0/0/1</code> 改回 <strong>Access</strong> 模式。"
+        };
+      }
+      hops.push({ label: "G0/0/1 贴标 VID=" + p1.vlan, cls: p1.vlan === 10 ? "tag10" : "warn" });
+
+      if (dst.mode !== "access") {
+        hops.push({ label: (targetKey === "p2" ? "G0/0/2" : "G0/0/3") + " 错配 Trunk → 丢弃", cls: "err" });
+        return {
+          target: targetKey, ok: false, pathType: targetKey === "p2" ? "err-p2" : "err-p3", tone: "err", hops: hops,
+          reason: "❌ <strong>卡在出口 " + (targetKey === "p2" ? "G0/0/2" : "G0/0/3") + "：</strong>接电脑的端口不能配成 <code>trunk</code>！请把它改回 <strong>Access</strong> 模式。"
+        };
+      }
+
+      if (p1.vlan === dst.vlan) {
+        hops.push({ label: "同在 VLAN " + p1.vlan + " → 撕标送达 " + dstName, cls: targetKey === "p2" && p1.vlan === 10 ? "ok" : "warn" });
+        if (targetKey === "p2" && p1.vlan === 10) {
+          st.passedSameDept = true;
+          return {
+            target: targetKey, ok: true, pathType: "ok-p2", tone: "ok", hops: hops,
+            reason: "🎉 <strong>同部门互通成功！</strong>PC1 与 PC2 都在 <code>Access VLAN 10</code>，帧进门贴标 10、出门撕标，0% 丢包丝滑送达！"
+          };
+        }
+        if (targetKey === "p3") {
+          return {
+            target: targetKey, ok: false, pathType: "leak-p3", tone: "err", hops: hops,
+            reason: "🚨 <strong>串门泄密警告！</strong>财务 PC1 竟然直接 Ping 通了研发 PC3！因为两人被误放进了同一个 <code>VLAN " + p1.vlan + "</code>。请把 <code>G0/0/3</code> 隔离到 <strong>VLAN 20</strong>！"
+          };
+        }
+        return {
+          target: targetKey, ok: false, pathType: "warn-p2", tone: "warn", hops: hops,
+          reason: "⚠️ 虽然通了，但两人挤在 <code>VLAN " + p1.vlan + "</code>（不是财务专属的 VLAN 10）！请把 <code>G0/0/1</code> 和 <code>G0/0/2</code> 都改成 <strong>VLAN 10</strong>。"
+        };
+      }
+
+      hops.push({ label: "VID=" + p1.vlan + " ≠ " + dst.vlan + " → 隔音墙阻断", cls: "ok" });
+      if (targetKey === "p3" && p1.vlan === 10 && dst.vlan === 20) {
+        st.blockedCrossDept = true;
+        return {
+          target: targetKey, ok: true, pathType: "block-p3", tone: "ok", hops: hops,
+          reason: "✅ <strong>二层隔离验证成功！</strong><code>G0/0/1 (VLAN 10)</code> 与 <code>G0/0/3 (VLAN 20)</code> 被交换机彻底隔音，财务广播不会吵到研发！（跨部门互访将在 3-1 课配三层网关打通）"
+        };
+      }
+      return {
+        target: targetKey, ok: false, pathType: targetKey === "p2" ? "block-p2" : "block-p3", tone: "warn", hops: hops,
+        reason: "⚠️ <strong>不同房间不通！</strong>PC1 在 <code>VLAN " + p1.vlan + "</code>，而 " + dstName + " 在 <code>VLAN " + dst.vlan + "</code>。" + (targetKey === "p2" ? "财务同事应该放进同一个 <strong>VLAN 10</strong> 呀！" : "建议把财务放进 <strong>VLAN 10</strong>、研发放进 <strong>VLAN 20</strong>！")
+      };
+    }
+
+    function buildCli(portNum, cfg) {
+      var lines = [];
+      if (cfg.vlan !== 1) lines.push("[SW1] vlan " + cfg.vlan);
+      lines.push("[SW1] interface G0/0/" + portNum);
+      lines.push("[SW1-G0/0/" + portNum + "] port link-type " + cfg.mode);
+      if (cfg.mode === "access") {
+        lines.push("[SW1-G0/0/" + portNum + "] port default vlan " + cfg.vlan);
+      } else {
+        lines.push("# ⚠️ 接电脑不该用 trunk!");
+      }
+      return lines.join("\n");
+    }
+
+    function buildSvg() {
+      var sim = st.lastSim;
+      var banner = "💡 点击下方「测同部门 / 测跨部门」发射测试帧，亲眼验证 VLAN 隔音墙！";
+      var bannerBg = "#1e3a8a";
+      var anim = "";
+      var overlay = "";
+      if (sim) {
+        if (sim.pathType === "ok-p2") {
+          bannerBg = "#064e3b";
+          banner = "✅ 财务 PC1 → PC2（同在 VLAN 10）贴标转发、撕标送达，0% 丢包！";
+          anim = buildAnimatedPacket("M 156 96 L 340 124 L 156 164", "2.4s", "0s", "TAG=10 ✓", "#0284c7", "#38bdf8", "#fff");
+        } else if (sim.pathType === "block-p3") {
+          bannerBg = "#064e3b";
+          banner = "🛡️ 隔音成功！VLAN 10 帧被挡在门外，研发 PC3 完全安静！";
+          anim = buildAnimatedPacket("M 156 96 L 380 126 L 446 126", "1.9s", "0s", "TAG=10 ✕", "#059669", "#6ee7b7", "#fff");
+          overlay = '<g class="pkt-node-pulse"><rect x="444" y="88" width="22" height="78" rx="6" fill="#064e3b" stroke="#10b981" stroke-width="2" /><text x="455" y="132" text-anchor="middle" fill="#a7f3d0" font-size="13" font-weight="900">🛡</text></g>';
+        } else if (sim.pathType === "leak-p3") {
+          bannerBg = "#4c0519";
+          banner = "🚨 串门泄密！财务和研发混在同一个 VLAN " + st.p1.vlan + " 里互相听得一清二楚！";
+          anim = buildAnimatedPacket("M 156 96 L 380 126 L 604 126", "2.3s", "0s", "泄密! VID=" + st.p1.vlan, "#be123c", "#fb7185", "#fff");
+        } else if (sim.pathType === "err-p1") {
+          bannerBg = "#4c0519";
+          banner = "❌ 入口 G0/0/1 错配成了 Trunk，普通电脑无法正常接入！";
+          anim = buildAnimatedPacket("M 156 96 L 298 118 L 298 188", "2.0s", "0s", "Trunk ✕", "#be123c", "#fb7185", "#fff");
+        } else {
+          bannerBg = "#78350f";
+          banner = "⚠️ 部门端口配置不匹配，请查看下方逐跳追踪与排障诊断！";
+          anim = buildAnimatedPacket("M 156 96 L 340 126 L 340 192", "2.0s", "0s", "受阻!", "#b45309", "#fbbf24", "#fff");
+        }
+      }
+
+      function portColor(cfg) {
+        if (cfg.mode !== "access") return "#f43f5e";
+        return cfg.vlan === 10 ? "#38bdf8" : cfg.vlan === 20 ? "#10b981" : "#f59e0b";
+      }
+
+      return (
+        '<svg class="viz-svg" data-sim-run="' + st.runId + '" viewBox="0 0 760 250" role="img" aria-label="VLAN隔离可交互拓扑排错沙盘">' +
+        '<rect x="16" y="10" width="728" height="30" rx="8" fill="' + bannerBg + '" />' +
+        '<text x="380" y="29" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">' + escapeHtml(banner) + "</text>" +
+        '<line x1="156" y1="96" x2="306" y2="120" stroke="' + portColor(st.p1) + '" stroke-width="4" />' +
+        '<line x1="156" y1="164" x2="306" y2="146" stroke="' + portColor(st.p2) + '" stroke-width="4" />' +
+        '<line x1="454" y1="126" x2="604" y2="126" stroke="' + portColor(st.p3) + '" stroke-width="4" />' +
+        '<g class="trunk-sw-clickable" data-select-port="p1">' +
+        '<rect x="28" y="72" width="128" height="48" rx="9" fill="#0f172a" stroke="' + (st.selectedPort === "p1" ? "#38bdf8" : portColor(st.p1)) + '" stroke-width="' + (st.selectedPort === "p1" ? "3" : "2") + '" />' +
+        '<text x="92" y="92" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">💻 财务 PC1</text>' +
+        '<text x="92" y="109" text-anchor="middle" fill="' + portColor(st.p1) + '" font-size="9.6" font-weight="700">G0/0/1 · ' + st.p1.mode.toUpperCase() + " V" + st.p1.vlan + "</text>" +
+        "</g>" +
+        '<g class="trunk-sw-clickable" data-select-port="p2">' +
+        '<rect x="28" y="140" width="128" height="48" rx="9" fill="#0f172a" stroke="' + (st.selectedPort === "p2" ? "#38bdf8" : portColor(st.p2)) + '" stroke-width="' + (st.selectedPort === "p2" ? "3" : "2") + '" />' +
+        '<text x="92" y="160" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">💻 财务 PC2</text>' +
+        '<text x="92" y="177" text-anchor="middle" fill="' + portColor(st.p2) + '" font-size="9.6" font-weight="700">G0/0/2 · ' + st.p2.mode.toUpperCase() + " V" + st.p2.vlan + "</text>" +
+        "</g>" +
+        '<g class="trunk-sw-clickable" data-select-port="p3">' +
+        '<rect x="604" y="102" width="128" height="48" rx="9" fill="#0f172a" stroke="' + (st.selectedPort === "p3" ? "#38bdf8" : portColor(st.p3)) + '" stroke-width="' + (st.selectedPort === "p3" ? "3" : "2") + '" />' +
+        '<text x="668" y="122" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">💻 研发 PC3</text>' +
+        '<text x="668" y="139" text-anchor="middle" fill="' + portColor(st.p3) + '" font-size="9.6" font-weight="700">G0/0/3 · ' + st.p3.mode.toUpperCase() + " V" + st.p3.vlan + "</text>" +
+        "</g>" +
+        '<rect x="306" y="78" width="148" height="98" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2" />' +
+        '<text x="380" y="108" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">🔀 SW1</text>' +
+        '<text x="380" y="129" text-anchor="middle" fill="#93c5fd" font-size="9.8">目标: 财务=V10 · 研发=V20</text>' +
+        '<text x="380" y="148" text-anchor="middle" fill="#cbd5e1" font-size="9.5">1口:' + st.p1.vlan + ' | 2口:' + st.p2.vlan + ' | 3口:' + st.p3.vlan + "</text>" +
+        overlay +
+        anim +
+        '<rect x="148" y="198" width="464" height="32" rx="8" fill="#020617" stroke="#334155" />' +
+        '<text x="380" y="218" text-anchor="middle" fill="#bae6fd" font-size="10.8" font-weight="700">💡 提示：点选任意电脑节点可高亮对应端口配置卡，改完立刻发包验证！</text>' +
+        "</svg>"
+      );
+    }
+
+    function buildPortCard(key, title, portNum, expectText) {
+      var cfg = st[key];
+      var selected = st.selectedPort === key;
+      return (
+        '<div class="trunk-sw-card' + (selected ? " selected" : "") + '">' +
+        '<div class="trunk-sw-head"><span class="trunk-sw-title">' + escapeHtml(title) + '</span>' +
+        '<span class="trunk-port-badge ' + cfg.mode + '">G0/0/' + portNum + " · " + cfg.mode.toUpperCase() + "</span></div>" +
+        '<div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">目标：' + escapeHtml(expectText) + "</div>" +
+        '<div class="trunk-cfg-row"><span class="trunk-cfg-label">类型</span><div class="trunk-chip-row">' +
+        '<button type="button" class="trunk-chip' + (cfg.mode === "access" ? " active" : "") + '" data-port="' + key + '" data-act="mode" data-val="access">Access</button>' +
+        '<button type="button" class="trunk-chip' + (cfg.mode === "trunk" ? " active-amber" : "") + '" data-port="' + key + '" data-act="mode" data-val="trunk">Trunk</button>' +
+        "</div></div>" +
+        '<div class="trunk-cfg-row"><span class="trunk-cfg-label">VLAN</span><div class="trunk-chip-row">' +
+        '<button type="button" class="trunk-chip' + (cfg.vlan === 1 ? " active-amber" : "") + '" data-port="' + key + '" data-act="vlan" data-val="1">1</button>' +
+        '<button type="button" class="trunk-chip' + (cfg.vlan === 10 ? " active-blue" : "") + '" data-port="' + key + '" data-act="vlan" data-val="10">10</button>' +
+        '<button type="button" class="trunk-chip' + (cfg.vlan === 20 ? " active" : "") + '" data-port="' + key + '" data-act="vlan" data-val="20">20</button>' +
+        "</div></div>" +
+        '<pre class="trunk-cli-mini">' + escapeHtml(buildCli(portNum, cfg)) + "</pre>" +
+        "</div>"
+      );
+    }
+
+    function buildTraceStrip() {
+      if (!st.lastSim || !st.lastSim.hops.length) {
+        return '<div class="trunk-trace-strip"><span>🧭 逐跳抓包追踪：</span><span style="color:#94a3b8;">点击上方发包按钮，观察数据帧在 SW1 内部的贴标、阻断与撕标过程</span></div>';
+      }
+      var i, html = '<div class="trunk-trace-strip"><span>🧭 逐跳追踪：</span>';
+      for (i = 0; i < st.lastSim.hops.length; i++) {
+        if (i > 0) html += '<span class="trunk-trace-arrow">→</span>';
+        html += '<span class="trunk-trace-hop ' + escapeHtml(st.lastSim.hops[i].cls || "") + '">' + escapeHtml(st.lastSim.hops[i].label) + "</span>";
+      }
+      return html + "</div>";
+    }
+
+    function render() {
+      var m1 = st.p1.mode === "access" && st.p1.vlan === 10 && st.p2.mode === "access" && st.p2.vlan === 10 && st.p3.mode === "access" && st.p3.vlan === 20;
+      var ms = [
+        { text: "任务 1：把 `G0/0/1`、`G0/0/2` 设为 `Access VLAN 10`，把 `G0/0/3` 设为 `Access VLAN 20`", done: m1 },
+        { text: "任务 2：点击「测同部门：财务 PC1 → PC2」，验证 0% 丢包互通", done: st.passedSameDept },
+        { text: "任务 3：点击「测跨部门：财务 PC1 → 研发 PC3」，验证二层隔音墙拦截生效", done: st.blockedCrossDept }
+      ];
+      var allDone = ms[0].done && ms[1].done && ms[2].done;
+      if (allDone && !st.reported) { st.reported = true; if (typeof onDone === "function") onDone(); }
+      var tone = st.lastSim ? st.lastSim.tone : "info";
+      var msg = st.lastSim ? st.lastSim.reason : "👉 <strong>故障现场已就绪！</strong>先点一下「📡 测跨部门：财务 PC1 → 研发 PC3」体验泄密现场，再逐口修复配置吧！";
+      containerEl.innerHTML =
+        renderMissionListHtml(ms) +
+        '<div class="lab-box">' +
+        '<div class="viz-stage">' + buildSvg() + "</div>" +
+        '<div class="trunk-sim-bar">' +
+        '<button type="button" class="trunk-sim-btn primary" data-sim="p2">📡 测同部门：财务 PC1 → PC2</button>' +
+        '<button type="button" class="trunk-sim-btn purple" data-sim="p3">📡 测跨部门：财务 PC1 → 研发 PC3</button>' +
+        '<button type="button" class="trunk-sim-btn warn" data-sim="leak">🧪 一键体验混房泄密</button>' +
+        '<button type="button" class="trunk-sim-btn ghost" data-sim="reset">↺ 还原初始故障</button>' +
+        "</div>" +
+        buildTraceStrip() +
+        '<div class="trunk-sw-grid grid-3">' +
+        buildPortCard("p1", "💻 财务 PC1", "1", "Access · VLAN 10") +
+        buildPortCard("p2", "💻 财务 PC2", "2", "Access · VLAN 10") +
+        buildPortCard("p3", "💻 研发 PC3", "3", "Access · VLAN 20") +
+        "</div>" +
+        '<div class="trunk-lab-footer">' +
+        '<div class="lab-feedback ' + tone + '">' + msg + "</div>" +
+        (allDone ? '<div class="lab-feedback ok" style="margin-top:8px;">🎉 <strong>通关！</strong>PC1 ↔ PC2 同属 VLAN 10 丝滑互通，PC3 被稳稳隔音在 VLAN 20！</div>' : "") +
+        "</div></div>";
+
+      var i;
+      var nodes = containerEl.querySelectorAll("[data-select-port]");
+      for (i = 0; i < nodes.length; i++) {
+        (function (node) {
+          node.addEventListener("click", function () { st.selectedPort = node.getAttribute("data-select-port"); render(); });
+        })(nodes[i]);
+      }
+      var chips = containerEl.querySelectorAll("button[data-port]");
+      for (i = 0; i < chips.length; i++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            var pk = btn.getAttribute("data-port");
+            var act = btn.getAttribute("data-act");
+            var val = btn.getAttribute("data-val");
+            st.selectedPort = pk;
+            if (act === "mode") st[pk].mode = val;
+            if (act === "vlan") st[pk].vlan = parseInt(val, 10);
+            st.lastSim = null;
+            render();
+          });
+        })(chips[i]);
+      }
+      var simBtns = containerEl.querySelectorAll("button[data-sim]");
+      for (i = 0; i < simBtns.length; i++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            var k = btn.getAttribute("data-sim");
+            if (k === "p2" || k === "p3") {
+              st.lastSim = simulate(k);
+            } else if (k === "leak") {
+              st.p1 = { mode: "access", vlan: 10 };
+              st.p2 = { mode: "access", vlan: 10 };
+              st.p3 = { mode: "access", vlan: 10 };
+              st.lastSim = simulate("p3");
+            } else if (k === "reset") {
+              var fresh = createInit();
+              st.p1 = fresh.p1;
+              st.p2 = fresh.p2;
+              st.p3 = fresh.p3;
+              st.selectedPort = "p1";
+              st.lastSim = null;
+              st.passedSameDept = false;
+              st.blockedCrossDept = false;
+              st.reported = false;
+            }
+            render();
+          });
+        })(simBtns[i]);
+      }
+    }
+    render();
+  }
+
+  /* ========================================================================
+   * 2-2：802.1Q 标签、PVID 与 Trunk 干道（6 步动画帧旅程 + 可操作排错沙盘）
+   * ======================================================================== */
 
   function mountVizTrunk8021q(containerEl) {
     var steps = [
@@ -874,182 +1225,834 @@
   }
 
   /* ========================================================================
-   * 2-3：STP 生成树防环
+   * 2-3：STP 生成树防环（5 步真动画 + 实时 802.1D 选举与断线自愈沙盘）
    * ======================================================================== */
   function mountVizStp(containerEl) {
     var steps = [
-      { badge: "第 1 步 / 共 5 步", shortLabel: "1. 三角风暴", banner: "无 STP：广播帧在三角形里无限转圈，1 秒瘫痪！", explain: "<strong>灾难现场：</strong>二层帧没有 TTL，SW1→SW2→SW3→SW1 无限复制泛洪，指示灯狂闪、CPU 100%、MAC 地址疯狂漂移。" },
-      { badge: "第 2 步 / 共 5 步", shortLabel: "2. 选根桥", banner: "比 BID（优先级+MAC 越小越优先）→ 核心 SW1 赢！", explain: "<strong>第 1 步选举：</strong>SW1 敲了 <code>stp root primary</code>（优先级 0），比 SW2/SW3（默认 32768）小得多，稳坐<strong>根桥（Root Bridge）</strong>宝座！" },
+      { badge: "第 1 步 / 共 5 步", shortLabel: "1. 广播风暴", banner: "无 STP：广播帧顺逆时针无限转圈复制，1 秒打爆 CPU！", explain: "<strong>灾难现场：</strong>二层帧没有 TTL，SW1→SW2→SW3→SW1 无限复制泛洪，交换机指示灯狂闪、MAC 地址疯狂漂移、全楼断网。" },
+      { badge: "第 2 步 / 共 5 步", shortLabel: "2. 选根桥", banner: "三边互发 BPDU 比 BID（优先级+MAC 越小越优先）→ 核心 SW1 赢！", explain: "<strong>第 1 步选举：</strong>SW1 配了 <code>stp root primary</code>（优先级 0），比 SW2/SW3（默认 32768）小得多，稳坐<strong>根桥（Root Bridge）</strong>宝座！" },
       { badge: "第 3 步 / 共 5 步", shortLabel: "3. 选RP与DP", banner: "SW2/SW3 直连 SW1 的口当 RP，根桥所有口都是 DP！", explain: "<strong>第 2 步选举：</strong>每台非根交换机选 1 个离根桥最近的口作 <strong>RP（根端口）</strong>；根桥 SW1 上所有端口都是 <strong>DP（指定端口）</strong>。" },
-      { badge: "第 4 步 / 共 5 步", shortLabel: "4. 锁住AP", banner: "SW2↔SW3 链路 PK 后，落选的 SW3 底边口锁成 AP！", explain: "<strong>第 3 步破环：</strong>假设 SW2 的 MAC 比 SW3 小，则 SW2 底边口当 DP，<strong>SW3 底边口被锁为 AP（阻塞）</strong>，三角形变成无环大树！" },
-      { badge: "第 5 步 / 共 5 步", shortLabel: "5. 断线自愈", banner: "主线 SW1↔SW3 断开 → AP 自动解锁顶上恢复通信！", explain: "<strong>备份生效：</strong>SW3 听不到根桥 BPDU 后，原本锁着的 <strong>AP 备胎口自动弹开变 RP</strong>，业务经 SW3→SW2→SW1 自动恢复！" }
+      { badge: "第 4 步 / 共 5 步", shortLabel: "4. 锁住AP", banner: "SW2↔SW3 底边 PK 后，落选的 SW3 底边口锁成 AP（阻塞）！", explain: "<strong>第 3 步破环：</strong>SW2 的 MAC（<code>0011</code>）比 SW3（<code>0022</code>）小，SW2 底边口赢 DP，<strong>SW3 底边口被锁为 AP</strong>，闭环变成无环大树！" },
+      { badge: "第 5 步 / 共 5 步", shortLabel: "5. 断线自愈", banner: "主线 SW1↔SW3 断开 → AP 自动解锁变新 RP 绕行 SW2 恢复！", explain: "<strong>备份生效：</strong>SW3 听不到根桥 BPDU 后，原本锁着的 <strong>AP 备胎口自动弹开变 RP</strong>，业务经 <code>SW3 → SW2 → SW1</code> 自动恢复！" }
     ];
     var current = 0;
+    var replayKey = 0;
+
+    function buildXraySvg(stepIdx) {
+      var body = "";
+      var note = "";
+      var noteColor = "#bae6fd";
+      if (stepIdx === 0) {
+        body =
+          '<g class="pkt-drop-shake">' +
+          '<rect x="28" y="242" width="704" height="36" rx="6" fill="#4c0519" stroke="#f43f5e" stroke-width="1.8" />' +
+          '<text x="380" y="264" text-anchor="middle" fill="#fecdd3" font-size="11.2" font-weight="700">🚨 二层帧无 TTL → 广播帧每秒复制百万份 → CPU 100% + MAC 表疯狂漂移</text>' +
+          "</g>";
+        note = "没有防环机制时，只要多插一根备份网线，整栋楼 1 秒内就会瘫痪！";
+        noteColor = "#fda4af";
+      } else if (stepIdx === 1) {
+        body =
+          '<g class="pkt-tag-pop">' +
+          '<rect x="28" y="240" width="224" height="40" rx="6" fill="#064e3b" stroke="#10b981" stroke-width="2" />' +
+          '<text x="140" y="257" text-anchor="middle" fill="#d1fae5" font-size="10.5" font-weight="800">👑 SW1: BID = 0.0033</text>' +
+          '<text x="140" y="272" text-anchor="middle" fill="#6ee7b7" font-size="9.5">最小胜出 → 根桥!</text>' +
+          '<rect x="268" y="240" width="224" height="40" rx="6" fill="#1e293b" stroke="#475569" />' +
+          '<text x="380" y="257" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="700">SW2: BID = 32768.0011</text>' +
+          '<text x="380" y="272" text-anchor="middle" fill="#94a3b8" font-size="9.5">非根交换机</text>' +
+          '<rect x="508" y="240" width="224" height="40" rx="6" fill="#1e293b" stroke="#475569" />' +
+          '<text x="620" y="257" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="700">SW3: BID = 32768.0022</text>' +
+          '<text x="620" y="272" text-anchor="middle" fill="#94a3b8" font-size="9.5">非根交换机</text>' +
+          "</g>";
+        note = "BID = 优先级(默认 32768) + MAC 地址；永远是数值越小越优先！";
+        noteColor = "#fde68a";
+      } else if (stepIdx === 2) {
+        body =
+          '<rect x="28" y="242" width="340" height="36" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.6" />' +
+          '<text x="198" y="264" text-anchor="middle" fill="#e0f2fe" font-size="10.6" font-weight="700">SW2 直连根桥 RPC=1 (最优) → 上行口选 RP</text>' +
+          '<rect x="392" y="242" width="340" height="36" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.6" />' +
+          '<text x="562" y="264" text-anchor="middle" fill="#e0f2fe" font-size="10.6" font-weight="700">SW3 直连根桥 RPC=1 (最优) → 上行口选 RP</text>';
+        note = "根桥 SW1 发出的 BPDU 里 RPC=0，直连它的两个口自然成为全网最优 DP ↔ RP！";
+        noteColor = "#7dd3fc";
+      } else if (stepIdx === 3) {
+        body =
+          '<rect x="28" y="242" width="224" height="36" rx="6" fill="#064e3b" stroke="#10b981" />' +
+          '<text x="140" y="264" text-anchor="middle" fill="#d1fae5" font-size="10.4" font-weight="700">SW1 双口: DESI / FWD</text>' +
+          '<rect x="268" y="242" width="224" height="36" rx="6" fill="#0c4a6e" stroke="#38bdf8" />' +
+          '<text x="380" y="264" text-anchor="middle" fill="#e0f2fe" font-size="10.4" font-weight="700">SW2 底口: DESI (MAC小赢)</text>' +
+          '<rect x="508" y="242" width="224" height="36" rx="6" fill="#451a03" stroke="#f59e0b" />' +
+          '<text x="620" y="264" text-anchor="middle" fill="#fde68a" font-size="10.4" font-weight="700">SW3 底口: ALTE / BLK 🔒</text>';
+        note = "底边两端比 BID：SW2 (0011) < SW3 (0022)，所以 SW3 底边口被阻塞破环！";
+        noteColor = "#fcd34d";
+      } else {
+        body =
+          '<rect x="28" y="242" width="704" height="36" rx="6" fill="#064e3b" stroke="#10b981" stroke-width="1.8" />' +
+          '<text x="380" y="264" text-anchor="middle" fill="#d1fae5" font-size="10.8" font-weight="700">传统 STP 收敛：Max Age (20s 确认失联) → Listening (15s) → Learning (15s) → Forwarding ✅</text>';
+        note = "AP 平时默默听 BPDU 心跳，主线一断就会自动解锁接管，业务绕行 SW2 恢复！";
+        noteColor = "#6ee7b7";
+      }
+      return (
+        '<rect x="16" y="218" width="728" height="92" rx="11" fill="#020617" stroke="#334155" stroke-width="1.5" />' +
+        '<text x="28" y="234" fill="#94a3b8" font-size="10.2" font-weight="700">🔬 STP 选举表与状态 X 光透视（display stp brief）</text>' +
+        body +
+        '<text x="380" y="300" text-anchor="middle" fill="' + noteColor + '" font-size="11.1" font-weight="700">' + escapeHtml(note) + "</text>"
+      );
+    }
 
     function render() {
       var s = steps[current];
       var storm = current === 0;
       var broken = current === 4;
       var blocked = current === 3;
+      var anim = "";
+      var overlay = "";
+
+      if (storm) {
+        anim =
+          buildAnimatedPacket("M 380 86 L 184 176 L 576 176 Z", "2.8s", "0s", "广播!", "#be123c", "#fb7185", "#fff") +
+          buildAnimatedPacket("M 380 86 L 576 176 L 184 176 Z", "2.8s", "0.7s", "复制!", "#b91c1c", "#fda4af", "#fff");
+        overlay = '<g class="pkt-drop-shake"><rect x="302" y="132" width="156" height="24" rx="12" fill="#4c0519" stroke="#f43f5e" stroke-width="1.8" /><text x="380" y="148" text-anchor="middle" fill="#fecdd3" font-size="10.5" font-weight="800">🌀 广播风暴疯狂转圈!</text></g>';
+      } else if (current === 1) {
+        anim =
+          buildAnimatedPacket("M 332 94 L 188 158", "2.0s", "0s", "BPDU(0)", "#059669", "#6ee7b7", "#fff") +
+          buildAnimatedPacket("M 428 94 L 572 158", "2.0s", "0.4s", "BPDU(0)", "#059669", "#6ee7b7", "#fff") +
+          buildAnimatedPacket("M 248 180 L 512 180", "2.2s", "0.8s", "BPDU(32768)", "#334155", "#94a3b8", "#f8fafc");
+      } else if (current === 2) {
+        anim =
+          buildAnimatedPacket("M 332 94 L 188 158", "2.2s", "0s", "RPC=0", "#0284c7", "#38bdf8", "#fff") +
+          buildAnimatedPacket("M 428 94 L 572 158", "2.2s", "0.4s", "RPC=0", "#0284c7", "#38bdf8", "#fff");
+      } else if (blocked) {
+        anim = buildAnimatedPacket("M 248 180 L 448 180", "2.1s", "0s", "BPDU 守门", "#d97706", "#fcd34d", "#fff");
+        overlay = '<g class="pkt-drop-shake"><rect x="448" y="166" width="54" height="26" rx="7" fill="#78350f" stroke="#f59e0b" stroke-width="2" /><text x="475" y="183" text-anchor="middle" fill="#fef3c7" font-size="10.8" font-weight="800">🔒 AP</text></g>';
+      } else if (broken) {
+        anim = buildAnimatedPacket("M 516 180 L 184 180 L 332 88", "2.9s", "0s", "绕行 SW2 ✓", "#059669", "#6ee7b7", "#fff");
+        overlay =
+          '<g class="pkt-node-pulse"><text x="500" y="128" fill="#f43f5e" font-size="22" font-weight="900">✕</text></g>' +
+          '<rect x="312" y="148" width="136" height="21" rx="10" fill="#064e3b" stroke="#10b981" />' +
+          '<text x="380" y="162" text-anchor="middle" fill="#d1fae5" font-size="9.8" font-weight="700">AP 解锁 → 新 RP 恢复!</text>';
+      }
+
       var svg =
-        '<svg class="viz-svg" viewBox="0 0 760 256" role="img" aria-label="STP生成树防环与断线自愈动画">' +
-        '<rect x="20" y="14" width="720" height="32" rx="8" fill="#1e3a8a" />' +
-        '<text x="380" y="34" text-anchor="middle" fill="#e0f2fe" font-size="12.5" font-weight="700">' + escapeHtml(s.banner) + "</text>" +
-        /* 连线：SW1-SW2 */
-        '<line x1="336" y1="106" x2="210" y2="188" stroke="' + (storm ? "#f43f5e" : "#10b981") + '" stroke-width="4" />' +
-        /* 连线：SW1-SW3 */
-        '<line x1="424" y1="106" x2="550" y2="188" stroke="' + (storm ? "#f43f5e" : broken ? "#475569" : "#10b981") + '" stroke-width="4" ' + (broken ? 'stroke-dasharray="7 6"' : "") + " />" +
-        /* 连线：SW2-SW3 */
-        '<line x1="252" y1="202" x2="508" y2="202" stroke="' + (storm ? "#f43f5e" : blocked ? "#f59e0b" : "#10b981") + '" stroke-width="4" ' + (blocked ? 'stroke-dasharray="7 5"' : "") + " />" +
-        (broken ? '<text x="502" y="138" fill="#f43f5e" font-size="22" font-weight="900">✕</text>' : "") +
-        (blocked ? '<rect x="444" y="188" width="54" height="26" rx="6" fill="#78350f" stroke="#f59e0b" stroke-width="1.8" /><text x="471" y="205" text-anchor="middle" fill="#fef3c7" font-size="11" font-weight="700">🔒 AP</text>' : "") +
-        (current >= 2 ? '<text x="242" y="140" fill="#a7f3d0" font-size="11" font-weight="700">DP ↔ RP</text>' : "") +
-        (current >= 2 && !broken ? '<text x="466" y="140" fill="#a7f3d0" font-size="11" font-weight="700">DP ↔ RP</text>' : "") +
-        (current === 4 ? '<text x="380" y="192" text-anchor="middle" fill="#6ee7b7" font-size="11.5" font-weight="700">AP 解锁 → 新 RP！绕行恢复 ✅</text>' : "") +
-        /* SW1 根桥 */
-        '<rect x="304" y="64" width="152" height="58" rx="11" fill="' + (current >= 1 ? "#064e3b" : "#1e293b") + '" stroke="' + (current >= 1 ? "#10b981" : "#38bdf8") + '" stroke-width="2.4" />' +
-        '<text x="380" y="88" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">👑 SW1 核心</text>' +
-        '<text x="380" y="108" text-anchor="middle" fill="#fde68a" font-size="10.5">' + (current >= 1 ? "优先级 0 · 根桥!" : "默认 32768") + "</text>" +
-        /* SW2 */
-        '<rect x="116" y="176" width="136" height="54" rx="11" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />' +
-        '<text x="184" y="198" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">SW2 接入</text>' +
-        '<text x="184" y="216" text-anchor="middle" fill="#93c5fd" font-size="10">优先级 32768 · MAC小</text>' +
-        /* SW3 */
-        '<rect x="508" y="176" width="136" height="54" rx="11" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />' +
-        '<text x="576" y="198" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">SW3 接入</text>' +
-        '<text x="576" y="216" text-anchor="middle" fill="#93c5fd" font-size="10">优先级 32768 · MAC大</text>' +
-        (storm ? '<text x="380" y="166" text-anchor="middle" fill="#fda4af" font-size="13" font-weight="800">🌀 广播帧无限复制循环中！</text>' : "") +
+        '<svg class="viz-svg" data-replay="' + replayKey + '" viewBox="0 0 760 318" role="img" aria-label="STP生成树防环与断线自愈动画">' +
+        '<rect x="16" y="10" width="728" height="30" rx="8" fill="#1e3a8a" />' +
+        '<text x="380" y="29" text-anchor="middle" fill="#e0f2fe" font-size="11.6" font-weight="700">' + escapeHtml(s.banner) + "</text>" +
+        '<line x1="330" y1="98" x2="210" y2="162" stroke="' + (storm ? "#f43f5e" : "#10b981") + '" stroke-width="4" class="' + (storm || broken ? "pkt-link-march" : "") + '" />' +
+        '<line x1="430" y1="98" x2="550" y2="162" stroke="' + (storm ? "#f43f5e" : broken ? "#475569" : "#10b981") + '" stroke-width="4" ' + (broken ? 'stroke-dasharray="7 6"' : storm ? 'class="pkt-link-march"' : "") + " />" +
+        '<line x1="250" y1="180" x2="510" y2="180" stroke="' + (storm ? "#f43f5e" : blocked ? "#f59e0b" : "#10b981") + '" stroke-width="4" ' + (blocked ? 'stroke-dasharray="7 5"' : storm || broken ? 'class="pkt-link-march"' : "") + " />" +
+        (current >= 2 ? '<text x="234" y="122" fill="#a7f3d0" font-size="10.2" font-weight="700">DP ↔ RP</text>' : "") +
+        (current >= 2 && !broken ? '<text x="476" y="122" fill="#a7f3d0" font-size="10.2" font-weight="700">DP ↔ RP</text>' : "") +
+        '<rect x="304" y="54" width="152" height="54" rx="11" fill="' + (current >= 1 ? "#064e3b" : "#1e293b") + '" stroke="' + (current >= 1 ? "#10b981" : "#38bdf8") + '" stroke-width="2.4" />' +
+        '<text x="380" y="77" text-anchor="middle" fill="#f8fafc" font-size="12.6" font-weight="700">👑 SW1 核心</text>' +
+        '<text x="380" y="96" text-anchor="middle" fill="#fde68a" font-size="10">' + (current >= 1 ? "0 · 根桥 (Root)" : "32768 · 默认") + "</text>" +
+        '<rect x="116" y="154" width="134" height="52" rx="11" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />' +
+        '<text x="183" y="176" text-anchor="middle" fill="#f8fafc" font-size="12.2" font-weight="700">SW2 接入</text>' +
+        '<text x="183" y="194" text-anchor="middle" fill="#93c5fd" font-size="9.6">32768 · MAC 0011</text>' +
+        '<rect x="510" y="154" width="134" height="52" rx="11" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />' +
+        '<text x="577" y="176" text-anchor="middle" fill="#f8fafc" font-size="12.2" font-weight="700">SW3 接入</text>' +
+        '<text x="577" y="194" text-anchor="middle" fill="#93c5fd" font-size="9.6">32768 · MAC 0022</text>' +
+        overlay +
+        anim +
+        buildXraySvg(current) +
         "</svg>";
-      renderVizShell(containerEl, steps, current, svg, function (n) { current = n; render(); });
+      renderVizShell(
+        containerEl,
+        steps,
+        current,
+        svg,
+        function (n) { current = n; replayKey += 1; render(); },
+        function () { replayKey += 1; render(); }
+      );
     }
     render();
   }
 
   function mountLabStp(containerEl, onDone) {
-    var st = { rootCmd: "", blockPort: "", failover: "", msg: "", tone: "info", reported: false };
+    var MACS = { sw1: "0033", sw2: "0011", sw3: "0001" };
+    function createInit() {
+      return { sw1Pri: 32768, sw2Pri: 32768, sw3Pri: 32768, link13Up: true };
+    }
+    var init = createInit();
+    var st = {
+      sw1Pri: init.sw1Pri,
+      sw2Pri: init.sw2Pri,
+      sw3Pri: init.sw3Pri,
+      link13Up: init.link13Up,
+      selectedSw: "sw1",
+      lastSim: null,
+      verifiedNormal: false,
+      verifiedFailover: false,
+      runId: 0,
+      reported: false
+    };
+
+    function bidLess(a, b) {
+      var pa = st[a + "Pri"], pb = st[b + "Pri"];
+      if (pa !== pb) return pa < pb;
+      return MACS[a] < MACS[b];
+    }
+
+    function computeStp() {
+      var nodes = ["sw1", "sw2", "sw3"];
+      var root = nodes[0];
+      var i;
+      for (i = 1; i < nodes.length; i++) {
+        if (bidLess(nodes[i], root)) root = nodes[i];
+      }
+      var res = {
+        root: root,
+        roles: { l12: { sw1: "DP", sw2: "DP" }, l13: { sw1: "DP", sw3: "DP" }, l23: { sw2: "DP", sw3: "DP" } },
+        blockedEdge: "",
+        blockedNode: "",
+        path31: st.link13Up ? "direct" : "via-sw2"
+      };
+      if (!st.link13Up) {
+        if (root === "sw1") {
+          res.roles.l12 = { sw1: "DP", sw2: "RP" };
+          res.roles.l23 = { sw2: "DP", sw3: "RP" };
+        } else if (root === "sw2") {
+          res.roles.l12 = { sw1: "RP", sw2: "DP" };
+          res.roles.l23 = { sw2: "DP", sw3: "RP" };
+        } else {
+          res.roles.l12 = { sw1: "RP", sw2: "DP" };
+          res.roles.l23 = { sw2: "RP", sw3: "DP" };
+        }
+        return res;
+      }
+      /* 三角形闭合链路 */
+      if (root === "sw1") {
+        res.roles.l12 = { sw1: "DP", sw2: "RP" };
+        res.roles.l13 = { sw1: "DP", sw3: "RP" };
+        if (bidLess("sw2", "sw3")) {
+          res.roles.l23 = { sw2: "DP", sw3: "AP" };
+          res.blockedEdge = "l23"; res.blockedNode = "sw3";
+        } else {
+          res.roles.l23 = { sw2: "AP", sw3: "DP" };
+          res.blockedEdge = "l23"; res.blockedNode = "sw2";
+        }
+        res.path31 = "direct";
+      } else if (root === "sw2") {
+        res.roles.l12 = { sw1: "RP", sw2: "DP" };
+        res.roles.l23 = { sw2: "DP", sw3: "RP" };
+        if (bidLess("sw1", "sw3")) {
+          res.roles.l13 = { sw1: "DP", sw3: "AP" };
+          res.blockedEdge = "l13"; res.blockedNode = "sw3";
+          res.path31 = "via-sw2";
+        } else {
+          res.roles.l13 = { sw1: "AP", sw3: "DP" };
+          res.blockedEdge = "l13"; res.blockedNode = "sw1";
+          res.path31 = "via-sw2";
+        }
+      } else {
+        res.roles.l13 = { sw1: "RP", sw3: "DP" };
+        res.roles.l23 = { sw2: "RP", sw3: "DP" };
+        if (bidLess("sw1", "sw2")) {
+          res.roles.l12 = { sw1: "DP", sw2: "AP" };
+          res.blockedEdge = "l12"; res.blockedNode = "sw2";
+        } else {
+          res.roles.l12 = { sw1: "AP", sw2: "DP" };
+          res.blockedEdge = "l12"; res.blockedNode = "sw1";
+        }
+        res.path31 = "direct";
+      }
+      return res;
+    }
+
+    function runSendPacket() {
+      var stp = computeStp();
+      st.runId += 1;
+      if (stp.root !== "sw1") {
+        return {
+          stp: stp, tone: "warn", pathType: "wrong-root",
+          hops: [
+            { label: "当前根桥: " + stp.root.toUpperCase() + " (篡位!)", cls: "err" },
+            { label: "阻塞位置: " + (stp.blockedEdge || "无"), cls: "warn" }
+          ],
+          reason: "⚠️ <strong>老接入 " + stp.root.toUpperCase() + " 正在篡位当根桥！</strong>因为全网默认 32768 时比 MAC 地址（<code>" + MACS[stp.root] + "</code> 最小）。快把核心 <strong>SW1 优先级设为 0</strong>（并把 SW2 设为 4096 备胎）！"
+        };
+      }
+      if (st.link13Up) {
+        st.verifiedNormal = true;
+        return {
+          stp: stp, tone: "ok", pathType: "direct",
+          hops: [
+            { label: "根桥: SW1 (0)", cls: "ok" },
+            { label: "SW3 → 主线 RP", cls: "tag10" },
+            { label: "SW3 底边口🔒 AP 阻塞", cls: "warn" },
+            { label: "直达核心 SW1 ✓", cls: "ok" }
+          ],
+          reason: "🎉 <strong>稳健防环！</strong>核心 <code>SW1</code> 稳坐根桥，<code>" + stp.blockedNode.toUpperCase() + "</code> 底边口被精准锁成 <code>AP</code> 防环，业务经主线直达核心！" + (!st.verifiedFailover ? "（下一步：点「剪断 SW1↔SW3 主线」再发包试试自愈！）" : "")
+        };
+      }
+      if (st.sw1Pri === 0 && st.sw2Pri === 4096) {
+        st.verifiedFailover = true;
+      }
+      return {
+        stp: stp, tone: "ok", pathType: "via-sw2",
+        hops: [
+          { label: "SW1↔SW3 主线断开 ✕", cls: "err" },
+          { label: "AP 解锁 → 新 RP", cls: "warn" },
+          { label: "SW3 → SW2 → SW1", cls: "ok" }
+        ],
+        reason: "🎉 <strong>断线自愈成功！</strong>主线断开后，原本阻塞的 <code>AP</code> 备用口自动弹开变成新 <code>RP</code>，业务自动绕行 <code>SW2</code> 回到核心 <code>SW1</code>！"
+      };
+    }
+
+    function buildCli(swKey) {
+      var pri = st[swKey + "Pri"];
+      var name = swKey.toUpperCase();
+      var lines = ["[" + name + "] stp mode stp"];
+      if (pri === 0) lines.push("[" + name + "] stp root primary");
+      else if (pri === 4096) lines.push("[" + name + "] stp root secondary");
+      else lines.push("# 默认优先级 32768");
+      lines.push("<" + name + "> display stp brief");
+      return lines.join("\n");
+    }
+
+    function buildSvg(stp) {
+      var bannerBg = stp.root === "sw1" ? "#064e3b" : "#78350f";
+      var banner = stp.root === "sw1"
+        ? (st.link13Up ? "✅ 核心 SW1 稳当根桥！底边冗余口已锁定 AP 防环" : "🔄 主线已断！AP 解锁变新 RP，业务经 SW2 绕行自愈")
+        : "⚠️ 警告：角落老接入 " + stp.root.toUpperCase() + "（MAC " + MACS[stp.root] + "）篡位当了根桥！";
+      var anim = "";
+      if (st.lastSim) {
+        if (st.lastSim.pathType === "via-sw2") {
+          anim = buildAnimatedPacket("M 510 180 L 184 180 L 330 88", "2.7s", "0s", "绕行 SW2 ✓", "#059669", "#6ee7b7", "#fff");
+        } else {
+          anim = buildAnimatedPacket("M 550 162 L 420 96", "1.9s", "0s", "直达核心 ✓", "#0284c7", "#38bdf8", "#fff");
+        }
+      }
+      var l12Color = stp.blockedEdge === "l12" ? "#f59e0b" : "#10b981";
+      var l13Color = !st.link13Up ? "#475569" : stp.blockedEdge === "l13" ? "#f59e0b" : "#10b981";
+      var l23Color = stp.blockedEdge === "l23" ? "#f59e0b" : "#10b981";
+      return (
+        '<svg class="viz-svg" data-sim-run="' + st.runId + '" viewBox="0 0 760 250" role="img" aria-label="STP选举与断线自愈可交互沙盘">' +
+        '<rect x="16" y="10" width="728" height="30" rx="8" fill="' + bannerBg + '" />' +
+        '<text x="380" y="29" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">' + escapeHtml(banner) + "</text>" +
+        '<line x1="330" y1="98" x2="210" y2="162" stroke="' + l12Color + '" stroke-width="4" ' + (stp.blockedEdge === "l12" ? 'stroke-dasharray="7 5"' : "") + " />" +
+        '<line x1="430" y1="98" x2="550" y2="162" stroke="' + l13Color + '" stroke-width="4" ' + (!st.link13Up || stp.blockedEdge === "l13" ? 'stroke-dasharray="7 6"' : "") + " />" +
+        '<line x1="250" y1="180" x2="510" y2="180" stroke="' + l23Color + '" stroke-width="4" ' + (stp.blockedEdge === "l23" ? 'stroke-dasharray="7 5"' : (!st.link13Up ? 'class="pkt-link-march"' : "")) + " />" +
+        (!st.link13Up ? '<g class="pkt-node-pulse"><text x="498" y="130" fill="#f43f5e" font-size="22" font-weight="900">✕</text></g>' : "") +
+        '<text x="234" y="122" fill="#a7f3d0" font-size="10" font-weight="700">' + stp.roles.l12.sw1 + "↔" + stp.roles.l12.sw2 + "</text>" +
+        (st.link13Up ? '<text x="470" y="122" fill="#a7f3d0" font-size="10" font-weight="700">' + stp.roles.l13.sw1 + "↔" + stp.roles.l13.sw3 + "</text>" : "") +
+        '<text x="380" y="170" text-anchor="middle" fill="' + (stp.blockedEdge === "l23" ? "#fde68a" : "#6ee7b7") + '" font-size="10" font-weight="700">' + stp.roles.l23.sw2 + " ↔ " + stp.roles.l23.sw3 + (stp.blockedEdge === "l23" ? " (🔒已破环)" : "") + "</text>" +
+        '<g class="trunk-sw-clickable" data-select-sw="sw1">' +
+        '<rect x="304" y="54" width="152" height="54" rx="11" fill="' + (stp.root === "sw1" ? "#064e3b" : "#0f172a") + '" stroke="' + (st.selectedSw === "sw1" ? "#38bdf8" : stp.root === "sw1" ? "#10b981" : "#475569") + '" stroke-width="' + (st.selectedSw === "sw1" ? "3" : "2") + '" />' +
+        '<text x="380" y="77" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">' + (stp.root === "sw1" ? "👑 " : "") + 'SW1 核心</text>' +
+        '<text x="380" y="96" text-anchor="middle" fill="#fde68a" font-size="9.8">' + st.sw1Pri + " · MAC " + MACS.sw1 + "</text></g>" +
+        '<g class="trunk-sw-clickable" data-select-sw="sw2">' +
+        '<rect x="116" y="154" width="134" height="52" rx="11" fill="' + (stp.root === "sw2" ? "#064e3b" : "#0f172a") + '" stroke="' + (st.selectedSw === "sw2" ? "#38bdf8" : stp.root === "sw2" ? "#10b981" : "#475569") + '" stroke-width="' + (st.selectedSw === "sw2" ? "3" : "2") + '" />' +
+        '<text x="183" y="176" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700">' + (stp.root === "sw2" ? "👑 " : "") + 'SW2 接入</text>' +
+        '<text x="183" y="194" text-anchor="middle" fill="#93c5fd" font-size="9.6">' + st.sw2Pri + " · MAC " + MACS.sw2 + "</text></g>" +
+        '<g class="trunk-sw-clickable" data-select-sw="sw3">' +
+        '<rect x="510" y="154" width="134" height="52" rx="11" fill="' + (stp.root === "sw3" ? "#451a03" : "#0f172a") + '" stroke="' + (st.selectedSw === "sw3" ? "#38bdf8" : stp.root === "sw3" ? "#f59e0b" : "#475569") + '" stroke-width="' + (st.selectedSw === "sw3" ? "3" : "2") + '" />' +
+        '<text x="577" y="176" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700">' + (stp.root === "sw3" ? "👑 " : "") + 'SW3 接入</text>' +
+        '<text x="577" y="194" text-anchor="middle" fill="#93c5fd" font-size="9.6">' + st.sw3Pri + " · MAC " + MACS.sw3 + "</text></g>" +
+        anim +
+        '<rect x="148" y="216" width="464" height="24" rx="7" fill="#020617" stroke="#334155" />' +
+        '<text x="380" y="232" text-anchor="middle" fill="#bae6fd" font-size="10.2" font-weight="700">当前根桥: ' + stp.root.toUpperCase() + '（' + st[stp.root + "Pri"] + '.' + MACS[stp.root] + '）｜主线状态: ' + (st.link13Up ? "UP" : "DOWN 断开") + "</text>" +
+        "</svg>"
+      );
+    }
+
+    function buildSwCard(key, title) {
+      var pri = st[key + "Pri"];
+      var selected = st.selectedSw === key;
+      return (
+        '<div class="trunk-sw-card' + (selected ? " selected" : "") + '">' +
+        '<div class="trunk-sw-head"><span class="trunk-sw-title">' + escapeHtml(title) + '</span>' +
+        '<span class="trunk-port-badge ' + (pri === 0 ? "trunk" : "access") + '">MAC ' + MACS[key] + "</span></div>" +
+        '<div class="trunk-cfg-row"><span class="trunk-cfg-label">优先级</span><div class="trunk-chip-row">' +
+        '<button type="button" class="trunk-chip' + (pri === 0 ? " active" : "") + '" data-sw="' + key + '" data-pri="0">0 (主)</button>' +
+        '<button type="button" class="trunk-chip' + (pri === 4096 ? " active-blue" : "") + '" data-sw="' + key + '" data-pri="4096">4096 (备)</button>' +
+        '<button type="button" class="trunk-chip' + (pri === 32768 ? " active-amber" : "") + '" data-sw="' + key + '" data-pri="32768">32768</button>' +
+        "</div></div>" +
+        '<pre class="trunk-cli-mini">' + escapeHtml(buildCli(key)) + "</pre>" +
+        "</div>"
+      );
+    }
+
     function render() {
+      var stp = computeStp();
+      var m1 = st.sw1Pri === 0 && st.sw2Pri === 4096;
       var ms = [
-        { text: "任务 1：把核心 SW1 设为主根桥（抢回优先级最低宝座，防 SW3 篡位）", done: st.rootCmd === "primary" },
-        { text: "任务 2：SW1 当根桥后，指出 `SW2↔SW3` 底边上应被阻塞为 `AP` 的端口（SW2 MAC 更小）", done: st.blockPort === "sw3" },
-        { text: "任务 3：模拟保洁刮断 `SW1↔SW3` 主线，确认 AP 端口会怎么动作", done: st.failover === "open" }
+        { text: "任务 1：将核心 `SW1` 设为 `0`（主根桥），`SW2` 设为 `4096`（备份根桥）", done: m1 },
+        { text: "任务 2：主线完好时点「发业务包」，确认 SW1 为根桥且底边阻塞为 `AP` 防环", done: m1 && st.verifiedNormal },
+        { text: "任务 3：点「剪断 SW1↔SW3 主线」再发业务包，见证 AP 自动解锁绕行 `SW2` 自愈", done: m1 && st.verifiedFailover }
       ];
       var allDone = ms[0].done && ms[1].done && ms[2].done;
       if (allDone && !st.reported) { st.reported = true; if (typeof onDone === "function") onDone(); }
+      var trace = '<div class="trunk-trace-strip"><span>🧭 逐跳追踪：</span>';
+      if (st.lastSim && st.lastSim.hops.length) {
+        var j;
+        for (j = 0; j < st.lastSim.hops.length; j++) {
+          if (j > 0) trace += '<span class="trunk-trace-arrow">→</span>';
+          trace += '<span class="trunk-trace-hop ' + escapeHtml(st.lastSim.hops[j].cls || "") + '">' + escapeHtml(st.lastSim.hops[j].label) + "</span>";
+        }
+      } else {
+        trace += '<span style="color:#94a3b8;">调好优先级后点击「发业务包：SW3 → 核心 SW1」，实时观察路径变化</span>';
+      }
+      trace += "</div>";
+      var tone = st.lastSim ? st.lastSim.tone : "info";
+      var msg = st.lastSim ? st.lastSim.reason : "👉 <strong>故障现场：</strong>当前全默认 32768，角落 <code>SW3 (MAC 0001)</code> 意外抢走了根桥！快帮核心 SW1 夺回宝座。";
       containerEl.innerHTML =
         renderMissionListHtml(ms) +
-        '<div class="lab-box"><div class="lab-controls-grid">' +
-        '<div class="lab-ctrl-card"><h4>在核心 SW1 执行？</h4><select data-k="rootCmd"><option value="">请选择...</option><option value="default"' + (st.rootCmd === "default" ? " selected" : "") + '>保持默认优先级 32768</option><option value="primary"' + (st.rootCmd === "primary" ? " selected" : "") + '>stp root primary（设为 0）</option><option value="high"' + (st.rootCmd === "high" ? " selected" : "") + '>stp priority 61440</option></select></div>' +
-        '<div class="lab-ctrl-card"><h4>SW2↔SW3 谁的口阻塞成 AP？</h4><select data-k="blockPort"><option value="">请选择...</option><option value="sw1"' + (st.blockPort === "sw1" ? " selected" : "") + '>根桥 SW1 的端口</option><option value="sw2"' + (st.blockPort === "sw2" ? " selected" : "") + '>SW2（MAC 较小）底边口</option><option value="sw3"' + (st.blockPort === "sw3" ? " selected" : "") + '>SW3（MAC 较大）底边口</option></select></div>' +
-        '<div class="lab-ctrl-card"><h4>主线 SW1↔SW3 断开后 AP 会？</h4><select data-k="failover"><option value="">请选择...</option><option value="stay"' + (st.failover === "stay" ? " selected" : "") + '>永远锁死，全楼断网</option><option value="open"' + (st.failover === "open" ? " selected" : "") + '>感知丢 BPDU 后自动解锁变 RP</option></select></div>' +
-        '</div><div style="padding:14px 20px; background:#0f172a; border-top:1px solid #334155;">' +
-        '<div class="lab-feedback ' + st.tone + '">' + (st.msg || "👉 核心 SW1 的根桥被抢走了！快来帮它夺回并验证防环自愈！") + "</div>" +
-        (allDone ? '<div class="lab-feedback ok" style="margin-top:8px;">🎉 <strong>通关！</strong>你已经会算根桥、找阻塞口、还能讲清断线自愈啦！</div>' : "") +
+        '<div class="lab-box">' +
+        '<div class="viz-stage">' + buildSvg(stp) + "</div>" +
+        '<div class="trunk-sim-bar">' +
+        '<button type="button" class="trunk-sim-btn primary" data-sim="send">📡 发业务包：SW3 → 核心 SW1</button>' +
+        '<button type="button" class="trunk-sim-btn purple" data-sim="cut">' + (st.link13Up ? "✂️ 剪断 SW1↔SW3 主线" : "🔗 恢复 SW1↔SW3 主线") + "</button>" +
+        '<button type="button" class="trunk-sim-btn warn" data-sim="hijack">🧪 一键复现老机篡位</button>' +
+        '<button type="button" class="trunk-sim-btn ghost" data-sim="reset">↺ 还原初始故障</button>' +
+        "</div>" +
+        trace +
+        '<div class="trunk-sw-grid grid-3">' +
+        buildSwCard("sw1", "核心 SW1") +
+        buildSwCard("sw2", "接入 SW2") +
+        buildSwCard("sw3", "老接入 SW3") +
+        "</div>" +
+        '<div class="trunk-lab-footer">' +
+        '<div class="lab-feedback ' + tone + '">' + msg + "</div>" +
+        (allDone ? '<div class="lab-feedback ok" style="margin-top:8px;">🎉 <strong>通关！</strong>你已掌握 STP 抢根桥、AP 破环与断线自愈全流程！</div>' : "") +
         "</div></div>";
-      var sels = containerEl.querySelectorAll("select[data-k]");
+
       var i;
-      for (i = 0; i < sels.length; i++) {
-        (function (sel) {
-          sel.addEventListener("change", function () {
-            var k = sel.getAttribute("data-k");
-            st[k] = sel.value;
-            if (k === "rootCmd") {
-              st.tone = sel.value === "primary" ? "ok" : "err";
-              st.msg = sel.value === "primary" ? "✅ 对！stp root primary 把优先级改为 0，核心稳当根桥！" : "❌ STP 规则是数值越小越优先！改大或默认都会让老交换机篡位！";
-            } else if (k === "blockPort") {
-              st.tone = sel.value === "sw3" ? "ok" : "err";
-              st.msg = sel.value === "sw3" ? "✅ 满分！根桥所有口都是 DP，底边比 BID 时 SW2 更小赢 DP，所以 SW3 落选变 AP！" : "❌ 记住：根桥口永不阻塞；两台非根交换机比 BID 时，数值更小的赢 DP，更大的被锁成 AP！";
-            } else if (k === "failover") {
-              st.tone = sel.value === "open" ? "ok" : "err";
-              st.msg = sel.value === "open" ? "✅ 正确！AP 一直在默默听 BPDU 心跳，主线一断就自动解锁顶上！" : "❌ 备份口可不是摆设，它平时阻塞防环、主线断了就会自动接管！";
+      var nodes = containerEl.querySelectorAll("[data-select-sw]");
+      for (i = 0; i < nodes.length; i++) {
+        (function (node) {
+          node.addEventListener("click", function () { st.selectedSw = node.getAttribute("data-select-sw"); render(); });
+        })(nodes[i]);
+      }
+      var priBtns = containerEl.querySelectorAll("button[data-sw]");
+      for (i = 0; i < priBtns.length; i++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            var swKey = btn.getAttribute("data-sw");
+            st.selectedSw = swKey;
+            st[swKey + "Pri"] = parseInt(btn.getAttribute("data-pri"), 10);
+            st.lastSim = null;
+            render();
+          });
+        })(priBtns[i]);
+      }
+      var simBtns = containerEl.querySelectorAll("button[data-sim]");
+      for (i = 0; i < simBtns.length; i++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            var k = btn.getAttribute("data-sim");
+            if (k === "send") {
+              st.lastSim = runSendPacket();
+            } else if (k === "cut") {
+              st.link13Up = !st.link13Up;
+              st.lastSim = runSendPacket();
+            } else if (k === "hijack") {
+              st.sw1Pri = 32768; st.sw2Pri = 32768; st.sw3Pri = 32768; st.link13Up = true;
+              st.lastSim = runSendPacket();
+            } else if (k === "reset") {
+              var fresh = createInit();
+              st.sw1Pri = fresh.sw1Pri; st.sw2Pri = fresh.sw2Pri; st.sw3Pri = fresh.sw3Pri;
+              st.link13Up = fresh.link13Up; st.selectedSw = "sw1";
+              st.lastSim = null; st.verifiedNormal = false; st.verifiedFailover = false; st.reported = false;
             }
             render();
           });
-        })(sels[i]);
+        })(simBtns[i]);
       }
     }
     render();
   }
 
   /* ========================================================================
-   * 2-4：Eth-Trunk 链路聚合
+   * 2-4：Eth-Trunk 链路聚合（5 步真动画 + 可交互捆绑与拔纤容灾沙盘）
    * ======================================================================== */
   function mountVizEthTrunk(containerEl) {
     var steps = [
-      { badge: "第 1 步 / 共 5 步", shortLabel: "1. 备线吃灰", banner: "并排插 2 根千兆线，STP 锁死第 2 根只剩 1G 可用！", explain: "<strong>痛点：</strong>明明花钱买了双倍线缆和光模块，STP 却为了防环堵死一根，平时带宽永远卡在 1Gbps。" },
-      { badge: "第 2 步 / 共 5 步", shortLabel: "2. 逻辑捆绑", banner: "捆成 Eth-Trunk 1 → STP 当作 1 根 2Gbps 粗网线！", explain: "<strong>化零为整：</strong>把 <code>G0/0/1</code> 和 <code>G0/0/2</code> 加进 <code>Eth-Trunk 1</code> 后，STP 不再阻塞，两根线全部满血工作！" },
-      { badge: "第 3 步 / 共 5 步", shortLabel: "3. 逐流分担", banner: "不同电脑流量均匀分摊，同一条流固定走一线防乱序", explain: "<strong>哈希分担：</strong>PC-A 的下载流走 1 号线，PC-B 的视频流走 2 号线——总吞吐 2Gbps，同时保证单个连接包不乱序！" },
-      { badge: "第 4 步 / 共 5 步", shortLabel: "4. 拔线不断", banner: "拔掉 1 号线 → 毫秒级全部切去 2 号线，业务无感！", explain: "<strong>高可靠：</strong>哪怕一根光纤被意外碰掉，<code>Eth-Trunk 1</code> 依然 Up，流量毫秒内自动汇入存活成员口。" },
-      { badge: "第 5 步 / 共 5 步", shortLabel: "5. LACP监工", banner: "开启 mode lacp-static：互发报文防插错口与单通故障！", explain: "<strong>强烈推荐 LACP：</strong>比手工模式多一层质检员，自动核对两端身份、速率、双工，坏线立刻踢出保护业务。" }
+      { badge: "第 1 步 / 共 5 步", shortLabel: "1. 备线吃灰", banner: "并排插 2 根千兆线，STP 锁死第 2 根，带宽白白浪费一半！", explain: "<strong>痛点：</strong>明明花钱买了双倍光纤和光模块，STP 却为了防环堵死第 2 根，平时有效带宽永远卡在 <code>1Gbps</code>。" },
+      { badge: "第 2 步 / 共 5 步", shortLabel: "2. 逻辑捆绑", banner: "捆成 Eth-Trunk 1 → STP 当作 1 根 2Gbps 粗网线！", explain: "<strong>化零为整：</strong>把 <code>G0/0/1</code> 和 <code>G0/0/2</code> 加进 <code>Eth-Trunk 1</code> 后，STP 不再阻塞，两根线全部进入 <code>Selected</code> 满血工作！" },
+      { badge: "第 3 步 / 共 5 步", shortLabel: "3. 逐流分担", banner: "PC-A 流走 G0/0/1，PC-B 流走 G0/0/2 → 防乱序又翻倍！", explain: "<strong>哈希分担：</strong>不同电脑的流量分散走两根线，总吞吐 <code>2Gbps</code>；而同一条连接固定走同一根线，保证包不乱序（单流上限 1G）！" },
+      { badge: "第 4 步 / 共 5 步", shortLabel: "4. 拔线不断", banner: "拔掉 G0/0/1 → 两条流毫秒级全汇入 G0/0/2，业务无感！", explain: "<strong>高可靠：</strong>哪怕一根光纤被意外碰掉，<code>Eth-Trunk 1</code> 依然 Up，所有流量毫秒级切换至存活成员口。" },
+      { badge: "第 5 步 / 共 5 步", shortLabel: "5. LACP 监工", banner: "开启 mode lacp-static：互发 LACPDU 踢掉故障单通链路！", explain: "<strong>强烈推荐 LACP：</strong>比手工模式多一层质检员，自动核对两端身份、速率、双工与健康，坏线立刻踢出 <code>Unselected</code> 保护业务。" }
     ];
     var current = 0;
+    var replayKey = 0;
+
+    function buildXraySvg(stepIdx) {
+      var body = "";
+      var note = "";
+      var noteColor = "#bae6fd";
+      if (stepIdx === 0) {
+        body = '<rect x="28" y="242" width="704" height="36" rx="6" fill="#451a03" stroke="#f59e0b" /><text x="380" y="264" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="700">G0/0/1: Forwarding (1G) ｜ G0/0/2: 🔒 STP AP 阻塞 (0G) → 有效总带宽仅 1Gbps</text>';
+        note = "没有聚合时，双倍花钱只能跑单倍带宽！";
+        noteColor = "#fcd34d";
+      } else if (stepIdx === 1) {
+        body =
+          '<g class="pkt-tag-pop">' +
+          '<rect x="28" y="242" width="340" height="36" rx="6" fill="#064e3b" stroke="#10b981" /><text x="198" y="264" text-anchor="middle" fill="#d1fae5" font-size="10.6" font-weight="700">G0/0/1 → Eth-Trunk 1 · Selected (1G)</text>' +
+          '<rect x="392" y="242" width="340" height="36" rx="6" fill="#064e3b" stroke="#10b981" /><text x="562" y="264" text-anchor="middle" fill="#d1fae5" font-size="10.6" font-weight="700">G0/0/2 → Eth-Trunk 1 · Selected (1G)</text>' +
+          "</g>";
+        note = "VLAN / Trunk 必须统一配在 interface Eth-Trunk 1 逻辑口上！";
+        noteColor = "#6ee7b7";
+      } else if (stepIdx === 2) {
+        body =
+          '<rect x="28" y="242" width="340" height="36" rx="6" fill="#0c4a6e" stroke="#38bdf8" /><text x="198" y="264" text-anchor="middle" fill="#e0f2fe" font-size="10.5" font-weight="700">哈希流 #1 (PC-A) → 固定走 G0/0/1</text>' +
+          '<rect x="392" y="242" width="340" height="36" rx="6" fill="#2e1065" stroke="#a78bfa" /><text x="562" y="264" text-anchor="middle" fill="#ede9fe" font-size="10.5" font-weight="700">哈希流 #2 (PC-B) → 固定走 G0/0/2</text>';
+        note = "逐流分担防乱序：多用户并发总吞吐 2Gbps，单条 TCP 下载流上限 1Gbps！";
+        noteColor = "#c4b5fd";
+      } else if (stepIdx === 3) {
+        body =
+          '<rect x="28" y="242" width="340" height="36" rx="6" fill="#4c0519" stroke="#f43f5e" /><text x="198" y="264" text-anchor="middle" fill="#fecdd3" font-size="10.5" font-weight="700">G0/0/1: Down / Unselected (已摘除)</text>' +
+          '<rect x="392" y="242" width="340" height="36" rx="6" fill="#064e3b" stroke="#10b981" /><text x="562" y="264" text-anchor="middle" fill="#d1fae5" font-size="10.5" font-weight="700">G0/0/2: Selected (全量接管 PC-A + PC-B)</text>';
+        note = "拔掉一根光纤时 Eth-Trunk 1 保持 Up，业务零中断！";
+        noteColor = "#6ee7b7";
+      } else {
+        body =
+          '<g class="pkt-drop-shake">' +
+          '<rect x="28" y="242" width="704" height="36" rx="6" fill="#451a03" stroke="#f59e0b" /><text x="380" y="264" text-anchor="middle" fill="#fde68a" font-size="10.8" font-weight="700">LACPDU 质检：检出 G0/0/2 单向故障 → 立刻踢为 Unselected，避免手工模式静默丢一半包！</text>' +
+          "</g>";
+        note = "工程首选 mode lacp-static；手工模式无报文探测，插错口会静默丢包！";
+        noteColor = "#fcd34d";
+      }
+      return (
+        '<rect x="16" y="218" width="728" height="92" rx="11" fill="#020617" stroke="#334155" stroke-width="1.5" />' +
+        '<text x="28" y="234" fill="#94a3b8" font-size="10.2" font-weight="700">🔬 链路聚合表 X 光透视（display eth-trunk 1）</text>' +
+        body +
+        '<text x="380" y="300" text-anchor="middle" fill="' + noteColor + '" font-size="11.1" font-weight="700">' + escapeHtml(note) + "</text>"
+      );
+    }
 
     function render() {
       var s = steps[current];
       var bundled = current >= 1;
       var line1Down = current === 3;
+      var lacpFault = current === 4;
+      var anim = "";
+      var overlay = "";
+
+      if (current === 0) {
+        anim = buildAnimatedPacket("M 176 112 L 584 112", "2.3s", "0s", "仅跑 1G", "#0284c7", "#38bdf8", "#fff");
+        overlay = '<rect x="316" y="138" width="128" height="22" rx="9" fill="#78350f" stroke="#f59e0b" /><text x="380" y="153" text-anchor="middle" fill="#fef3c7" font-size="10" font-weight="700">🔒 STP 阻塞吃灰</text>';
+      } else if (current === 1) {
+        anim =
+          buildAnimatedPacket("M 176 112 L 584 112", "2.2s", "0s", "2G 双通", "#059669", "#6ee7b7", "#fff") +
+          buildAnimatedPacket("M 176 150 L 584 150", "2.2s", "0.5s", "2G 双通", "#059669", "#6ee7b7", "#fff");
+      } else if (current === 2) {
+        anim =
+          buildAnimatedPacket("M 80 112 L 584 112 L 680 130", "2.5s", "0s", "PC-A 流", "#0284c7", "#38bdf8", "#fff") +
+          buildAnimatedPacket("M 80 150 L 584 150 L 680 130", "2.5s", "0.6s", "PC-B 流", "#6d28d9", "#a78bfa", "#fff");
+      } else if (line1Down) {
+        anim =
+          buildAnimatedPacket("M 80 112 L 176 150 L 584 150 L 680 130", "2.4s", "0s", "PC-A 切走", "#0284c7", "#38bdf8", "#fff") +
+          buildAnimatedPacket("M 80 150 L 584 150 L 680 130", "2.4s", "0.8s", "PC-B 稳跑", "#6d28d9", "#a78bfa", "#fff");
+        overlay = '<g class="pkt-node-pulse"><text x="380" y="118" text-anchor="middle" fill="#f43f5e" font-size="18" font-weight="900">✕ 断纤</text></g>';
+      } else if (lacpFault) {
+        anim =
+          buildAnimatedPacket("M 176 112 L 584 112", "2.1s", "0s", "LACPDU ✓", "#059669", "#6ee7b7", "#fff") +
+          buildAnimatedPacket("M 584 150 L 380 150", "1.9s", "0.3s", "单通 ✕", "#b45309", "#fbbf24", "#fff");
+        overlay = '<g class="pkt-drop-shake"><rect x="308" y="138" width="144" height="22" rx="9" fill="#451a03" stroke="#f59e0b" /><text x="380" y="153" text-anchor="middle" fill="#fde68a" font-size="9.8" font-weight="700">自动踢出 Unselected!</text></g>';
+      }
+
       var svg =
-        '<svg class="viz-svg" viewBox="0 0 760 250" role="img" aria-label="Eth-Trunk链路聚合带宽叠加与冗余切换动画">' +
-        '<rect x="20" y="14" width="720" height="32" rx="8" fill="#1e3a8a" />' +
-        '<text x="380" y="34" text-anchor="middle" fill="#e0f2fe" font-size="12.5" font-weight="700">' + escapeHtml(s.banner) + "</text>" +
-        '<rect x="48" y="86" width="144" height="96" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2" />' +
-        '<text x="120" y="128" text-anchor="middle" fill="#f8fafc" font-size="13.5" font-weight="700">🔀 SW1</text>' +
-        '<text x="120" y="150" text-anchor="middle" fill="#93c5fd" font-size="10.8">' + (bundled ? "Eth-Trunk 1" : "独立物理口") + "</text>" +
-        '<rect x="568" y="86" width="144" height="96" rx="12" fill="#0f172a" stroke="#10b981" stroke-width="2.2" />' +
-        '<text x="640" y="128" text-anchor="middle" fill="#f8fafc" font-size="13.5" font-weight="700">🔀 SW2</text>' +
-        '<text x="640" y="150" text-anchor="middle" fill="#6ee7b7" font-size="10.8">' + (bundled ? "Eth-Trunk 1" : "独立物理口") + "</text>" +
-        (bundled ? '<rect x="218" y="86" width="324" height="96" rx="16" fill="rgba(16,185,129,0.12)" stroke="#10b981" stroke-dasharray="6 4" stroke-width="1.8" />' : "") +
-        '<line x1="192" y1="114" x2="568" y2="114" stroke="' + (line1Down ? "#475569" : "#38bdf8") + '" stroke-width="5" ' + (line1Down ? 'stroke-dasharray="7 6"' : "") + " />" +
-        '<line x1="192" y1="154" x2="568" y2="154" stroke="' + (!bundled ? "#f59e0b" : "#10b981") + '" stroke-width="5" ' + (!bundled ? 'stroke-dasharray="7 5"' : "") + " />" +
-        '<text x="380" y="106" text-anchor="middle" fill="' + (line1Down ? "#fda4af" : "#bae6fd") + '" font-size="11" font-weight="700">' + (line1Down ? "✕ G0/0/1 断开" : "G0/0/1 (1G) · " + (current === 2 ? "PC-A 流 →" : "Forwarding")) + "</text>" +
-        '<text x="380" y="172" text-anchor="middle" fill="' + (!bundled ? "#fcd34d" : "#a7f3d0") + '" font-size="11" font-weight="700">' + (!bundled ? "🔒 G0/0/2 被 STP 阻塞吃灰" : line1Down ? "G0/0/2 (1G) 全量接管不断网 ✅" : "G0/0/2 (1G) · " + (current === 2 ? "PC-B 流 →" : "Forwarding")) + "</text>" +
-        '<rect x="150" y="200" width="460" height="32" rx="8" fill="#020617" stroke="#334155" />' +
-        '<text x="380" y="220" text-anchor="middle" fill="#fde68a" font-size="11.8" font-weight="700">' + (current === 4 ? "LACPDU 心跳核对中：速率/双工/模式全部一致 ✅" : bundled ? (line1Down ? "当前有效带宽：1Gbps（业务零中断！）" : "当前有效带宽：2Gbps（STP 当作 1 根无环线）") : "当前有效带宽：仅 1Gbps（另一根被锁）") + "</text>" +
+        '<svg class="viz-svg" data-replay="' + replayKey + '" viewBox="0 0 760 318" role="img" aria-label="Eth-Trunk链路聚合动态动画">' +
+        '<rect x="16" y="10" width="728" height="30" rx="8" fill="#1e3a8a" />' +
+        '<text x="380" y="29" text-anchor="middle" fill="#e0f2fe" font-size="11.6" font-weight="700">' + escapeHtml(s.banner) + "</text>" +
+        '<rect x="20" y="96" width="60" height="30" rx="7" fill="#0c4a6e" stroke="#38bdf8" /><text x="50" y="115" text-anchor="middle" fill="#fff" font-size="9.8" font-weight="700">PC-A</text>' +
+        '<rect x="20" y="134" width="60" height="30" rx="7" fill="#2e1065" stroke="#a78bfa" /><text x="50" y="153" text-anchor="middle" fill="#fff" font-size="9.8" font-weight="700">PC-B</text>' +
+        '<line x1="80" y1="112" x2="112" y2="112" stroke="#38bdf8" stroke-width="2.5" />' +
+        '<line x1="80" y1="150" x2="112" y2="150" stroke="#a78bfa" stroke-width="2.5" />' +
+        '<rect x="680" y="106" width="60" height="50" rx="7" fill="#1e293b" stroke="#10b981" /><text x="710" y="135" text-anchor="middle" fill="#fff" font-size="9.8" font-weight="700">服务器</text>' +
+        '<line x1="648" y1="130" x2="680" y2="130" stroke="#10b981" stroke-width="2.5" />' +
+        (bundled ? '<rect x="236" y="76" width="288" height="108" rx="16" fill="rgba(16,185,129,0.11)" stroke="#10b981" stroke-dasharray="6 4" stroke-width="1.8" /><text x="380" y="91" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">逻辑口: Eth-Trunk 1 (2Gbps)</text>' : "") +
+        '<line x1="214" y1="112" x2="546" y2="112" stroke="' + (line1Down ? "#475569" : "#38bdf8") + '" stroke-width="5" ' + (line1Down ? 'stroke-dasharray="7 6"' : 'class="pkt-link-march"') + " />" +
+        '<line x1="214" y1="150" x2="546" y2="150" stroke="' + (!bundled || lacpFault ? "#f59e0b" : "#10b981") + '" stroke-width="5" ' + (!bundled || lacpFault ? 'stroke-dasharray="7 5"' : 'class="pkt-link-march"') + " />" +
+        '<rect x="112" y="84" width="102" height="92" rx="11" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2" />' +
+        '<text x="163" y="124" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">🔀 SW1</text>' +
+        '<text x="163" y="145" text-anchor="middle" fill="#93c5fd" font-size="9.5">' + (bundled ? "Eth-Trunk 1" : "独立物理口") + "</text>" +
+        '<rect x="546" y="84" width="102" height="92" rx="11" fill="#0f172a" stroke="#10b981" stroke-width="2.2" />' +
+        '<text x="597" y="124" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">🔀 SW2</text>' +
+        '<text x="597" y="145" text-anchor="middle" fill="#6ee7b7" font-size="9.5">' + (bundled ? "Eth-Trunk 1" : "独立物理口") + "</text>" +
+        overlay +
+        anim +
+        buildXraySvg(current) +
         "</svg>";
-      renderVizShell(containerEl, steps, current, svg, function (n) { current = n; render(); });
+      renderVizShell(
+        containerEl,
+        steps,
+        current,
+        svg,
+        function (n) { current = n; replayKey += 1; render(); },
+        function () { replayKey += 1; render(); }
+      );
     }
     render();
   }
 
   function mountLabEthTrunk(containerEl, onDone) {
-    var st = { mode: "", speed: "", vlanWhere: "", msg: "", tone: "info", reported: false };
+    function createInit() {
+      return {
+        sw1: { mode: "manual", g2Speed: "100M", vlanWhere: "phys" },
+        sw2: { mode: "lacp", g2Speed: "1G", vlanWhere: "trunk-if" },
+        line1Up: true,
+        oneWayFault: false
+      };
+    }
+    var init = createInit();
+    var st = {
+      sw1: init.sw1,
+      sw2: init.sw2,
+      line1Up: init.line1Up,
+      oneWayFault: init.oneWayFault,
+      selectedSw: "sw1",
+      lastSim: null,
+      passed2G: false,
+      passedFailover: false,
+      runId: 0,
+      reported: false
+    };
+
+    function evalTrunk() {
+      var modeMatch = st.sw1.mode === st.sw2.mode;
+      var isLacp = st.sw1.mode === "lacp" && st.sw2.mode === "lacp";
+      var speedOk = st.sw1.g2Speed === "1G" && st.sw2.g2Speed === "1G";
+      var vlanOk = st.sw1.vlanWhere === "trunk-if" && st.sw2.vlanWhere === "trunk-if";
+      var g1 = !st.line1Up ? "Down" : modeMatch ? "Selected" : "Unselected";
+      var g2 = !modeMatch ? "Unselected" : !speedOk ? "Unselected" : (st.oneWayFault && isLacp) ? "Unselected" : "Selected";
+      var bw = (g1 === "Selected" ? 1 : 0) + (g2 === "Selected" ? 1 : 0);
+      return { modeMatch: modeMatch, isLacp: isLacp, speedOk: speedOk, vlanOk: vlanOk, g1: g1, g2: g2, bw: bw };
+    }
+
+    function runTest() {
+      var ev = evalTrunk();
+      st.runId += 1;
+      if (!ev.modeMatch) {
+        return {
+          ev: ev, tone: "err", pathType: "mode-err",
+          hops: [{ label: "SW1(" + st.sw1.mode + ") ≠ SW2(" + st.sw2.mode + ")", cls: "err" }, { label: "协商失败丢包", cls: "err" }],
+          reason: "❌ <strong>两端聚合模式不一致！</strong>一端在发 LACPDU 等回复，另一端却没开 LACP，链路无法正常协商！请把两端都统一设为 <strong>LACP 静态模式</strong>。"
+        };
+      }
+      if (!ev.speedOk) {
+        return {
+          ev: ev, tone: "err", pathType: "speed-err",
+          hops: [{ label: "G0/0/1: 1G Selected", cls: "tag10" }, { label: "G0/0/2: 速率不一致踢出", cls: "err" }],
+          reason: "❌ <strong>成员口速率不一致！</strong><code>G0/0/2</code> 有端配成了 <code>100M</code>，违反成员口“四一致”铁律，无法并入 <code>Eth-Trunk 1</code>！请把两端 <code>G0/0/2</code> 都改成 <strong>1G</strong>。"
+        };
+      }
+      if (!ev.vlanOk) {
+        return {
+          ev: ev, tone: "warn", pathType: "vlan-err",
+          hops: [{ label: "物理口已入组", cls: "tag10" }, { label: "VLAN 错配在物理口 → 异常", cls: "warn" }],
+          reason: "⚠️ <strong>VLAN 放行位置不对！</strong>物理口加入 Eth-Trunk 后不能各自单独配 VLAN/Trunk，请统一改到 <strong>Eth-Trunk 1 逻辑口</strong> 上！"
+        };
+      }
+      if (st.oneWayFault && !ev.isLacp) {
+        return {
+          ev: ev, tone: "warn", pathType: "silent-drop",
+          hops: [{ label: "手工模式无 LACPDU", cls: "warn" }, { label: "G0/0/2 单通静默丢包 50%", cls: "err" }],
+          reason: "🚨 <strong>典型生产惨案：手工模式静默丢包！</strong>G0/0/2 出现单向光纤故障，但手工模式没有监工发现不了，PC-B 的流量被源源不断往黑洞里送！快把两端切回 <strong>LACP 静态模式</strong>！"
+        };
+      }
+      if (ev.isLacp && st.line1Up && !st.oneWayFault) {
+        st.passed2G = true;
+        return {
+          ev: ev, tone: "ok", pathType: "ok-2g",
+          hops: [{ label: "PC-A → G0/0/1 (1G)", cls: "tag10" }, { label: "PC-B → G0/0/2 (1G)", cls: "tag20" }, { label: "总吞吐 2Gbps ✓", cls: "ok" }],
+          reason: "🎉 <strong>双流压测满速 2Gbps！</strong>两口全部 <code>Selected</code>，LACPDU 实时监护中！" + (!st.passedFailover ? "（下一步：点「拔掉 G0/0/1 光纤」再测一次容灾！）" : "")
+        };
+      }
+      if (ev.isLacp && !st.line1Up) {
+        st.passedFailover = true;
+        return {
+          ev: ev, tone: "ok", pathType: "ok-failover",
+          hops: [{ label: "G0/0/1 断纤 ✕", cls: "err" }, { label: "G0/0/2 全量接管 (1G)", cls: "ok" }, { label: "业务 0 中断 ✓", cls: "ok" }],
+          reason: "🎉 <strong>拔纤容灾验证成功！</strong><code>G0/0/1</code> 断开后，<code>G0/0/2</code> 毫秒级接管全部两条流，业务不断网！"
+        };
+      }
+      return {
+        ev: ev, tone: "warn", pathType: "ok-2g",
+        hops: [{ label: "当前为手工模式", cls: "warn" }, { label: "无 LACP 故障探测", cls: "warn" }],
+        reason: "⚠️ 当前虽能跑通 2G，但任务要求升级为更安全的 <strong>mode lacp-static</strong>（LACP 静态模式）以防止单向故障！"
+      };
+    }
+
+    function buildCli(name, cfg) {
+      var lines = [
+        "[" + name + "] interface Eth-Trunk 1",
+        "[" + name + "-Eth-Trunk1] mode " + (cfg.mode === "lacp" ? "lacp-static" : "manual load-balance"),
+        "[" + name + "-Eth-Trunk1] trunkport G0/0/1 to 0/0/2 # G2=" + cfg.g2Speed
+      ];
+      if (cfg.vlanWhere === "trunk-if") {
+        lines.push("[" + name + "-Eth-Trunk1] port trunk allow-pass vlan 10 20");
+      } else {
+        lines.push("# ⚠️ VLAN 错配在物理口下!");
+      }
+      return lines.join("\n");
+    }
+
+    function buildSvg(ev) {
+      var bannerBg = ev.bw === 2 && ev.isLacp && ev.vlanOk ? "#064e3b" : "#78350f";
+      var banner = ev.bw === 2 && ev.isLacp && ev.vlanOk
+        ? "✅ Eth-Trunk 1 协商成功：双口 Selected · 有效带宽 2Gbps"
+        : !st.line1Up && ev.g2 === "Selected"
+          ? "🔄 G0/0/1 断纤！G0/0/2 毫秒级全量接管 · 业务不断网"
+          : "⚠️ 聚合存在故障（当前有效带宽: " + ev.bw + "Gbps），请对照两端配置修复！";
+      var anim = "";
+      if (st.lastSim) {
+        if (st.lastSim.pathType === "ok-2g") {
+          anim =
+            buildAnimatedPacket("M 176 106 L 584 106", "2.2s", "0s", "PC-A 1G", "#0284c7", "#38bdf8", "#fff") +
+            buildAnimatedPacket("M 176 156 L 584 156", "2.2s", "0.5s", "PC-B 1G", "#6d28d9", "#a78bfa", "#fff");
+        } else if (st.lastSim.pathType === "ok-failover") {
+          anim =
+            buildAnimatedPacket("M 176 156 L 584 156", "2.2s", "0s", "接管 PC-A+B", "#059669", "#6ee7b7", "#fff");
+        } else if (st.lastSim.pathType === "silent-drop") {
+          anim =
+            buildAnimatedPacket("M 176 106 L 584 106", "2.2s", "0s", "PC-A ✓", "#0284c7", "#38bdf8", "#fff") +
+            buildAnimatedPacket("M 176 156 L 390 156 L 390 198", "1.9s", "0.4s", "静默丢包 ✕", "#be123c", "#fb7185", "#fff");
+        } else {
+          anim = buildAnimatedPacket("M 176 130 L 300 130 L 300 196", "1.9s", "0s", "协商异常 ✕", "#be123c", "#fb7185", "#fff");
+        }
+      }
+      return (
+        '<svg class="viz-svg" data-sim-run="' + st.runId + '" viewBox="0 0 760 250" role="img" aria-label="Eth-Trunk可交互排错与容灾沙盘">' +
+        '<rect x="16" y="10" width="728" height="30" rx="8" fill="' + bannerBg + '" />' +
+        '<text x="380" y="29" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">' + escapeHtml(banner) + "</text>" +
+        '<rect x="206" y="68" width="348" height="122" rx="16" fill="rgba(16,185,129,0.09)" stroke="' + (ev.modeMatch && ev.isLacp ? "#10b981" : "#f59e0b") + '" stroke-dasharray="6 4" stroke-width="1.8" />' +
+        '<text x="380" y="84" text-anchor="middle" fill="#a7f3d0" font-size="10.2" font-weight="700">Eth-Trunk 1 · 有效带宽 ' + ev.bw + 'Gbps</text>' +
+        '<line x1="176" y1="106" x2="584" y2="106" stroke="' + (ev.g1 === "Selected" ? "#38bdf8" : "#475569") + '" stroke-width="5" ' + (ev.g1 === "Selected" ? 'class="pkt-link-march"' : 'stroke-dasharray="7 6"') + " />" +
+        '<line x1="176" y1="156" x2="584" y2="156" stroke="' + (ev.g2 === "Selected" ? "#10b981" : "#f59e0b") + '" stroke-width="5" ' + (ev.g2 === "Selected" ? 'class="pkt-link-march"' : 'stroke-dasharray="7 5"') + " />" +
+        (!st.line1Up ? '<text x="380" y="112" text-anchor="middle" fill="#f43f5e" font-size="16" font-weight="900">✕ 断纤</text>' : '<text x="380" y="99" text-anchor="middle" fill="#bae6fd" font-size="9.5" font-weight="700">G0/0/1 (1G) · ' + ev.g1 + "</text>") +
+        '<text x="380" y="174" text-anchor="middle" fill="' + (ev.g2 === "Selected" ? "#a7f3d0" : "#fde68a") + '" font-size="9.5" font-weight="700">G0/0/2 (' + st.sw1.g2Speed + "/" + st.sw2.g2Speed + ") · " + ev.g2 + (st.oneWayFault ? " ⚠️单通" : "") + "</text>" +
+        '<g class="trunk-sw-clickable" data-select-sw="sw1">' +
+        '<rect x="64" y="80" width="112" height="98" rx="11" fill="#0f172a" stroke="' + (st.selectedSw === "sw1" ? "#38bdf8" : "#475569") + '" stroke-width="' + (st.selectedSw === "sw1" ? "3" : "2") + '" />' +
+        '<text x="120" y="116" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">🔀 SW1</text>' +
+        '<text x="120" y="136" text-anchor="middle" fill="#93c5fd" font-size="9.5">' + st.sw1.mode.toUpperCase() + "</text>" +
+        '<text x="120" y="152" text-anchor="middle" fill="#cbd5e1" font-size="9.2">G2:' + st.sw1.g2Speed + "</text></g>" +
+        '<g class="trunk-sw-clickable" data-select-sw="sw2">' +
+        '<rect x="584" y="80" width="112" height="98" rx="11" fill="#0f172a" stroke="' + (st.selectedSw === "sw2" ? "#38bdf8" : "#475569") + '" stroke-width="' + (st.selectedSw === "sw2" ? "3" : "2") + '" />' +
+        '<text x="640" y="116" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">🔀 SW2</text>' +
+        '<text x="640" y="136" text-anchor="middle" fill="#6ee7b7" font-size="9.5">' + st.sw2.mode.toUpperCase() + "</text>" +
+        '<text x="640" y="152" text-anchor="middle" fill="#cbd5e1" font-size="9.2">G2:' + st.sw2.g2Speed + "</text></g>" +
+        anim +
+        '<rect x="148" y="206" width="464" height="30" rx="8" fill="#020617" stroke="#334155" />' +
+        '<text x="380" y="225" text-anchor="middle" fill="#bae6fd" font-size="10.4" font-weight="700">模式一致性: ' + (ev.modeMatch ? "✅" : "❌") + ' ｜ 速率一致: ' + (ev.speedOk ? "✅" : "❌") + ' ｜ VLAN位置: ' + (ev.vlanOk ? "✅ 逻辑口" : "❌ 物理口") + "</text>" +
+        "</svg>"
+      );
+    }
+
+    function buildSwCard(key, title) {
+      var cfg = st[key];
+      var selected = st.selectedSw === key;
+      return (
+        '<div class="trunk-sw-card' + (selected ? " selected" : "") + '">' +
+        '<div class="trunk-sw-head"><span class="trunk-sw-title">' + escapeHtml(title) + '</span>' +
+        '<span class="trunk-port-badge ' + (cfg.mode === "lacp" ? "trunk" : "access") + '">' + cfg.mode.toUpperCase() + "</span></div>" +
+        '<div class="trunk-cfg-row"><span class="trunk-cfg-label">聚合模式</span><div class="trunk-chip-row">' +
+        '<button type="button" class="trunk-chip' + (cfg.mode === "manual" ? " active-amber" : "") + '" data-sw="' + key + '" data-act="mode" data-val="manual">手工 manual</button>' +
+        '<button type="button" class="trunk-chip' + (cfg.mode === "lacp" ? " active" : "") + '" data-sw="' + key + '" data-act="mode" data-val="lacp">LACP 静态</button>' +
+        "</div></div>" +
+        '<div class="trunk-cfg-row"><span class="trunk-cfg-label">G0/0/2 速</span><div class="trunk-chip-row">' +
+        '<button type="button" class="trunk-chip' + (cfg.g2Speed === "100M" ? " active-amber" : "") + '" data-sw="' + key + '" data-act="speed" data-val="100M">100M</button>' +
+        '<button type="button" class="trunk-chip' + (cfg.g2Speed === "1G" ? " active-blue" : "") + '" data-sw="' + key + '" data-act="speed" data-val="1G">1G</button>' +
+        "</div></div>" +
+        '<div class="trunk-cfg-row"><span class="trunk-cfg-label">VLAN位置</span><div class="trunk-chip-row">' +
+        '<button type="button" class="trunk-chip' + (cfg.vlanWhere === "phys" ? " active-amber" : "") + '" data-sw="' + key + '" data-act="vlanWhere" data-val="phys">物理口</button>' +
+        '<button type="button" class="trunk-chip' + (cfg.vlanWhere === "trunk-if" ? " active" : "") + '" data-sw="' + key + '" data-act="vlanWhere" data-val="trunk-if">Eth-Trunk 1</button>' +
+        "</div></div>" +
+        '<pre class="trunk-cli-mini">' + escapeHtml(buildCli(key.toUpperCase(), cfg)) + "</pre>" +
+        "</div>"
+      );
+    }
+
     function render() {
+      var ev = evalTrunk();
+      var m1 = ev.isLacp && ev.speedOk && ev.vlanOk;
       var ms = [
-        { text: "任务 1：为 `Eth-Trunk 1` 选择能防插错口与单向故障的推荐模式", done: st.mode === "lacp" },
-        { text: "任务 2：核对成员口 `G0/0/1` 和 `G0/0/2` 物理速率条件", done: st.speed === "same" },
-        { text: "任务 3：选择放行 `VLAN 10 20` 的规范配置位置", done: st.vlanWhere === "trunk-if" }
+        { text: "任务 1：两端统一设为 `lacp-static`、`G0/0/2` 速率一致 `1G`、VLAN 配在 `Eth-Trunk 1`", done: m1 },
+        { text: "任务 2：双线完好时点「双流压测」，验证两口全部 `Selected` 跑满 `2Gbps`", done: m1 && st.passed2G },
+        { text: "任务 3：点「拔掉 G0/0/1 光纤」再点「双流压测」，验证 `G0/0/2` 毫秒接管不断网", done: m1 && st.passedFailover }
       ];
       var allDone = ms[0].done && ms[1].done && ms[2].done;
       if (allDone && !st.reported) { st.reported = true; if (typeof onDone === "function") onDone(); }
+      var trace = '<div class="trunk-trace-strip"><span>🧭 逐跳追踪：</span>';
+      if (st.lastSim && st.lastSim.hops.length) {
+        var j;
+        for (j = 0; j < st.lastSim.hops.length; j++) {
+          if (j > 0) trace += '<span class="trunk-trace-arrow">→</span>';
+          trace += '<span class="trunk-trace-hop ' + escapeHtml(st.lastSim.hops[j].cls || "") + '">' + escapeHtml(st.lastSim.hops[j].label) + "</span>";
+        }
+      } else {
+        trace += '<span style="color:#94a3b8;">修好两端配置后点击「双流压测」，验证 2Gbps 负载分担与拔纤容灾</span>';
+      }
+      trace += "</div>";
+      var tone = st.lastSim ? st.lastSim.tone : "info";
+      var msg = st.lastSim ? st.lastSim.reason : "👉 <strong>故障现场：</strong>当前两端模式冲突、<code>G0/0/2</code> 速率错配成 100M、VLAN 也配错了位置！请逐项修复后压测。";
       containerEl.innerHTML =
         renderMissionListHtml(ms) +
-        '<div class="lab-box"><div class="lab-controls-grid">' +
-        '<div class="lab-ctrl-card"><h4>Eth-Trunk 1 工作模式</h4><select data-k="mode"><option value="">请选择...</option><option value="manual"' + (st.mode === "manual" ? " selected" : "") + '>手工模式（无协议检测）</option><option value="lacp"' + (st.mode === "lacp" ? " selected" : "") + '>mode lacp-static（LACP 静态）</option></select></div>' +
-        '<div class="lab-ctrl-card"><h4>成员口物理速率搭配</h4><select data-k="speed"><option value="">请选择...</option><option value="mix"' + (st.speed === "mix" ? " selected" : "") + '>一根 1G + 一根 100M 混捆</option><option value="same"' + (st.speed === "same" ? " selected" : "") + '>两根都是 1G 全双工一致</option></select></div>' +
-        '<div class="lab-ctrl-card"><h4>VLAN 10 20 Trunk 应配在哪？</h4><select data-k="vlanWhere"><option value="">请选择...</option><option value="phys"' + (st.vlanWhere === "phys" ? " selected" : "") + '>分别配在 G0/0/1 和 G0/0/2 上</option><option value="trunk-if"' + (st.vlanWhere === "trunk-if" ? " selected" : "") + '>统一配在 interface Eth-Trunk 1 下</option></select></div>' +
-        '</div><div style="padding:14px 20px; background:#0f172a; border-top:1px solid #334155;">' +
-        '<div class="lab-feedback ' + st.tone + '">' + (st.msg || "👉 把两根千兆线安全捆成 2Gbps Eth-Trunk 宽车道吧！") + "</div>" +
-        (allDone ? '<div class="lab-feedback ok" style="margin-top:8px;">🎉 <strong>通关！</strong>HCIA 第 2 章以太交换全部 4 节微课圆满毕业！</div>' : "") +
+        '<div class="lab-box">' +
+        '<div class="viz-stage">' + buildSvg(ev) + "</div>" +
+        '<div class="trunk-sim-bar">' +
+        '<button type="button" class="trunk-sim-btn primary" data-sim="test">📡 双流压测（PC-A + PC-B）</button>' +
+        '<button type="button" class="trunk-sim-btn purple" data-sim="pull">' + (st.line1Up ? "✂️ 拔掉 G0/0/1 光纤" : "🔗 插回 G0/0/1 光纤") + "</button>" +
+        '<button type="button" class="trunk-sim-btn warn" data-sim="oneway">🧪 体验手工模式单通坑</button>' +
+        '<button type="button" class="trunk-sim-btn ghost" data-sim="reset">↺ 还原初始故障</button>' +
+        "</div>" +
+        trace +
+        '<div class="trunk-sw-grid">' +
+        buildSwCard("sw1", "🔀 核心交换机 SW1") +
+        buildSwCard("sw2", "🔀 核心交换机 SW2") +
+        "</div>" +
+        '<div class="trunk-lab-footer">' +
+        '<div class="lab-feedback ' + tone + '">' + msg + "</div>" +
+        (allDone ? '<div class="lab-feedback ok" style="margin-top:8px;">🎉 <strong>通关！</strong>HCIA 第 2 章以太交换全部 4 节微课 V2.0 互动沙盘圆满毕业！</div>' : "") +
         "</div></div>";
-      var sels = containerEl.querySelectorAll("select[data-k]");
+
       var i;
-      for (i = 0; i < sels.length; i++) {
-        (function (sel) {
-          sel.addEventListener("change", function () {
-            var k = sel.getAttribute("data-k");
-            st[k] = sel.value;
-            if (k === "mode") {
-              st.tone = sel.value === "lacp" ? "ok" : "err";
-              st.msg = sel.value === "lacp" ? "✅ 推荐！LACP 静态模式能自动剔除插错口与单向故障链路！" : "❌ 手工模式没监工发报文，插错口会静默丢一半包哦！";
-            } else if (k === "speed") {
-              st.tone = sel.value === "same" ? "ok" : "err";
-              st.msg = sel.value === "same" ? "✅ 正确！速率与双工一致才能顺利加入同一个聚合群！" : "❌ 不同速率（1G 混 100M）违反成员口一致铁律，无法正常聚合！";
-            } else if (k === "vlanWhere") {
-              st.tone = sel.value === "trunk-if" ? "ok" : "err";
-              st.msg = sel.value === "trunk-if" ? "✅ 满分！业务 VLAN/Trunk 统一配在 Eth-Trunk 逻辑口，自动同步给成员口！" : "❌ 物理口加入后不能各自单独配 VLAN，必须统一在 Eth-Trunk 1 下配置！";
+      var nodes = containerEl.querySelectorAll("[data-select-sw]");
+      for (i = 0; i < nodes.length; i++) {
+        (function (node) {
+          node.addEventListener("click", function () { st.selectedSw = node.getAttribute("data-select-sw"); render(); });
+        })(nodes[i]);
+      }
+      var btns = containerEl.querySelectorAll("button[data-sw]");
+      for (i = 0; i < btns.length; i++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            var swKey = btn.getAttribute("data-sw");
+            var act = btn.getAttribute("data-act");
+            var val = btn.getAttribute("data-val");
+            st.selectedSw = swKey;
+            if (act === "mode") st[swKey].mode = val;
+            if (act === "speed") st[swKey].g2Speed = val;
+            if (act === "vlanWhere") st[swKey].vlanWhere = val;
+            st.lastSim = null;
+            render();
+          });
+        })(btns[i]);
+      }
+      var simBtns = containerEl.querySelectorAll("button[data-sim]");
+      for (i = 0; i < simBtns.length; i++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            var k = btn.getAttribute("data-sim");
+            if (k === "test") {
+              st.lastSim = runTest();
+            } else if (k === "pull") {
+              st.line1Up = !st.line1Up;
+              st.lastSim = runTest();
+            } else if (k === "oneway") {
+              st.sw1 = { mode: "manual", g2Speed: "1G", vlanWhere: "trunk-if" };
+              st.sw2 = { mode: "manual", g2Speed: "1G", vlanWhere: "trunk-if" };
+              st.line1Up = true;
+              st.oneWayFault = true;
+              st.lastSim = runTest();
+            } else if (k === "reset") {
+              var fresh = createInit();
+              st.sw1 = fresh.sw1; st.sw2 = fresh.sw2;
+              st.line1Up = fresh.line1Up; st.oneWayFault = fresh.oneWayFault;
+              st.selectedSw = "sw1"; st.lastSim = null;
+              st.passed2G = false; st.passedFailover = false; st.reported = false;
             }
             render();
           });
-        })(sels[i]);
+        })(simBtns[i]);
       }
     }
     render();

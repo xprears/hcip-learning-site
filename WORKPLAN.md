@@ -323,9 +323,9 @@ git push origin main
 
 | 编号 | 状态 | 目标文件 | 覆盖章节与课数 | 备注 |
 | --- | :---: | --- | --- | --- |
-| **IX-01** | 🚧 进行中 | `site/interactive/hcia-w1.js` | HCIA 第 2 章（4 课） | `2-2 Trunk` 已完成样板 ✅；待升级 `2-1 VLAN`、`2-3 STP`、`2-4 Eth-Trunk` |
-| **IX-02** | ⬜ 待开始 | `site/interactive/zero.js` + `hcia-p0.js` | 阶段 0 + HCIA 第 1 章（8 课） | 含设备连线、单位换算、MAC 自学习、子网掩码/ARP、OSPF/TCP 动画 |
-| **IX-03** | ⬜ 待开始 | `site/interactive/hcia-w2.js` | HCIA 第 3 章（5 课） | VLANIF/单臂路由、DHCP DORA、IPv6、路由表匹配、OSPF 单区域 |
+| **IX-01** | ✅ 已完成 | `site/interactive/hcia-w1.js` | HCIA 第 2 章（4 课） | `2-1 VLAN`、`2-2 Trunk`、`2-3 STP`、`2-4 Eth-Trunk` 全部完成 V2.0 升级 ✅ |
+| **IX-02** | ✅ 已完成 | `site/interactive/zero.js` + `hcia-p0.js` | 阶段 0 + HCIA 第 1 章（8 课） | `0-1~0-4` + `1-1~1-4` 全部 8 课完成 V2.0 升级 ✅ |
+| **IX-03** | ✅ 已完成 | `site/interactive/hcia-w2.js` | HCIA 第 3 章（5 课） | `3-1 VLANIF`、`3-2 DHCP DORA`、`3-3 IPv6`、`3-4 路由表`、`3-5 OSPF 单区域` 全部完成 V2.0 升级 ✅ |
 | **IX-04** | ⬜ 待开始 | `site/interactive/hcia-w3.js` | HCIA 第 4~6 章（6 课） | ACL 过滤、NAT 转换、AAA、SSH、WLAN 信道与 CAPWAP |
 | **IX-05** | ⬜ 待开始 | `site/interactive/hcia-w4.js` | HCIA 第 7~8 章（4 课） | SNMP/NETCONF、Paramiko/排障、园区三层、Spine-Leaf |
 | **IX-06** | ⬜ 待开始 | `site/interactive/core-w5.js` | HCIP-Core 第 1~2 章（5 课） | 框式硬件/RIB-FIB、OSPF 状态机/LSA/特殊区域与汇总 |

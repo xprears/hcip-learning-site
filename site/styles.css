@@ -1712,6 +1712,9 @@ button, input {
   background: #1e293b;
   border-top: 1px solid #334155;
 }
+.trunk-sw-grid.grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .trunk-sw-card {
   background: #0f172a;
   border: 1.5px solid #334155;
@@ -2814,7 +2817,8 @@ button, input {
   .content-area {
     padding: 18px 16px 56px;
   }
-  .trunk-sw-grid {
+  .trunk-sw-grid,
+  .trunk-sw-grid.grid-3 {
     grid-template-columns: 1fr;
     padding: 12px;
   }
