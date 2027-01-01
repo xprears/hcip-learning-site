@@ -103,80 +103,80 @@ window.DATACOM_CURRICULUM = {
           ]
         },
         {
-          id: "hcia-m2a-ip-interconnect",
-          title: "2A. 构建互联互通的 IP 网络（子网、网关、DHCP 与 IPv6）",
-          weight: "10%",
-          summary: "学会给公司规划门牌号（IP 与子网掩码），打通不同部门 VLAN 之间的跨网通信，并用 DHCP 自动发地址、初识下一代 IPv6。",
-          tags: ["IP与子网划分", "VLAN间路由", "DHCP自动发IP", "IPv6入门"],
-          lessonId: "hcia-ip-interconnect",
+          id: "hcia-m3-switching",
+          title: "2. 构建以太交换网络（✨ 已细拆 4 节微课）",
+          weight: "22%",
+          summary: "HCIA 占比最高的重头戏！已前移至 IP 互联之前，彻底解决课序倒挂。彻底吃透 VLAN 隔离、802.1Q 与 Trunk 干道、STP 生成树防环及 Eth-Trunk 链路聚合。",
+          tags: ["✨ 已细拆4课", "VLAN与Access", "802.1Q与Trunk", "STP防环路", "Eth-Trunk聚合"],
+          lessonIds: [
+            "hcia-2-1-vlan-access",
+            "hcia-2-2-trunk-8021q",
+            "hcia-2-3-stp",
+            "hcia-2-4-eth-trunk"
+          ],
           points: [
             {
-              title: "IPv4 地址规划与子网掩码计算",
-              desc: "搞懂二进制与点分十进制，学会用子网掩码把一个大网段切成几个互不浪费的部门小网段。"
+              title: "2-1 VLAN 隔离与 Access 端口",
+              desc: "缩小广播域、牢记 VLAN 1~4094，掌握 Access 口「进门贴 PVID 标签、出门撕标签给电脑」。"
             },
             {
-              title: "默认网关与 VLAN 间三层互通",
-              desc: "V2.0 重点整合内容：理解单臂路由（子接口）与三层交换机 VLANIF 虚接口，让隔离的不同部门在受控前提下跨网对话。"
+              title: "2-2 802.1Q 标签、PVID 与 Trunk 干道",
+              desc: "拆解 4 字节 802.1Q 标签（TPID 0x8100），吃透 Trunk 放行清单与两端 PVID 必须一致铁律。"
             },
             {
-              title: "DHCP 动态自动分配地址",
-              desc: "告别手工给几百台电脑填 IP 的噩梦，掌握新电脑连网时「喊话寻租→发号→确认」的四步自动领地址流程。"
+              title: "2-3 广播风暴与 STP 生成树防环",
+              desc: "二层无 TTL 引发广播风暴，STP 比 BID 选根桥、定 RP/DP 并锁住多余 AP 口，断线自动自愈。"
             },
             {
-              title: "IPv6 基础地址与配置初探",
-              desc: "为什么 43 亿个 IPv4 不够分了？认识 128 位超长 IPv6 地址的缩写规则，亲手在接口上配通第一条 IPv6 链路。"
+              title: "2-4 Eth-Trunk 链路聚合",
+              desc: "多根物理线逻辑捆成宽车道免 STP 阻塞，对比手工与 LACP 静态模式及成员口一致铁律。"
+            }
+          ]
+        },
+        {
+          id: "hcia-m2a-ip-interconnect",
+          title: "3A. IP 互联进阶：VLAN 间路由、DHCP 与 IPv6（✨ 已细拆 3 节微课）",
+          weight: "10%",
+          summary: "打通隔离后的 VLAN 部门互访，学会用 DHCP 四步曲自动发 IP，并用两条铁律彻底拿捏 128 位 IPv6 缩写与配置。",
+          tags: ["✨ 已细拆3课", "VLANIF与单臂路由", "DHCP与DORA", "IPv6缩写与初配"],
+          lessonIds: [
+            "hcia-3-1-intervlan-routing",
+            "hcia-3-2-dhcp-dora",
+            "hcia-3-3-ipv6-intro"
+          ],
+          points: [
+            {
+              title: "3-1 单臂路由与三层交换机 VLANIF",
+              desc: "对比单臂路由子接口（必敲 arp broadcast enable）与 VLANIF 硬件芯片线速内转，吃透跨 VLAN 换 MAC 不换 IP。"
+            },
+            {
+              title: "3-2 DHCP 与 DORA 四步曲",
+              desc: "掌握 Discover/Offer/Request(广播)/Ack 四步对话、50%/87.5% 续租机制与 excluded-ip-address 排除网关。"
+            },
+            {
+              title: "3-3 IPv6 基础、缩写两铁律与接口初配",
+              desc: "牢记去前导 0 与唯一 :: 铁律，掌握华为全局 ipv6 + 接口 ipv6 enable + ipv6 address 三步走。"
             }
           ]
         },
         {
           id: "hcia-m2b-routing-ospf",
-          title: "2B. IP 路由原理与 OSPF 动态路由入门",
+          title: "3B. IP 路由表、静态路由与 OSPF 入门（✨ 已细拆 2 节微课）",
           weight: "9%",
-          summary: "揭秘路由器脑子里的指路账本（路由表）：从手抄固定路牌（静态路由）进阶到路由器自动建群拼地图算最快路径（OSPF 单区域）。",
-          tags: ["路由表查表", "静态路由", "OSPF建邻居", "DR选举与静默口"],
-          lessonId: "hcia-ospf-intro",
+          summary: "彻底吃透路由器查表黄金顺序（最长掩码匹配 > 优先级），修好单向静态路由与缺省出口，再进阶到 OSPF 自动导航群。",
+          tags: ["✨ 已细拆2课", "最长掩码匹配", "静态与缺省路由", "OSPF建邻与DR", "静默接口避坑"],
+          lessonIds: [
+            "hcia-3-4-routing-table-static",
+            "hcia-3-5-ospf-single-area"
+          ],
           points: [
             {
-              title: "路由表最长匹配与选路优先级",
-              desc: "看懂路由器收到包裹后怎么查路由表：多条路都能到时为什么优先选「掩码更精确」的那条，直连、静态、动态谁说了算。"
+              title: "3-4 路由表、最长匹配与静态/缺省路由",
+              desc: "看懂 display ip routing-table，背熟最长匹配优先与 Pre（Direct 0 < OSPF 10 < Static 60），双向配静态+0.0.0.0/0 兜底。"
             },
             {
-              title: "静态路由与缺省路由（默认出路）",
-              desc: "掌握中小分支最常用的手工指路命令，以及用一条 `0.0.0.0/0` 缺省路由兜底所有外网流量的极简技巧。"
-            },
-            {
-              title: "OSPF 三步自动导航（Hello → LSDB → SPF）",
-              desc: "理解路由器怎么靠发 Hello 对暗号交朋友、交换 LSA 路况碎片拼成全网统一地图（LSDB），再用 SPF 算法算出最快路线。"
-            },
-            {
-              title: "DR/BDR 班长选举与静默接口避坑",
-              desc: "搞懂办公交换网为什么要选正副班长（DR/BDR）且老班长「非抢占」，以及接电脑的网口为什么要开静默口防骚扰。"
-            }
-          ]
-        },
-        {
-          id: "hcia-m3-switching",
-          title: "3. 构建以太交换网络",
-          weight: "22%",
-          summary: "HCIA 占比最高的重头戏！彻底吃透局域网内部交换机怎么认 MAC 转帧、怎么用 VLAN 隔开部门、用 STP 消除死循环环路。",
-          tags: ["MAC地址表", "VLAN与Trunk", "STP防环路", "Eth-Trunk聚合"],
-          lessonId: "hcia-switching",
-          points: [
-            {
-              title: "以太网帧与交换机自学习 MAC 表",
-              desc: "追踪交换机怎么通过「看源 MAC 记笔记、看目标 MAC 查表转发、查不到才泛洪广播」把局域网打理得井井有条。"
-            },
-            {
-              title: "VLAN 部门隔离与 Access / Trunk 端口",
-              desc: "分清接电脑的 Access 口（进门贴标签、出门撕标签）与连交换机的 Trunk 干道口（带着彩色标签过共用电梯）。"
-            },
-            {
-              title: "STP 生成树协议消除二层广播风暴",
-              desc: "交换机多连一根备份网线就会引发无限转圈死机！学会选根桥、堵住冗余环路端口，主线断了再自动放行备份线。"
-            },
-            {
-              title: "Eth-Trunk 链路聚合（多车道捆绑）",
-              desc: "把两三根千兆网线捆成一根逻辑宽马路，带宽直接翻倍，断掉其中一根网线业务还一秒不掉。"
+              title: "3-5 OSPF 单区域、DR 非抢占与静默口",
+              desc: "掌握 Hello → LSDB → SPF 三步曲、DR 优先级 0 弃权且非抢占需重启重选，以及静默接口只配在接服务器口。"
             }
           ]
         },

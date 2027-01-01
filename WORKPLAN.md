@@ -11,8 +11,8 @@
 | 工作包 | 状态 | 阶段 | 新增微课数 | 新建数据 / 交互文件 | 替换 / 退役的旧课与旧文件 | 建议对话数 |
 | --- | :---: | --- | :---: | --- | --- | :---: |
 | **WP-00** | ✅ | 架构 + 阶段 0（`0-1~0-4`）+ HCIA 第 1 章（`1-1~1-4`） | **8** | `lessons-zero.js`、`interactive/zero.js`、`lessons-hcia-p0.js`、`interactive/hcia-p0.js` | 已退役 `lessons.js` 中的 `hcia-net-basics` | 已完成（样板） |
-| **WP-01** | `[ ]` | HCIA 第 3 章（以太交换全套 · **顺带前移解决课序倒挂**） | **4** | `lessons-hcia-w1.js`、`interactive/hcia-w1.js` | 替换 `hcia-switching`（保留 `hcia-ip-interconnect` 给 WP-02） | 1 对话 |
-| **WP-02** | `[ ]` | HCIA 第 2A/2B 章（VLAN 间路由、DHCP、IPv6、路由表与 OSPF） | **5** | `lessons-hcia-w2.js`、`interactive/hcia-w2.js` | 退役 `lessons-hcia-p1.js`、`interactive/hcia-p1.js`；移除 `lessons.js` 中 `hcia-ospf-intro` | 1 对话 |
+| **WP-01** | ✅ | HCIA 第 3 章（以太交换全套 · **顺带前移解决课序倒挂**） | **4** | `lessons-hcia-w1.js`、`interactive/hcia-w1.js` | 替换 `hcia-switching`（保留 `hcia-ip-interconnect` 给 WP-02） | 1 对话 |
+| **WP-02** | ✅ | HCIA 第 2A/2B 章（VLAN 间路由、DHCP、IPv6、路由表与 OSPF） | **5** | `lessons-hcia-w2.js`、`interactive/hcia-w2.js` | 退役 `lessons-hcia-p1.js`、`interactive/hcia-p1.js`；移除 `lessons.js` 中 `hcia-ospf-intro` | 1 对话 |
 | **WP-03** | `[ ]` | HCIA 第 4/5/6 章（ACL、NAT、AAA、SSH/STelnet、WLAN） | **6** | `lessons-hcia-w3.js`、`interactive/hcia-w3.js` | 退役 `lessons-hcia-p2.js`、`interactive/hcia-p2.js` | 1 对话 |
 | **WP-04** | `[ ]` | HCIA 第 7/8 章（网管自动化、Paramiko、园区三层、Spine-Leaf） | **4** | `lessons-hcia-w4.js`、`interactive/hcia-w4.js` | 退役 `lessons-hcia-p3.js`、`interactive/hcia-p3.js`（**HCIA 23 课全满**） | 1 对话 |
 | **WP-05** | `[ ]` | HCIP-Core 第 1/2 章（框式硬件/RIB-FIB + OSPF 核心全家桶） | **5** | `lessons-core-w5.js`、`interactive/core-w5.js` | 替换 `hcip-device-routing`（`lessons-core-p1.js` 暂留 `hcip-isis`）+ 移除 `lessons.js` 中 `hcip-ospf-areas` | 1 对话 |
@@ -44,7 +44,7 @@
 ### 2.2 互动组件与测验标准
 - **动态图解（`DATACOM_REGISTER_VIZ`）**：5~6 步单步交互 SVG 动画（复用 `.viz-box`、`.viz-svg`、`.viz-caption-bar`、`.btn-dark`），含「上一步 / 下一步 / 步骤直达按钮」，**纯 ES5 语法**（`var` + `function`，兼容所有浏览器）。
 - **零惩罚手把手实验（`DATACOM_REGISTER_LAB`）**：3~4 个任务清单（`.lab-mission-list` + `.mission-item`），允许用户故意配错并给出**针对性大白话排障诊断**（`.lab-feedback`），全部任务完成时调用 `onDone()` / `onAllMissionsDone()`。
-- **随堂小测（`quizzes`）**：每节固定 **4 道**贴近零基础场景的单选题，每题 4 个选项（`answer` 为 0~3 整数），解析 `explain` 需耐心讲透为什么对、为什么错。
+- **随堂小测（`quizzes`）**：每节固定 **4 道**贴近零基础场景的单选题，每题 4 个选项（`answer` 为 0~3 整数），解析 `explain` 需耐心讲透为什么对、为什么错。**出题红线**：正确选项禁止自带剧透括号或公式提示，干扰项须具备真实考场迷惑性（避免明显搞笑/一眼假选项）。
 - **依赖零倒挂铁律**：正文绝不提前甩出后面章节还没讲过的缩写或机制；若必须顺带提及，先用一句话大白话说明并预告后面哪节课细讲。
 
 ### 2.3 参考样板文件（新对话开工前先瞄一眼对齐语气与样式）
@@ -275,3 +275,22 @@ git commit -m "feat(lessons): complete WP-XX zero-basis micro-lessons"
 git push origin main
 ```
 随后使用 `fnos-cli --profile memini file upload --overwrite replace --yes` 将改动文件同步至 `/vol2/1000/Docker/hcip-learning-site/site` 对应目录（详见 `AGENTS.md` 第 4 节，无需重建 nginx 镜像）。
+
+---
+
+## 六、新手体验与 HCIP 考证专项待办（2026-12-30 实测审计）
+
+> 来源：2026-12-30 以「零基础备考 HCIP-Datacom 小白」身份在 NAS 站点实测 6 节跨阶段课程（`0-1`、`0-4`、`1-2`、第 3 课、第 13 课、第 25 课）及术语辞典、命令速查、综合模拟自测后沉淀的专项改进清单。本清单独立于 `WP-01 ~ WP-12` 细拆，可单开对话或穿插修复。
+
+### P0｜UI 与导航交互 Bug 修复
+- [ ] **抽屉模式侧边栏点阶段折叠自动关闭 Bug**：课程页或窄屏浮层抽屉下点击阶段标题展开/收起时，不应顺带关闭抽屉。
+- [ ] **首页卡片与侧边栏编号体系统一**：消除首页 HCIA（`1、2A、2B、3..8`）与侧边栏（`1-1..1-4、2..9`）、首页 HCIP-Core（`1..11`）与侧边栏（`10..20`）编号错位。
+- [ ] **排版溢出与对比度修复**：1280px 宽度打开侧边栏浮层时顶部 `☰ 课程目录` 按钮左侧轻微裁切；宽对比表（如第 13 课）右侧轻微裁切；展开的 CLI 代码块长注释（如第 3 课）横向溢出；`0-1` 实验区初始浅黄提示字白底对比度偏低。
+
+### P1｜HCIP 考证闭环补强
+- [ ] **首页路线图增加「HCIP-Datacom 报考速览卡」**：向纯小白说明 HCIA 非报考 HCIP 强制前置、拿证需考过 `H12-821`（Core）+ `H12-831`（Adv）两门笔试且无实验机考，明确「本站吃透原理 + 配套模拟器/题库冲刺」的定位。
+- [ ] **提升 `#exam` 综合模拟自测仿真度与题库质量**：清理存量测验中选项透底（如 `1-2`、`13` 课）和搞笑干扰项（如 `25` 课）；逐步扩充贴近 H12-821 / H12-831 真实机考的**多选题、判断题、命令回显/拓扑排障题**，并考虑加入限时模考与错题本持久化。
+- [ ] **补齐全局「华为命令速查表」HCIP 高阶命令**：将 VRF / RD / RT / Sham-Link、Route-Policy / IP-Prefix / Community 等高频 HCIP 配置与排障命令收入 `site/data/cheatsheet.js`（当前仅散落在对应课程 Step 3 折叠区，全局搜索不到）。
+
+### P2｜实机 CLI 动手体验延伸
+- [ ] **核心考点课逐步引入轻量交互式 CLI 终端实验**：复用 `0-4`「Huawei YunShan OS 练习终端（真机报错 + 白话诊断）」模式，在 OSPF、BGP、ACL/NAT、MPLS VPN 等重点课补充关键命令手敲环节，弥补按钮/下拉框实验对命令记忆的不足。
